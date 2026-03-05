@@ -1,0 +1,26 @@
+import os
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import List
+import json
+
+class Settings(BaseSettings):
+    PROJECT_NAME: str = "DealLens Engine"
+    API_V1_STR: str = "/api/v1"
+    
+    # Security
+    SUPABASE_URL: str
+    SUPABASE_ANON_KEY: str
+    SUPABASE_JWT_SECRET: str
+    
+    # CORS
+    BACKEND_CORS_ORIGINS: List[str] = ["http://localhost:3000", "https://app.deallens.com"]
+
+    # We use env_file to load from .env in local dev
+    model_config = SettingsConfigDict(
+        env_file=".env", 
+        env_file_encoding="utf-8", 
+        case_sensitive=True,
+        extra="ignore"
+    )
+
+settings = Settings()
