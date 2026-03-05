@@ -39,9 +39,17 @@ def build_120_month_cash_flow(proforma: ProformaModel) -> Dict[str, Any]:
     design_m_end = int(design_phase.end_month) if design_phase else 2
     const_m_start = int(const_phase.start_month) if const_phase else 3
     const_m_end = int(const_phase.end_month) if const_phase else 20
-    lease_m_start = int(lease_phase.start_month) if lease_phase else 21
-    lease_m_end = int(lease_phase.end_month) if lease_phase else 24
-    stab_m_start = int(stab_phase.start_month) if stab_phase else 25
+    lease_m_start = int(lease_phase.start_month) if lease_phase else -1
+    if lease_m_start == -1:
+        raise ValueError("Missing 'lease-up' phase definition in payload.")
+        
+    lease_m_end = int(lease_phase.end_month) if lease_phase else -1
+    if lease_m_end == -1:
+        raise ValueError("Missing 'lease-up' end_month definition in payload.")
+    
+    stab_m_start = int(stab_phase.start_month) if stab_phase else -1
+    if stab_m_start == -1:
+        raise ValueError("Missing 'stabilization' phase definition in payload.")
     perm_funding_month = db.perm_debt_start_month if db.perm_debt_start_month else stab_m_start
     
     # Phase mapping
