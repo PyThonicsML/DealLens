@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, model_validator
-from typing import List, Optional
+from typing import List, Optional, Any
 from datetime import datetime
 
 class BudgetInputs(BaseModel):
@@ -157,3 +157,18 @@ class DashboardInputs(BaseModel):
 class ProformaModel(BaseModel):
     dashboard: DashboardInputs
     rent_roll: RentRollInput
+
+    @model_validator(mode='before')
+    @classmethod
+    def map_legacy_assumptions(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            assumptions = data.get("assumptions")
+            dashboard = data.get("dashboard")
+            
+            # If both exist, merge assumptions into dashboard and remove the top-level block
+            if isinstance(assumptions, dict) and isinstance(dashboard, dict):
+                merged_dashboard = {**assumptions, **dashboard}
+                data["dashboard"] = merged_dashboard
+                data.pop("assumptions", None)
+                
+        return data
