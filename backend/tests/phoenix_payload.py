@@ -32,7 +32,8 @@ p_data = {
             "interest_rate": 0.055, "amortization_years": 30.0, "io_period_months": 12, "loan_fees": 0.01
         },
         "mezzanine_debt": {
-            "max_ltv": 0.80, "max_ltc": 0.90, "min_dscr": 1.0, "min_debt_yield": 0.07, "interest_rate": 0.14
+            "max_ltv": 0.80, "max_ltc": 0.90, "min_dscr": 1.0, "min_debt_yield": 0.07, "interest_rate": 0.14,
+            "lender_quoted_amount": 6150000.0
         },
         "budget": {
             "land_purchase": 5275000.0,

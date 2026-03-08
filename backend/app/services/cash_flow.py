@@ -1,8 +1,11 @@
+import logging
 from typing import Dict, Any, List
 import math
 
 from app.services.returns import calculate_equity_multiple, calculate_xirr, generate_annual_dates
 import datetime
+
+logger = logging.getLogger(__name__)
 
 def calculate_cash_flow_statement(
     total_months: int,
@@ -87,20 +90,9 @@ def calculate_cash_flow_statement(
         
     
     dates = generate_annual_dates(start_date, years)
-    try:
-        project_irr = calculate_xirr(dates, levered_cf)
-    except:
-        project_irr = 0.0
-        
-    try:
-        gp_irr = calculate_xirr(dates, gp_distributions)
-    except:
-        gp_irr = 0.0
-        
-    try:
-        lp_irr = calculate_xirr(dates, lp_distributions)
-    except:
-        lp_irr = 0.0
+    project_irr = calculate_xirr(dates, levered_cf)
+    gp_irr = calculate_xirr(dates, gp_distributions)
+    lp_irr = calculate_xirr(dates, lp_distributions)
         
     project_em = calculate_equity_multiple(levered_cf)
     gp_em = calculate_equity_multiple(gp_distributions)

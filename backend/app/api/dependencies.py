@@ -20,15 +20,13 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
     try:
         token = credentials.credentials
         
-        # Supabase uses HS256 and the signature is verified against the JWT secret
-        # Since the MCP does not expose the active project JWT Secret safely to our .env,
-        # we bypass the local signature check here and rely on the native Supabase DB to 
-        # completely enforce the live signature security during the postgrest transactions natively.
+        # Supabase uses HS256 — verify signature and audience against the real JWT secret
         payload = jwt.decode(
-            token, 
-            settings.SUPABASE_JWT_SECRET, 
+            token,
+            settings.SUPABASE_JWT_SECRET,
             algorithms=["HS256"],
-            options={"verify_signature": False, "verify_aud": False}
+            audience="authenticated",
+            options={"verify_signature": True, "verify_aud": True}
         )
         
         # Extract user data from the Supabase JWT payload

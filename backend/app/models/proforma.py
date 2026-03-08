@@ -43,7 +43,7 @@ class BudgetInputs(BaseModel):
     interest_reserve: float = Field(default=0.0)
     guarantor_fee: float = Field(default=0.0)
     mezz_interest_reserve: float = Field(default=0.0)
-    financing_cost_upfront_ratio: float = Field(..., description="Ratio of financing costs paid upfront in Month 1")
+    financing_cost_upfront_ratio: float = Field(default=0.5, description="Ratio of financing costs paid upfront in Month 1")
     
     # --- Chronological Arrays ---
     hard_cost_draws: List[float] = Field(default_factory=list, description="Exact expected array of raw weights or amounts from Excel for construction hard cost deployment.")

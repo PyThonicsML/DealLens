@@ -1,7 +1,10 @@
+import logging
 import uuid
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
 from typing import List, Dict, Any
+
+logger = logging.getLogger(__name__)
 
 from app.api.dependencies import get_current_user, get_supabase, User
 from supabase import Client
@@ -121,15 +124,18 @@ async def calculate_deal(
         raise HTTPException(status_code=400, detail=f"Calculation engine failed: {str(e)}")
     
     # Optional logic: log to audit_log
-    audit_payload = {
-        "user_id": user.id,
-        "deal_id": deal_id,
-        "action": "calculate",
-        "input_hash": "stub_hash",
-        "output_hash": "stub_hash"
-    }
-    supabase.table("audit_log").insert(audit_payload).execute()
-    
+    try:
+        audit_payload = {
+            "user_id": user.id,
+            "deal_id": deal_id,
+            "action": "calculate",
+            "input_hash": "stub_hash",
+            "output_hash": "stub_hash"
+        }
+        supabase.table("audit_log").insert(audit_payload).execute()
+    except Exception as e:
+        logger.warning(f"Audit log insert failed for deal {deal_id}: {e}")
+
     return {
         "status": "success", 
         "message": "Orchestrator fired securely on DB payload.",
@@ -150,15 +156,34 @@ async def deal_viability(
         raise HTTPException(status_code=404, detail="Deal not found")
         
     proforma = result.data[0]["proforma_data"]
-    
-    # In a real run, parse constraints:
-    # flags = check_viability_flags(...)
-    
-    return {
-        "status": "success", 
-        "viability_passed": True, 
-        "message": "Fetched viability dynamically."
-    }
+
+    from app.models.proforma import ProformaModel
+    from app.services.orchestrator import build_120_month_cash_flow
+
+    try:
+        model = ProformaModel(**proforma)
+        engine_res = build_120_month_cash_flow(model)
+
+        stabilized_noi = engine_res.get("base_noi", 0.0)
+        total_budget = engine_res.get("total_development_budget", 0.0)
+        exit_cap_rate = model.dashboard.exit_cap_rate
+
+        build_to_cap_rate = stabilized_noi / total_budget if total_budget > 0 else 0.0
+        flags = viability_flags(build_to_cap_rate, exit_cap_rate)
+
+        return {
+            "status": "success",
+            "viability_passed": flags["is_viable"],
+            "flags": flags["flags"],
+            "message": "Viability computed from engine output."
+        }
+    except Exception as e:
+        logger.warning(f"Viability calculation failed for deal {deal_id}: {e}")
+        return {
+            "status": "error",
+            "viability_passed": None,
+            "message": f"Viability calculation failed: {str(e)}"
+        }
 
 @router.delete("/{deal_id}", status_code=204)
 async def delete_deal(
@@ -175,11 +200,14 @@ async def delete_deal(
     if not result.data:
         raise HTTPException(status_code=404, detail="Deal not found or unauthorized")
         
-    audit_payload = {
-        "user_id": user.id,
-        "deal_id": deal_id,
-        "action": "delete"
-    }
-    supabase.table("audit_log").insert(audit_payload).execute()
-    
+    try:
+        audit_payload = {
+            "user_id": user.id,
+            "deal_id": deal_id,
+            "action": "delete"
+        }
+        supabase.table("audit_log").insert(audit_payload).execute()
+    except Exception as e:
+        logger.warning(f"Audit log insert failed for deal {deal_id}: {e}")
+
     return None

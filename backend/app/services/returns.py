@@ -1,6 +1,9 @@
 import datetime
+import logging
 from typing import List, Optional
 import pyxirr
+
+logger = logging.getLogger(__name__)
 
 def calculate_sale_proceeds(
     exit_noi: float,
@@ -62,13 +65,13 @@ def calculate_xirr(dates: List[datetime.date], cash_flows: List[float]) -> float
         return 0.0
         
     try:
-        # pyxirr.xirr() expects dates and amounts
         result = pyxirr.xirr(dates, cash_flows)
-        # Result can be None if it fails to converge
         if result is None:
+            logger.warning("XIRR failed to converge — returned None")
             return 0.0
         return result
-    except Exception:
+    except Exception as e:
+        logger.warning(f"XIRR calculation error: {e}")
         return 0.0
 
 def generate_annual_dates(start_date: datetime.date, years: int) -> List[datetime.date]:

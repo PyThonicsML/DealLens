@@ -1,13 +1,16 @@
 import datetime
+import logging
 import math
 from typing import Dict, Any, List
 
 import pyxirr
 
+logger = logging.getLogger(__name__)
+
 from app.models.proforma import ProformaModel
 from app.services.calculations import calculate_egi, calculate_opex
 from app.services.budget import calculate_budget
-from app.services.loans import calculate_construction_loan, calculate_permanent_loan
+from app.services.loans import calculate_construction_loan, calculate_permanent_loan, calculate_mezzanine_loan
 from app.services.returns import calculate_sale_proceeds, calculate_equity_multiple, calculate_xirr, generate_annual_dates
 
 def get_next_month(dt: datetime.date) -> datetime.date:
@@ -66,8 +69,6 @@ def build_120_month_cash_flow(proforma: ProformaModel) -> Dict[str, Any]:
     # 3. Financing Sizing
     # Max debt limits require NOI. We must calculate Stabilized NOI.
     # Stabilized NOI is Year 3 NOI (m=25-36)
-    print("DEBUG RENT ROLL IN ORCHESTRATOR:")
-    print(proforma.rent_roll.model_dump())
     egi_base = calculate_egi(proforma.rent_roll, db)
     opex_base = calculate_opex(proforma.rent_roll, db, egi_base)
     
@@ -82,10 +83,17 @@ def build_120_month_cash_flow(proforma: ProformaModel) -> Dict[str, Any]:
     
     const_loan_total, const_c = calculate_construction_loan(db.construction_debt, total_uses, stabilized_noi, projected_value)
     perm_loan_total, perm_c = calculate_permanent_loan(db.permanent_debt, stabilized_noi, projected_value)
-    print("----- PERM SIZING -----")
-    print(f"NOI: {stabilized_noi}, Cap: {exit_cap_rate}, Val: {projected_value}")
-    print(f"Perm Loan Tot: {perm_loan_total}")
-    print(f"Perm C: {perm_c}")
+
+    perm_loan_fee_percent = db.permanent_debt.loan_fees if db.permanent_debt.loan_fees else 0.01
+    mezz_loan_total = 0.0
+    if db.mezz_toggle:
+        mezz_loan_total, mezz_c = calculate_mezzanine_loan(
+            db.mezzanine_debt, const_loan_total, perm_loan_total,
+            perm_loan_fee_percent, total_uses, projected_value
+        )
+
+    logger.debug("Loan sizing: NOI=%.2f Cap=%.4f Val=%.2f Perm=%.2f Mezz=%.2f",
+                 stabilized_noi, exit_cap_rate, projected_value, perm_loan_total, mezz_loan_total)
     
     equity_total = total_uses - const_loan_total
     
@@ -143,7 +151,21 @@ def build_120_month_cash_flow(proforma: ProformaModel) -> Dict[str, Any]:
     total_residential_units = sum(u.units for u in proforma.rent_roll.units if u.type_name.lower() != 'commercial')
     total_commercial_units = sum(u.units for u in proforma.rent_roll.units if u.type_name.lower() == 'commercial')
     total_units = total_residential_units + total_commercial_units
-    
+
+    # Extract waterfall splits from PromoteStructure
+    active_hurdles = [h for h in db.promote_structure.hurdles if h.is_active]
+    if active_hurdles:
+        active_hurdles.sort(key=lambda h: h.irr_threshold)
+        tier1_gp = active_hurdles[0].gp_percent
+        tier1_lp = active_hurdles[0].lp_percent
+        tier2_gp = active_hurdles[-1].gp_percent
+        tier2_lp = active_hurdles[-1].lp_percent
+    else:
+        tier1_gp = db.gp_equity_percent
+        tier1_lp = db.lp_equity_percent
+        tier2_gp = db.gp_equity_percent
+        tier2_lp = db.lp_equity_percent
+
     # Loop over 120 months
     for m_idx in range(total_months):
         m = m_idx + 1
@@ -287,12 +309,12 @@ def build_120_month_cash_flow(proforma: ProformaModel) -> Dict[str, Any]:
             # Service perm in same month
             # Excel deducts a 1.00% origination fee and the first month's Interest-Only Pmt
             # in the same month as funding, before regular PB&I starts in M26.
-            perm_orig_fee = perm_loan_total * 0.01
+            perm_orig_fee = perm_loan_total * perm_loan_fee_percent
             interest_due = perm_loan_balance * (perm_rate / 12.0)
             m_perm_service[m_idx] = -interest_due
             
-            if db.mezz_toggle and sum(m_mezz_fund) > 0:
-                m_mezz_payoff[m_idx] = -6150000.0
+            if db.mezz_toggle and mezz_loan_total > 0:
+                m_mezz_payoff[m_idx] = -mezz_loan_total
             
         else:
             # Perm service
@@ -342,38 +364,33 @@ def build_120_month_cash_flow(proforma: ProformaModel) -> Dict[str, Any]:
         else:
             # Positive cash flows
             if cum_lp_dist < cum_lp_contrib:
-                # Tier 1 (Before LP Pref met) -> 9.50% GP / 90.50% LP
-                # How much till LP is made whole?
+                # Tier 1 (Before LP return-of-capital met)
                 lp_needs = cum_lp_contrib - cum_lp_dist
-                # Total distro needed to make LP whole at 90.5%
-                total_to_make_whole = lp_needs / 0.905
-                
+                total_to_make_whole = lp_needs / tier1_lp
+
                 if levered <= total_to_make_whole:
-                    # Entire distro is in Tier 1
-                    gp_slice = levered * 0.095
-                    lp_slice = levered * 0.905
+                    gp_slice = levered * tier1_gp
+                    lp_slice = levered * tier1_lp
                     m_gp_dist[m_idx] = gp_slice
                     m_lp_dist[m_idx] = lp_slice
                     cum_lp_dist += lp_slice
                 else:
                     # Distro splits across tiers
-                    # Tier 1 portion
-                    gp_slice_t1 = total_to_make_whole * 0.095
-                    lp_slice_t1 = total_to_make_whole * 0.905
+                    gp_slice_t1 = total_to_make_whole * tier1_gp
+                    lp_slice_t1 = total_to_make_whole * tier1_lp
                     cum_lp_dist += lp_slice_t1
-                    
-                    # Tier 2 portion (Remainder) -> 36.00% GP / 64.00% LP
+
                     remainder = levered - total_to_make_whole
-                    gp_slice_t2 = remainder * 0.36
-                    lp_slice_t2 = remainder * 0.64
+                    gp_slice_t2 = remainder * tier2_gp
+                    lp_slice_t2 = remainder * tier2_lp
                     cum_lp_dist += lp_slice_t2
-                    
+
                     m_gp_dist[m_idx] = gp_slice_t1 + gp_slice_t2
                     m_lp_dist[m_idx] = lp_slice_t1 + lp_slice_t2
             else:
-                # Tier 2 (After LP Pref met) -> 36.00% GP / 64.00% LP
-                gp_slice = levered * 0.36
-                lp_slice = levered * 0.64
+                # Tier 2 (After LP return-of-capital met)
+                gp_slice = levered * tier2_gp
+                lp_slice = levered * tier2_lp
                 m_gp_dist[m_idx] = gp_slice
                 m_lp_dist[m_idx] = lp_slice
                 cum_lp_dist += lp_slice
