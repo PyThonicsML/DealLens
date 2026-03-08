@@ -114,12 +114,24 @@ async def calculate_deal(
         
     proforma = result.data[0]["proforma_data"]
     
-    from app.models.proforma import ProformaModel
+    from app.models.proforma import ProformaModel, DealType
     from app.services.orchestrator import build_120_month_cash_flow
-    
+    from app.services.refinance_engine import build_refinance_proforma
+
     try:
         model = ProformaModel(**proforma)
-        res = build_120_month_cash_flow(model)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Invalid proforma data: {str(e)}")
+
+    if model.deal_type in (DealType.fix_and_flip, DealType.existing_cashflow):
+        raise HTTPException(status_code=501, detail=f"Deal type '{model.deal_type.value}' is not yet implemented")
+
+    try:
+        if model.deal_type == DealType.refinance:
+            res = build_refinance_proforma(model.refinance)
+        else:
+            # ground_up and value_add use the existing orchestrator
+            res = build_120_month_cash_flow(model)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Calculation engine failed: {str(e)}")
     
@@ -157,11 +169,19 @@ async def deal_viability(
         
     proforma = result.data[0]["proforma_data"]
 
-    from app.models.proforma import ProformaModel
+    from app.models.proforma import ProformaModel, DealType
     from app.services.orchestrator import build_120_month_cash_flow
 
     try:
         model = ProformaModel(**proforma)
+
+        if model.deal_type == DealType.refinance:
+            return {
+                "status": "success",
+                "viability_passed": None,
+                "message": "Viability analysis not applicable to refinance deals."
+            }
+
         engine_res = build_120_month_cash_flow(model)
 
         stabilized_noi = engine_res.get("base_noi", 0.0)

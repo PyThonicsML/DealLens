@@ -1,6 +1,95 @@
+from enum import Enum
 from pydantic import BaseModel, Field, model_validator
 from typing import List, Optional, Any
 from datetime import datetime
+
+
+class DealType(str, Enum):
+    ground_up = "ground_up"
+    value_add = "value_add"
+    refinance = "refinance"
+    fix_and_flip = "fix_and_flip"
+    existing_cashflow = "existing_cashflow"
+
+
+# ─── Refinance Models ────────────────────────────────────────────────
+
+class RefinanceResidentialUnit(BaseModel):
+    unit_id: str
+    beds: int = Field(default=1)
+    baths: int = Field(default=1)
+    sf: float = Field(default=0.0)
+    monthly_rent: float = Field(default=0.0)
+    monthly_utility_fee: float = Field(default=0.0)
+    monthly_parking: float = Field(default=0.0)
+    monthly_bike_parking: float = Field(default=0.0)
+
+
+class RefinanceCommercialTenant(BaseModel):
+    unit_id: str
+    tenant_name: str = Field(default="")
+    sf: float = Field(default=0.0)
+    monthly_rent: float = Field(default=0.0)
+    monthly_cam: float = Field(default=0.0)
+    monthly_nnn: float = Field(default=0.0)
+
+
+class RefinanceOtherIncome(BaseModel):
+    internet: float = Field(default=0.0)
+    late_fees: float = Field(default=0.0)
+    pet_fees: float = Field(default=0.0)
+    rubs: float = Field(default=0.0)
+    cleaning_deposits: float = Field(default=0.0)
+    storage: float = Field(default=0.0)
+    other: float = Field(default=0.0)
+
+
+class RefinanceExpenses(BaseModel):
+    real_estate_taxes: float = Field(default=0.0)
+    insurance: float = Field(default=0.0)
+    utilities: float = Field(default=0.0)
+    repairs_maintenance: float = Field(default=0.0)
+    management_fee_percent: float = Field(default=0.045)
+    reserves: float = Field(default=0.0)
+
+
+class RefinanceLoanAssumptions(BaseModel):
+    interest_rate: float = Field(default=0.055)
+    amortization_years: int = Field(default=30)
+    term_years: int = Field(default=5)
+    cap_rate: float = Field(default=0.055)
+    ltv: float = Field(default=0.75)
+    dscr: float = Field(default=1.25)
+    debt_yield: float = Field(default=0.08)
+    current_loan_balance: float = Field(default=0.0)
+
+
+class RefinanceGrowthRates(BaseModel):
+    residential_rent_growth: List[float] = Field(default_factory=lambda: [0.03] * 5)
+    commercial_rent_growth: List[float] = Field(default_factory=lambda: [0.03] * 5)
+    expense_inflation: List[float] = Field(default_factory=lambda: [0.03] * 5)
+    other_income_growth: List[float] = Field(default_factory=lambda: [0.03] * 5)
+
+
+class RefinancePropertyInfo(BaseModel):
+    property_name: str = Field(default="")
+    address: str = Field(default="")
+    city: str = Field(default="")
+    state: str = Field(default="")
+    zip_code: str = Field(default="")
+
+
+class RefinanceInputs(BaseModel):
+    property_info: RefinancePropertyInfo = Field(default_factory=RefinancePropertyInfo)
+    residential_units: List[RefinanceResidentialUnit] = Field(default_factory=list)
+    commercial_tenants: List[RefinanceCommercialTenant] = Field(default_factory=list)
+    residential_vacancy_rate: float = Field(default=0.05)
+    commercial_vacancy_rate: float = Field(default=0.05)
+    other_income_vacancy_rate: float = Field(default=0.05)
+    other_income: RefinanceOtherIncome = Field(default_factory=RefinanceOtherIncome)
+    expenses: RefinanceExpenses = Field(default_factory=RefinanceExpenses)
+    loan_assumptions: RefinanceLoanAssumptions = Field(default_factory=RefinanceLoanAssumptions)
+    growth_rates: RefinanceGrowthRates = Field(default_factory=RefinanceGrowthRates)
 
 class BudgetInputs(BaseModel):
     # --- Land Costs ---
@@ -155,8 +244,10 @@ class DashboardInputs(BaseModel):
     promote_structure: PromoteStructure
     
 class ProformaModel(BaseModel):
-    dashboard: DashboardInputs
-    rent_roll: RentRollInput
+    deal_type: DealType = Field(default=DealType.ground_up)
+    dashboard: Optional[DashboardInputs] = None
+    rent_roll: Optional[RentRollInput] = None
+    refinance: Optional[RefinanceInputs] = None
 
     @model_validator(mode='before')
     @classmethod
@@ -164,11 +255,22 @@ class ProformaModel(BaseModel):
         if isinstance(data, dict):
             assumptions = data.get("assumptions")
             dashboard = data.get("dashboard")
-            
+
             # If both exist, merge assumptions into dashboard and remove the top-level block
             if isinstance(assumptions, dict) and isinstance(dashboard, dict):
                 merged_dashboard = {**assumptions, **dashboard}
                 data["dashboard"] = merged_dashboard
                 data.pop("assumptions", None)
-                
+
         return data
+
+    @model_validator(mode='after')
+    def validate_deal_type_fields(self) -> 'ProformaModel':
+        dt = self.deal_type
+        if dt in (DealType.ground_up, DealType.value_add):
+            if self.dashboard is None or self.rent_roll is None:
+                raise ValueError(f"deal_type '{dt.value}' requires 'dashboard' and 'rent_roll'")
+        elif dt == DealType.refinance:
+            if self.refinance is None:
+                raise ValueError("deal_type 'refinance' requires 'refinance' field")
+        return self

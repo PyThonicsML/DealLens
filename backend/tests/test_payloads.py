@@ -12,6 +12,7 @@ API_BASE_URL = "http://localhost:8001/api/v1"
 
 def get_exact_maple_avenue_proforma():
     return {
+        "deal_type": "ground_up",
         "dashboard": {
             "project_title": "Maple Avenue Final Validation",
             "address": "123 Elm St",

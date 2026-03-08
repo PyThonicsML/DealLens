@@ -1,4 +1,5 @@
 p_data = {
+    "deal_type": "ground_up",
     "dashboard": {
         "project_title": "Riverside Crossing Validation",
         "address": "123 Main St",
