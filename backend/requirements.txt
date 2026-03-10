@@ -6,3 +6,4 @@ pytest
 slowapi
 supabase
 pyxirr
+cryptography

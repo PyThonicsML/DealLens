@@ -1,11 +1,15 @@
 from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import jwt
+from jwt import PyJWKClient
 from pydantic import BaseModel
 from supabase import create_client, Client
 from app.core.config import settings
 
 security = HTTPBearer()
+
+# Cache the JWKS client — fetches public keys from Supabase once and caches them
+_jwks_client = PyJWKClient(f"{settings.SUPABASE_URL}/auth/v1/.well-known/jwks.json")
 
 class User(BaseModel):
     id: str
@@ -14,35 +18,43 @@ class User(BaseModel):
 
 def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> User:
     """
-    Decodes the Supabase JWT using the HS256 algorithm and the SUPABASE_JWT_SECRET.
-    Returns a User object or throws a 401 Unauthorized.
+    Decodes the Supabase JWT. Supports both ES256 (asymmetric, newer projects)
+    and HS256 (symmetric, legacy) depending on the token's algorithm header.
     """
     try:
         token = credentials.credentials
-        
-        # Supabase uses HS256 — verify signature and audience against the real JWT secret
-        payload = jwt.decode(
-            token,
-            settings.SUPABASE_JWT_SECRET,
-            algorithms=["HS256"],
-            audience="authenticated",
-            options={"verify_signature": True, "verify_aud": True}
-        )
-        
-        # Extract user data from the Supabase JWT payload
+        header = jwt.get_unverified_header(token)
+        alg = header.get("alg", "HS256")
+
+        if alg == "ES256":
+            signing_key = _jwks_client.get_signing_key_from_jwt(token)
+            payload = jwt.decode(
+                token,
+                signing_key.key,
+                algorithms=["ES256"],
+                audience="authenticated",
+            )
+        else:
+            payload = jwt.decode(
+                token,
+                settings.SUPABASE_JWT_SECRET,
+                algorithms=["HS256"],
+                audience="authenticated",
+            )
+
         user_id = payload.get("sub")
         email = payload.get("email", "")
         role = payload.get("role", "authenticated")
-        
+
         if user_id is None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Could not validate credentials",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-            
+
         return User(id=user_id, email=email, role=role)
-        
+
     except jwt.ExpiredSignatureError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
