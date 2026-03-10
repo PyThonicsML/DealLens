@@ -18,6 +18,8 @@ class Settings(BaseSettings):
         "https://app.deallens.com",
         "https://your-backend.example.com",
         "https://deallens.vercel.app",
+        "https://your-frontend.example.com",
+        "https://your-frontend.example.com",
     ]
 
     # We use env_file to load from .env in local dev
