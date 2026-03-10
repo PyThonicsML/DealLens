@@ -13,7 +13,12 @@ class Settings(BaseSettings):
     SUPABASE_JWT_SECRET: str
     
     # CORS
-    BACKEND_CORS_ORIGINS: List[str] = ["http://localhost:3000", "https://app.deallens.com"]
+    BACKEND_CORS_ORIGINS: List[str] = [
+        "http://localhost:3000",
+        "https://app.deallens.com",
+        "https://your-backend.example.com",
+        "https://deallens.vercel.app",
+    ]
 
     # We use env_file to load from .env in local dev
     model_config = SettingsConfigDict(

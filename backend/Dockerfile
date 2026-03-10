@@ -24,8 +24,8 @@ RUN chown -R deallens:deallens /app
 # Switch to non-root user
 USER deallens
 
-# Expose port
+# Expose port (Railway injects $PORT dynamically)
 EXPOSE 8000
 
-# Run the FastAPI application
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Run the FastAPI application — use $PORT if set (Railway), else 8000
+CMD uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}
