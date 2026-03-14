@@ -7,7 +7,7 @@ function differenceInMonths(date1: Date, date2: Date) {
     return months <= 0 ? 0 : months
 }
 
-export function mapFormToProformaModel(data: DealFormValues) {
+export function mapFormToProformaModel(data: DealFormValues, dealType: string = 'ground_up') {
     // Compute hold_period_years & sale_month
     const acqDate = new Date(data.acquisition_date)
     const saleDate = new Date(data.sale_date)
@@ -46,6 +46,7 @@ export function mapFormToProformaModel(data: DealFormValues) {
     }
 
     return {
+        deal_type: dealType,
         dashboard: {
             project_title: data.project_title,
             address: data.address,

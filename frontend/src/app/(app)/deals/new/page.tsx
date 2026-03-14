@@ -380,11 +380,7 @@ export default function DealTypePicker() {
   const router = useRouter()
 
   const handleSelect = (typeId: string) => {
-    if (typeId === 'refinance') {
-      router.push('/deals/new/form?type=refinance')
-    } else {
-      router.push('/deals/new/form?type=ground_up')
-    }
+    router.push(`/deals/new/form?type=${typeId}`)
   }
 
   return (

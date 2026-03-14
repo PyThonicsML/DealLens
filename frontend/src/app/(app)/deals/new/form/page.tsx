@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect, useRef, useCallback, useMemo, Suspense } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm, useFieldArray, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { PlusCircle, Trash2, Loader2, UploadCloud } from 'lucide-react'
@@ -214,7 +214,18 @@ function ProgressDots({ activeSection, total }: { activeSection: number; total: 
 }
 
 export default function NewDealPage() {
+    return (
+        <Suspense fallback={null}>
+            <NewDealForm />
+        </Suspense>
+    )
+}
+
+function NewDealForm() {
     const router = useRouter()
+    const searchParams = useSearchParams()
+    const dealType = searchParams.get('type') || 'ground_up'
+    const isValueAdd = dealType === 'value_add'
     const queryClient = useQueryClient()
     const [globalError, setGlobalError] = useState<string | null>(null)
     const [activeSection, setActiveSection] = useState(1)
@@ -343,7 +354,7 @@ export default function NewDealPage() {
         }
 
         try {
-            const payload = mapFormToProformaModel(data)
+            const payload = mapFormToProformaModel(data, dealType)
             const dealResponse = await api.post('/api/v1/deals', {
                 name: data.project_title,
                 proforma_data: payload
@@ -390,7 +401,7 @@ export default function NewDealPage() {
                         textShadow: `0 0 40px ${GOLD}0.15)`,
                     }}
                 >
-                    New Deal
+                    {isValueAdd ? 'New Value-Add Deal' : 'New Ground-Up Deal'}
                 </h1>
                 <p
                     className="font-body mt-1 text-sm"
@@ -679,11 +690,11 @@ export default function NewDealPage() {
                         <GlassInput type="number" label="Soft Contingency" {...register('soft_cost_contingency_percent')} suffix="%" />
                     </div>
 
-                    <SubLabel>Hard Costs</SubLabel>
+                    <SubLabel>{isValueAdd ? 'Renovation Costs' : 'Hard Costs'}</SubLabel>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
                         <GlassInput type="number" label="Demolition" {...register('demolition')} prefix="$" />
                         <GlassInput type="number" label="Site Clearing" {...register('site_clearing')} prefix="$" />
-                        <GlassInput type="number" label="Base Construction" {...register('construction_base')} prefix="$" />
+                        <GlassInput type="number" label={isValueAdd ? 'Renovation Budget' : 'Base Construction'} {...register('construction_base')} prefix="$" />
                         <GlassInput type="number" label="Hard Contingency" {...register('hard_cost_contingency_percent')} suffix="%" />
                     </div>
 
