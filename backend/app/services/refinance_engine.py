@@ -19,11 +19,17 @@ def build_refinance_proforma(inputs: RefinanceInputs) -> Dict[str, Any]:
     loan = _size_loan(pnl["noi"], inputs.loan_assumptions)
     projection = _build_5yr_projection(inputs, pnl, loan)
 
+    disposition = None
+    if inputs.mode == "disposition" and inputs.disposition:
+        disposition = _build_disposition(loan["property_value"], inputs.disposition)
+
     return {
         "deal_type": "refinance",
+        "mode": inputs.mode,
         "pnl": pnl,
         "loan_sizing": loan,
         "projection": projection,
+        "disposition": disposition,
     }
 
 
@@ -145,6 +151,8 @@ def _size_loan(noi: float, loan: Any) -> Dict[str, Any]:
             "DSCR" if raw_min == dscr_loan else
             "Debt Yield"
         ),
+        "interest_only": loan.interest_only,
+        "io_period_months": loan.io_period_months,
     }
 
 
@@ -180,18 +188,29 @@ def _build_5yr_projection(
     total_amort_months = la.amortization_years * 12
     loan_balance = float(loan["final_loan"])
 
-    for yr in range(5):
+    # I/O state — track global month counter across all years
+    io_active = loan.get("interest_only", False) and loan.get("io_period_months", 0) > 0
+    io_period = loan.get("io_period_months", 0)
+    month_counter = 0
+
+    term_years = la.term_years
+
+    for yr in range(term_years):
         # Year 1 uses base values; Year 2+ applies growth from previous year
         if yr > 0:
-            growth_idx = yr - 1  # growth_rates[0] applies Y1→Y2 transition
-            res_gpr *= (1 + gr.residential_rent_growth[growth_idx])
-            comm_gpr *= (1 + gr.commercial_rent_growth[growth_idx])
-            other_gross *= (1 + gr.other_income_growth[growth_idx])
-            re_taxes *= (1 + gr.expense_inflation[growth_idx])
-            insurance *= (1 + gr.expense_inflation[growth_idx])
-            utilities *= (1 + gr.expense_inflation[growth_idx])
-            repairs *= (1 + gr.expense_inflation[growth_idx])
-            reserves *= (1 + gr.expense_inflation[growth_idx])
+            # Safe index: fall back to last available rate if array is shorter than term
+            gi = min(yr - 1, len(gr.residential_rent_growth) - 1)
+            res_gpr *= (1 + gr.residential_rent_growth[gi])
+            gi_c = min(yr - 1, len(gr.commercial_rent_growth) - 1)
+            comm_gpr *= (1 + gr.commercial_rent_growth[gi_c])
+            gi_o = min(yr - 1, len(gr.other_income_growth) - 1)
+            other_gross *= (1 + gr.other_income_growth[gi_o])
+            gi_e = min(yr - 1, len(gr.expense_inflation) - 1)
+            re_taxes *= (1 + gr.expense_inflation[gi_e])
+            insurance *= (1 + gr.expense_inflation[gi_e])
+            utilities *= (1 + gr.expense_inflation[gi_e])
+            repairs *= (1 + gr.expense_inflation[gi_e])
+            reserves *= (1 + gr.expense_inflation[gi_e])
 
         # P&L for this year
         rent_gpr = res_gpr + comm_gpr
@@ -205,7 +224,7 @@ def _build_5yr_projection(
         total_opex = re_taxes + insurance + utilities + repairs + mgmt_fee + reserves
         noi = total_egi - total_opex
 
-        # Month-by-month amortization for this year
+        # Month-by-month debt service for this year
         year_interest = 0.0
         year_principal = 0.0
         balance_start = loan_balance
@@ -213,14 +232,21 @@ def _build_5yr_projection(
         for _ in range(12):
             if loan_balance <= 0 or monthly_rate <= 0:
                 break
+            month_counter += 1
             interest_payment = loan_balance * monthly_rate
-            monthly_pmt = loan["monthly_payment"]
-            principal_payment = monthly_pmt - interest_payment
-            if principal_payment > loan_balance:
-                principal_payment = loan_balance
-            loan_balance -= principal_payment
-            year_interest += interest_payment
-            year_principal += principal_payment
+
+            if io_active and month_counter <= io_period:
+                # I/O month: interest only, no principal paydown
+                year_interest += interest_payment
+            else:
+                # Amortizing month: full PMT
+                monthly_pmt = loan["monthly_payment"]
+                principal_payment = monthly_pmt - interest_payment
+                if principal_payment > loan_balance:
+                    principal_payment = loan_balance
+                loan_balance -= principal_payment
+                year_interest += interest_payment
+                year_principal += principal_payment
 
         annual_ds = year_interest + year_principal
         cfads = noi - annual_ds
@@ -244,4 +270,44 @@ def _build_5yr_projection(
             "ending_balance": loan_balance,
         })
 
-    return {"years": years}
+    balloon_payment = years[-1]["ending_balance"] if years else 0.0
+    return {"years": years, "balloon_payment": balloon_payment}
+
+
+# ─── Disposition ─────────────────────────────────────────────────────
+
+def _build_disposition(property_value: float, disposition: Any) -> Dict[str, Any]:
+    """Calculate net sale proceeds for a property disposition."""
+    selling_cost_rate = 0.07  # 7% selling costs per the reference's Excel
+    gross_sale_price = property_value
+    selling_costs = gross_sale_price * selling_cost_rate
+    net_sale_price = gross_sale_price - selling_costs
+
+    broker_fee = gross_sale_price * disposition.broker_fee_percent
+    lender_fee = disposition.current_loan_balance * disposition.lender_fee_percent
+    prepay_penalty = disposition.current_loan_balance * 0.01  # 1% per Excel
+
+    net_proceeds = (
+        net_sale_price
+        - broker_fee
+        - lender_fee
+        - disposition.loan_closing_fees
+        - disposition.title_fees
+        - prepay_penalty
+        - disposition.current_loan_balance
+        - disposition.unreturned_capital
+    )
+
+    return {
+        "gross_sale_price": gross_sale_price,
+        "selling_costs": selling_costs,
+        "net_sale_price": net_sale_price,
+        "broker_fee": broker_fee,
+        "lender_fee": lender_fee,
+        "loan_closing_fees": disposition.loan_closing_fees,
+        "title_fees": disposition.title_fees,
+        "prepay_penalty": prepay_penalty,
+        "current_loan_balance": disposition.current_loan_balance,
+        "unreturned_capital": disposition.unreturned_capital,
+        "net_proceeds": net_proceeds,
+    }

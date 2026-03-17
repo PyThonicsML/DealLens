@@ -1,6 +1,6 @@
 from enum import Enum
 from pydantic import BaseModel, Field, model_validator
-from typing import List, Optional, Any
+from typing import List, Literal, Optional, Any
 from datetime import datetime
 
 
@@ -62,6 +62,17 @@ class RefinanceLoanAssumptions(BaseModel):
     dscr: float = Field(default=1.25)
     debt_yield: float = Field(default=0.08)
     current_loan_balance: float = Field(default=0.0)
+    interest_only: bool = Field(default=False)
+    io_period_months: int = Field(default=0)
+
+
+class DispositionInputs(BaseModel):
+    unreturned_capital: float = Field(default=0.0)
+    current_loan_balance: float = Field(default=0.0)
+    broker_fee_percent: float = Field(default=0.0)
+    lender_fee_percent: float = Field(default=0.0)
+    loan_closing_fees: float = Field(default=0.0)
+    title_fees: float = Field(default=0.0)
 
 
 class RefinanceGrowthRates(BaseModel):
@@ -80,6 +91,7 @@ class RefinancePropertyInfo(BaseModel):
 
 
 class RefinanceInputs(BaseModel):
+    mode: Literal["acquisition", "disposition"] = Field(default="acquisition")
     property_info: RefinancePropertyInfo = Field(default_factory=RefinancePropertyInfo)
     residential_units: List[RefinanceResidentialUnit] = Field(default_factory=list)
     commercial_tenants: List[RefinanceCommercialTenant] = Field(default_factory=list)
@@ -90,6 +102,7 @@ class RefinanceInputs(BaseModel):
     expenses: RefinanceExpenses = Field(default_factory=RefinanceExpenses)
     loan_assumptions: RefinanceLoanAssumptions = Field(default_factory=RefinanceLoanAssumptions)
     growth_rates: RefinanceGrowthRates = Field(default_factory=RefinanceGrowthRates)
+    disposition: Optional[DispositionInputs] = Field(default=None)
 
 class BudgetInputs(BaseModel):
     # --- Land Costs ---

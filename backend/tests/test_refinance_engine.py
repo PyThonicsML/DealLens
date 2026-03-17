@@ -209,6 +209,211 @@ class TestRefinanceProjection:
         for i in range(1, 5):
             assert self.years[i]["ending_balance"] < self.years[i - 1]["ending_balance"]
 
+    def test_balloon_payment(self):
+        # Balloon = Y5 ending balance = $4,327,156.24
+        balloon = self.projection["balloon_payment"]
+        assert abs(balloon - 4327156.24) < 1.0, f"Balloon: {balloon}"
+
+    def test_mode_is_acquisition(self):
+        # Default mode is acquisition
+        assert self.result["mode"] == "acquisition"
+
+
+def get_university_city_inputs() -> dict:
+    """University City refinance data from the reference's March 9 Excel — I/O enabled."""
+    return {
+        "deal_type": "refinance",
+        "refinance": {
+            "property_info": {
+                "property_name": "University City",
+                "address": "19 S. 44th St",
+                "city": "Philadelphia",
+                "state": "PA",
+                "zip_code": "19104",
+            },
+            "residential_units": [
+                {"unit_id": "1", "beds": 1, "baths": 1, "sf": 752, "monthly_rent": 1495.00, "monthly_utility_fee": 40.00, "monthly_parking": 0.00, "monthly_bike_parking": 0.00},
+                {"unit_id": "2", "beds": 1, "baths": 1, "sf": 752, "monthly_rent": 1495.00, "monthly_utility_fee": 40.00, "monthly_parking": 0.00, "monthly_bike_parking": 0.00},
+                {"unit_id": "3", "beds": 1, "baths": 1, "sf": 752, "monthly_rent": 1495.00, "monthly_utility_fee": 40.00, "monthly_parking": 0.00, "monthly_bike_parking": 0.00},
+                {"unit_id": "4", "beds": 1, "baths": 1, "sf": 752, "monthly_rent": 1453.00, "monthly_utility_fee": 50.00, "monthly_parking": 0.00, "monthly_bike_parking": 0.00},
+                {"unit_id": "5", "beds": 1, "baths": 1, "sf": 752, "monthly_rent": 1453.00, "monthly_utility_fee": 50.00, "monthly_parking": 0.00, "monthly_bike_parking": 0.00},
+                {"unit_id": "6", "beds": 1, "baths": 1, "sf": 752, "monthly_rent": 1452.00, "monthly_utility_fee": 10.00, "monthly_parking": 0.00, "monthly_bike_parking": 0.00},
+            ],
+            "commercial_tenants": [],
+            "residential_vacancy_rate": 0.05,
+            "commercial_vacancy_rate": 0.05,
+            "other_income_vacancy_rate": 0.05,
+            "other_income": {
+                "internet": 0.0,
+                "late_fees": 200.0,
+                "pet_fees": 1000.0,
+                "rubs": 0.0,
+                "cleaning_deposits": 0.0,
+                "storage": 0.0,
+                "other": 0.0,
+            },
+            "expenses": {
+                "real_estate_taxes": 2064.56,
+                "insurance": 3815.94,
+                "utilities": 3360.00,
+                "repairs_maintenance": 7500.00,
+                "management_fee_percent": 0.045,
+                "reserves": 2250.00,
+            },
+            "loan_assumptions": {
+                "interest_rate": 0.0575,
+                "amortization_years": 30,
+                "term_years": 5,
+                "cap_rate": 0.061,
+                "ltv": 0.80,
+                "dscr": 1.25,
+                "debt_yield": 0.075,
+                "current_loan_balance": 0.0,
+                "interest_only": True,
+                "io_period_months": 12,
+            },
+            "growth_rates": {
+                "residential_rent_growth": [0.03, 0.03, 0.03, 0.03, 0.03],
+                "commercial_rent_growth": [0.03, 0.03, 0.03, 0.03, 0.03],
+                "expense_inflation": [0.03, 0.03, 0.03, 0.03, 0.03],
+                "other_income_growth": [0.03, 0.03, 0.03, 0.03, 0.03],
+            },
+        },
+    }
+
+
+class TestRefinanceIO:
+    """Test I/O-aware 5-year projection against March 9 Excel values."""
+
+    def setup_method(self):
+        data = get_university_city_inputs()
+        model = ProformaModel(**data)
+        self.result = build_refinance_proforma(model.refinance)
+        self.pnl = self.result["pnl"]
+        self.loan = self.result["loan_sizing"]
+        self.years = self.result["projection"]["years"]
+
+    def test_noi(self):
+        # Excel: $80,806
+        assert abs(self.pnl["noi"] - 80806) < 1.0, f"NOI: {self.pnl['noi']}"
+
+    def test_final_loan(self):
+        # Excel: $920,000 (DSCR constrained, floor to $10k)
+        assert self.loan["final_loan"] == 920000, f"Final loan: {self.loan['final_loan']}"
+
+    def test_year1_ds_io(self):
+        # Excel: 12 months I/O at $920K * 5.75%/12 = $52,900
+        assert abs(self.years[0]["debt_service"] - 52900) < 1.0, \
+            f"Y1 DS: {self.years[0]['debt_service']}"
+
+    def test_year1_cfads_io(self):
+        # Excel: $80,806 - $52,900 = $27,906
+        assert abs(self.years[0]["cfads"] - 27906) < 2.0, \
+            f"Y1 CFADS: {self.years[0]['cfads']}"
+
+    def test_year1_dscr_io(self):
+        # Excel: $80,806 / $52,900 = 1.527
+        assert abs(self.years[0]["dscr"] - 1.527) < 0.02, \
+            f"Y1 DSCR: {self.years[0]['dscr']}"
+
+    def test_year1_ending_balance_io(self):
+        # No principal paydown during I/O — balance stays at $920,000
+        assert abs(self.years[0]["ending_balance"] - 920000) < 0.01, \
+            f"Y1 Balance: {self.years[0]['ending_balance']}"
+
+    def test_year1_principal_zero(self):
+        # No principal paid during 12-month I/O
+        assert abs(self.years[0]["principal"]) < 0.01, \
+            f"Y1 Principal: {self.years[0]['principal']}"
+
+    def test_year2_ds_amortizing(self):
+        # Excel: Full amortization year = $64,426
+        assert abs(self.years[1]["debt_service"] - 64426) < 2.0, \
+            f"Y2 DS: {self.years[1]['debt_service']}"
+
+    def test_year5_ending_balance_io(self):
+        # Excel: $868,300
+        assert abs(self.years[4]["ending_balance"] - 868300) < 100, \
+            f"Y5 Balance: {self.years[4]['ending_balance']}"
+
+    def test_balloon_payment_io(self):
+        # Balloon = Y5 ending balance ≈ $868,300
+        balloon = self.result["projection"]["balloon_payment"]
+        assert abs(balloon - 868300) < 100, f"Balloon: {balloon}"
+
+    def test_gap5_ds_uses_io_aware_payments(self):
+        # Gap #5: projection DS must use I/O-aware math, not fully amortizing ADS
+        # Y1 DS ($52,900) should differ from loan sizing ADS ($64,426)
+        y1_ds = self.years[0]["debt_service"]
+        fully_amortizing_ads = self.loan["annual_debt_service"]
+        assert y1_ds < fully_amortizing_ads, \
+            f"Y1 DS {y1_ds} should be less than amortizing ADS {fully_amortizing_ads}"
+
+
+def get_university_city_disposition_inputs() -> dict:
+    """University City with disposition mode — from March 9 Excel rows 66-75."""
+    data = get_university_city_inputs()
+    data["refinance"]["mode"] = "disposition"
+    data["refinance"]["disposition"] = {
+        "unreturned_capital": 360000.00,
+        "current_loan_balance": 949546.16,
+        "broker_fee_percent": 0.0,
+        "lender_fee_percent": 0.0,
+        "loan_closing_fees": 0.0,
+        "title_fees": 10000.00,
+    }
+    return data
+
+
+class TestRefinanceDisposition:
+    """Test disposition/sale proceeds against March 9 Excel values."""
+
+    def setup_method(self):
+        data = get_university_city_disposition_inputs()
+        model = ProformaModel(**data)
+        self.result = build_refinance_proforma(model.refinance)
+        self.disp = self.result["disposition"]
+        self.loan = self.result["loan_sizing"]
+
+    def test_gross_sale_price(self):
+        # Underwritten value = NOI / cap_rate = $80,806 / 0.061
+        assert abs(self.disp["gross_sale_price"] - self.loan["property_value"]) < 0.01
+
+    def test_net_sale_price(self):
+        # Value * 0.93 (7% selling costs)
+        expected = self.loan["property_value"] * 0.93
+        assert abs(self.disp["net_sale_price"] - expected) < 1.0, \
+            f"Net sale: {self.disp['net_sale_price']}"
+
+    def test_prepay_penalty(self):
+        # 1% of current loan balance = $949,546.16 * 0.01 = $9,495.46
+        assert abs(self.disp["prepay_penalty"] - 9495.46) < 0.01, \
+            f"Prepay: {self.disp['prepay_penalty']}"
+
+    def test_net_proceeds(self):
+        # Excel: -$97,074 (negative — this deal loses money on disposition)
+        assert abs(self.disp["net_proceeds"] - (-97074)) < 5.0, \
+            f"Net proceeds: {self.disp['net_proceeds']}"
+
+    def test_no_disposition_returns_none(self):
+        # Broad & Ridge has no disposition inputs — should return None
+        data = get_broad_ridge_inputs()
+        model = ProformaModel(**data)
+        result = build_refinance_proforma(model.refinance)
+        assert result["disposition"] is None
+
+    def test_mode_is_disposition(self):
+        assert self.result["mode"] == "disposition"
+
+    def test_acquisition_mode_skips_disposition(self):
+        # Even with disposition inputs, acquisition mode should not run disposition
+        data = get_university_city_disposition_inputs()
+        data["refinance"]["mode"] = "acquisition"
+        model = ProformaModel(**data)
+        result = build_refinance_proforma(model.refinance)
+        assert result["disposition"] is None
+        assert result["mode"] == "acquisition"
+
 
 class TestProformaModelValidation:
     """Test ProformaModel deal_type validation."""

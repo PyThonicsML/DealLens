@@ -18,3 +18,8 @@ node_modules/
 # IDE
 .vscode/
 .idea/
+
+# Skill-generated outputs (UI/UX Pro Max, etc.)
+design-system/
+ANIMATION_PATTERNS.md
+THEME_PRESETS.md
