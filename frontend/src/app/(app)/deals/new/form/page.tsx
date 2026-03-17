@@ -342,17 +342,22 @@ function NewDealForm() {
 
         // Pre-flight checks: catch incomplete deals before hitting the API
         const warnings: string[] = []
-        const hasStabilization = data.phases.some(p => p.phase_name.toLowerCase() === 'stabilization' && p.duration_months > 0)
-        const hasLeaseUp = data.phases.some(p => p.phase_name.toLowerCase() === 'lease-up' && p.duration_months > 0)
-        const hasConstruction = data.phases.some(p => p.phase_name.toLowerCase() === 'construction' && p.duration_months > 0)
-        const hasRent = data.units.some(u => u.units > 0 && (u.rent_per_month > 0 || (u.rent_per_sf_per_year ?? 0) > 0))
-        const hasBudget = data.land_purchase > 0 || data.construction_base > 0
+        const isConstructionDeal = dealType === 'ground_up' || dealType === 'value_add'
 
-        if (!hasStabilization) warnings.push('Stabilization phase')
-        if (!hasLeaseUp) warnings.push('Lease-Up phase')
-        if (!hasConstruction) warnings.push('Construction phase')
+        if (isConstructionDeal) {
+            const hasStabilization = data.phases.some(p => p.phase_name.toLowerCase() === 'stabilization' && p.duration_months > 0)
+            const hasLeaseUp = data.phases.some(p => p.phase_name.toLowerCase() === 'lease-up' && p.duration_months > 0)
+            const hasConstruction = data.phases.some(p => p.phase_name.toLowerCase() === 'construction' && p.duration_months > 0)
+            const hasBudget = data.land_purchase > 0 || data.construction_base > 0
+
+            if (!hasStabilization) warnings.push('Stabilization phase')
+            if (!hasLeaseUp) warnings.push('Lease-Up phase')
+            if (!hasConstruction) warnings.push('Construction phase')
+            if (!hasBudget) warnings.push('land purchase or construction cost')
+        }
+
+        const hasRent = data.units.some(u => u.units > 0 && (u.rent_per_month > 0 || (u.rent_per_sf_per_year ?? 0) > 0))
         if (!hasRent) warnings.push('at least one unit with rent > $0')
-        if (!hasBudget) warnings.push('land purchase or construction cost')
 
         if (warnings.length > 0) {
             setGlobalError(`Cannot calculate — missing: ${warnings.join(', ')}. Please complete these fields to generate results.`)
