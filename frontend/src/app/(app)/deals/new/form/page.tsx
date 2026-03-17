@@ -226,6 +226,12 @@ function NewDealForm() {
     const searchParams = useSearchParams()
     const dealType = searchParams.get('type') || 'ground_up'
     const isValueAdd = dealType === 'value_add'
+    const dealTypeLabels: Record<string, string> = {
+        ground_up: 'New Ground-Up Deal',
+        value_add: 'New Value-Add Deal',
+        refinance: 'New Refinance Deal',
+        acquisition: 'New Acquisition Deal',
+    }
     const queryClient = useQueryClient()
     const [globalError, setGlobalError] = useState<string | null>(null)
     const [activeSection, setActiveSection] = useState(1)
@@ -401,7 +407,7 @@ function NewDealForm() {
                         textShadow: `0 0 40px ${GOLD}0.15)`,
                     }}
                 >
-                    {isValueAdd ? 'New Value-Add Deal' : 'New Ground-Up Deal'}
+                    {dealTypeLabels[dealType] || 'New Deal'}
                 </h1>
                 <p
                     className="font-body mt-1 text-sm"
