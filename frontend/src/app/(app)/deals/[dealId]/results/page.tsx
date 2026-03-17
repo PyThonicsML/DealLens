@@ -11,6 +11,7 @@ import { MetricCard } from '@/components/ui/MetricCard'
 import { GoldButton } from '@/components/ui/GoldButton'
 import { GoldDivider } from '@/components/ui/GoldDivider'
 import { SectionHeader } from '@/components/ui/SectionHeader'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts'
 import { api } from '@/lib/api'
 import { formatCurrency, formatPercent, formatMultiple } from '@/lib/formatters'
 
@@ -632,6 +633,170 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                             </span>
                         </div>
                     </div>
+                </motion.div>
+            </div>
+
+            {/* CHARTS — Cash Flow Bar + Uses Donut */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* 10-Year Cash Flow Bar Chart */}
+                <motion.div
+                    variants={fadeInUp('restrained')}
+                    className="relative overflow-hidden rounded-2xl border p-6"
+                    style={{
+                        background: 'rgba(255,255,255,0.03)',
+                        borderColor: 'rgba(255,255,255,0.06)',
+                        backdropFilter: 'blur(12px)',
+                    }}
+                >
+                    <div
+                        className="absolute top-0 left-0 right-0 h-px pointer-events-none"
+                        style={{ background: `linear-gradient(90deg, transparent 10%, ${GOLD}0.25), transparent 90%)` }}
+                    />
+                    <SectionHeader title="Cash Flow Overview" dividerWidth="40px" />
+                    <ResponsiveContainer width="100%" height={280}>
+                        <BarChart
+                            data={Array.from({ length: 10 }, (_, i) => ({
+                                year: `Y${i + 1}`,
+                                noi: cf.noi?.[i] || 0,
+                                cfAfterDebt: cf.levered_cf?.[i] || 0,
+                            }))}
+                            margin={{ top: 8, right: 4, left: 4, bottom: 0 }}
+                        >
+                            <XAxis
+                                dataKey="year"
+                                tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 11 }}
+                                axisLine={false}
+                                tickLine={false}
+                            />
+                            <YAxis
+                                tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 11 }}
+                                axisLine={false}
+                                tickLine={false}
+                                tickFormatter={(v: number) =>
+                                    Math.abs(v) >= 1_000_000
+                                        ? `$${(v / 1_000_000).toFixed(1)}M`
+                                        : `$${(v / 1_000).toFixed(0)}K`
+                                }
+                            />
+                            <Tooltip
+                                contentStyle={{
+                                    background: 'rgba(17,17,20,0.95)',
+                                    border: '1px solid rgba(200,169,96,0.2)',
+                                    borderRadius: 8,
+                                    color: 'rgba(255,255,255,0.9)',
+                                    fontSize: 12,
+                                }}
+                                formatter={(value, name) => [
+                                    formatCurrency(Number(value)),
+                                    name === 'noi' ? 'NOI' : 'CF After Debt',
+                                ]}
+                                labelStyle={{ color: 'rgba(255,255,255,0.5)' }}
+                            />
+                            <Bar
+                                dataKey="noi"
+                                name="noi"
+                                fill="#c8a960"
+                                radius={[4, 4, 0, 0]}
+                            />
+                            <Bar
+                                dataKey="cfAfterDebt"
+                                name="cfAfterDebt"
+                                fill="rgba(255,255,255,0.3)"
+                                radius={[4, 4, 0, 0]}
+                            />
+                        </BarChart>
+                    </ResponsiveContainer>
+                </motion.div>
+
+                {/* Uses Breakdown Donut Chart */}
+                <motion.div
+                    variants={fadeInUp('restrained')}
+                    className="relative overflow-hidden rounded-2xl border p-6"
+                    style={{
+                        background: 'rgba(255,255,255,0.03)',
+                        borderColor: 'rgba(255,255,255,0.06)',
+                        backdropFilter: 'blur(12px)',
+                    }}
+                >
+                    <div
+                        className="absolute top-0 left-0 right-0 h-px pointer-events-none"
+                        style={{ background: `linear-gradient(90deg, transparent 10%, ${GOLD}0.25), transparent 90%)` }}
+                    />
+                    <SectionHeader title="Uses Breakdown" dividerWidth="40px" />
+                    <ResponsiveContainer width="100%" height={280}>
+                        <PieChart>
+                            <Pie
+                                data={[
+                                    { name: 'Land & Acquisition', value: totalLand },
+                                    { name: 'Hard Costs', value: totalHardCost },
+                                    { name: 'Soft Costs', value: totalSoftCost },
+                                    { name: 'Financing', value: financingCosts },
+                                ]}
+                                cx="50%"
+                                cy="45%"
+                                innerRadius={65}
+                                outerRadius={95}
+                                paddingAngle={0}
+                                dataKey="value"
+                                stroke="rgba(10,10,12,1)"
+                                strokeWidth={2}
+                            >
+                                {['#c8a960', 'rgba(200,169,96,0.6)', 'rgba(200,169,96,0.35)', 'rgba(255,255,255,0.15)'].map(
+                                    (color, index) => (
+                                        <Cell key={`cell-${index}`} fill={color} />
+                                    )
+                                )}
+                            </Pie>
+                            <Tooltip
+                                contentStyle={{
+                                    background: 'rgba(17,17,20,0.95)',
+                                    border: '1px solid rgba(200,169,96,0.2)',
+                                    borderRadius: 8,
+                                    color: 'rgba(255,255,255,0.9)',
+                                    fontSize: 12,
+                                }}
+                                formatter={(value) => [formatCurrency(Number(value))]}
+                            />
+                            <Legend
+                                verticalAlign="bottom"
+                                iconType="circle"
+                                iconSize={8}
+                                formatter={(value: string) => {
+                                    const items: Record<string, number> = {
+                                        'Land & Acquisition': totalLand,
+                                        'Hard Costs': totalHardCost,
+                                        'Soft Costs': totalSoftCost,
+                                        Financing: financingCosts,
+                                    }
+                                    const pct = totalUses > 0 ? ((items[value] || 0) / totalUses * 100).toFixed(1) : '0.0'
+                                    return (
+                                        <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: 11 }}>
+                                            {value} ({pct}%)
+                                        </span>
+                                    )
+                                }}
+                            />
+                            {/* Center text */}
+                            <text
+                                x="50%"
+                                y="43%"
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                style={{ fill: '#c8a960', fontSize: 14, fontFamily: 'var(--font-mono, monospace)', fontWeight: 600 }}
+                            >
+                                {formatCurrency(totalUses)}
+                            </text>
+                            <text
+                                x="50%"
+                                y="51%"
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                style={{ fill: 'rgba(255,255,255,0.35)', fontSize: 10 }}
+                            >
+                                Total Uses
+                            </text>
+                        </PieChart>
+                    </ResponsiveContainer>
                 </motion.div>
             </div>
         </motion.div>
