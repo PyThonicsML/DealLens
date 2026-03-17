@@ -6,10 +6,12 @@ from pydantic import BaseModel
 from supabase import create_client, Client
 from app.core.config import settings
 
-security = HTTPBearer()
+security = HTTPBearer(auto_error=not settings.DEV_BYPASS_AUTH)
 
 # Cache the JWKS client — fetches public keys from Supabase once and caches them
 _jwks_client = PyJWKClient(f"{settings.SUPABASE_URL}/auth/v1/.well-known/jwks.json")
+
+_DEV_USER = None
 
 class User(BaseModel):
     id: str
@@ -21,6 +23,9 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
     Decodes the Supabase JWT. Supports both ES256 (asymmetric, newer projects)
     and HS256 (symmetric, legacy) depending on the token's algorithm header.
     """
+    if settings.DEV_BYPASS_AUTH and credentials is None:
+        return User(id="c7115117-26f8-432f-94db-4b896edf0654", email="dev@deallens.local", role="authenticated")
+
     try:
         token = credentials.credentials
         header = jwt.get_unverified_header(token)
@@ -73,8 +78,14 @@ def get_supabase(request: Request, credentials: HTTPAuthorizationCredentials = D
     Spawns an authenticated Supabase client by passing the active user JWT
     This forces Supabase to apply all RLS policies natively
     """
-    token = credentials.credentials
     supabase: Client = create_client(settings.SUPABASE_URL, settings.SUPABASE_ANON_KEY)
+
+    if settings.DEV_BYPASS_AUTH and credentials is None:
+        # Use service role key for dev — bypasses RLS
+        supabase = create_client(settings.SUPABASE_URL, settings.SUPABASE_SERVICE_ROLE_KEY)
+        return supabase
+
+    token = credentials.credentials
     # Inject JWT to ensure RLS enforces access
     supabase.postgrest.auth(token)
     return supabase

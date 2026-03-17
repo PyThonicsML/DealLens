@@ -11,7 +11,11 @@ class Settings(BaseSettings):
     SUPABASE_URL: str
     SUPABASE_ANON_KEY: str
     SUPABASE_JWT_SECRET: str
+    SUPABASE_SERVICE_ROLE_KEY: str = ""
     
+    # Dev bypass (local only — NEVER enable in production)
+    DEV_BYPASS_AUTH: bool = False
+
     # CORS
     BACKEND_CORS_ORIGINS: List[str] = [
         "http://localhost:3000",

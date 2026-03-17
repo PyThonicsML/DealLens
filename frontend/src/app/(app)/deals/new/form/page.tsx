@@ -15,6 +15,7 @@ import { fadeInUp, GOLD } from '@/lib/motion'
 import { GlassInput } from '@/components/ui/GlassInput'
 import { GoldButton } from '@/components/ui/GoldButton'
 import { GoldDivider } from '@/components/ui/GoldDivider'
+import RefinanceForm from './refinance-form'
 
 const SECTION_COUNT = 9
 
@@ -216,9 +217,16 @@ function ProgressDots({ activeSection, total }: { activeSection: number; total: 
 export default function NewDealPage() {
     return (
         <Suspense fallback={null}>
-            <NewDealForm />
+            <FormRouter />
         </Suspense>
     )
+}
+
+function FormRouter() {
+    const searchParams = useSearchParams()
+    const dealType = searchParams.get('type') || 'ground_up'
+    if (dealType === 'refinance') return <RefinanceForm />
+    return <NewDealForm />
 }
 
 function NewDealForm() {

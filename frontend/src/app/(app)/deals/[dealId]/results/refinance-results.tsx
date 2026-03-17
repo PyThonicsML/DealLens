@@ -1,0 +1,339 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { ArrowLeft, AlertCircle, RefreshCw, Building2, TrendingUp, DollarSign, Landmark, BarChart3 } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { motion } from 'framer-motion'
+import { staggerContainer, fadeInUp, GOLD } from '@/lib/motion'
+import { MetricCard } from '@/components/ui/MetricCard'
+import { GoldButton } from '@/components/ui/GoldButton'
+import { GoldDivider } from '@/components/ui/GoldDivider'
+import { SectionHeader } from '@/components/ui/SectionHeader'
+import { api } from '@/lib/api'
+import { formatCurrency, formatPercent } from '@/lib/formatters'
+
+// ─── Helper ───────────────────────────────────────────────────────────
+
+function GlassPanel({ title, icon, children }: { title: string; icon?: React.ReactNode; children: React.ReactNode }) {
+    return (
+        <motion.div
+            variants={fadeInUp('restrained')}
+            className="rounded-2xl border overflow-hidden"
+            style={{
+                background: 'rgba(255,255,255,0.03)',
+                borderColor: 'rgba(255,255,255,0.06)',
+                backdropFilter: 'blur(12px)',
+            }}
+        >
+            <div
+                className="absolute top-0 left-0 right-0 h-px"
+                style={{ background: `linear-gradient(90deg, transparent 10%, ${GOLD}0.2), transparent 90%)` }}
+            />
+            <div className="p-6">
+                <div className="flex items-center gap-2 mb-4">
+                    {icon && <span style={{ color: '#c8a960' }}>{icon}</span>}
+                    <h3 className="font-display text-lg tracking-wide" style={{ color: 'rgba(255,255,255,0.92)' }}>
+                        {title}
+                    </h3>
+                </div>
+                {children}
+            </div>
+        </motion.div>
+    )
+}
+
+function StatRow({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
+    return (
+        <div className="flex justify-between items-center py-2 border-b" style={{ borderColor: 'rgba(255,255,255,0.04)' }}>
+            <span className="text-sm font-body" style={{ color: 'rgba(255,255,255,0.5)' }}>{label}</span>
+            <span
+                className="text-sm font-mono font-medium"
+                style={{ color: highlight ? '#c8a960' : 'rgba(255,255,255,0.85)' }}
+            >
+                {value}
+            </span>
+        </div>
+    )
+}
+
+// ─── Main Component ───────────────────────────────────────────────────
+
+export default function RefinanceResults({ dealId }: { dealId: string }) {
+    const router = useRouter()
+
+    const { data: deal, isLoading: isDealLoading, isError: isDealError } = useQuery({
+        queryKey: ['deal', dealId],
+        queryFn: () => api.get(`/api/v1/deals/${dealId}`),
+    })
+
+    const {
+        data: calcResponse,
+        isLoading: isCalcLoading,
+        isError: isCalcError,
+        refetch: retryCalc,
+    } = useQuery({
+        queryKey: ['dealCalc', dealId],
+        queryFn: () => api.post(`/api/v1/deals/${dealId}/calculate`, {}),
+        refetchOnWindowFocus: false,
+        staleTime: Infinity,
+    })
+
+    const isLoading = isDealLoading || isCalcLoading
+    const isError = isDealError || isCalcError
+
+    if (isError) {
+        return (
+            <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="flex flex-col items-center justify-center p-12 mt-12 rounded-2xl border"
+                style={{
+                    background: 'rgba(255,255,255,0.03)',
+                    borderColor: 'rgba(248,81,73,0.2)',
+                    backdropFilter: 'blur(12px)',
+                }}
+            >
+                <AlertCircle className="w-12 h-12 mb-4 animate-pulse" style={{ color: '#f85149' }} />
+                <h2 className="text-xl font-display mb-2" style={{ color: 'rgba(255,255,255,0.92)' }}>
+                    Calculation Failed
+                </h2>
+                <p className="text-sm mb-6 font-body" style={{ color: 'rgba(255,255,255,0.38)' }}>
+                    The refinance engine encountered an error.
+                </p>
+                <GoldButton onClick={() => retryCalc()}>
+                    <RefreshCw size={16} />
+                    Retry Engine
+                </GoldButton>
+            </motion.div>
+        )
+    }
+
+    if (isLoading || !deal || !calcResponse?.data) {
+        return (
+            <div className="space-y-6 pb-20">
+                <div
+                    className="h-48 rounded-2xl border animate-pulse"
+                    style={{ background: 'rgba(255,255,255,0.03)', borderColor: 'rgba(255,255,255,0.06)' }}
+                />
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {[1, 2, 3, 4].map((i) => (
+                        <div
+                            key={i}
+                            className="h-28 rounded-xl border animate-pulse"
+                            style={{ background: 'rgba(255,255,255,0.03)', borderColor: 'rgba(255,255,255,0.06)', animationDelay: `${i * 100}ms` }}
+                        />
+                    ))}
+                </div>
+            </div>
+        )
+    }
+
+    const cf = calcResponse.data
+    const pnl = cf.pnl || {}
+    const loan = cf.loan_sizing || {}
+    const proj = cf.projection || {}
+    const years = proj.years || []
+    const disp = cf.disposition || null
+    const refiInputs = deal.proforma_data?.refinance || {}
+    const propInfo = refiInputs.property_info || {}
+
+    return (
+        <motion.div
+            variants={staggerContainer(0.1, 0.05)}
+            initial="hidden"
+            animate="visible"
+            className="pb-32 space-y-8"
+        >
+            {/* HEADER */}
+            <motion.div
+                variants={fadeInUp('restrained')}
+                className="relative rounded-2xl overflow-hidden border"
+                style={{ borderColor: 'rgba(255,255,255,0.06)', background: 'rgba(255,255,255,0.02)' }}
+            >
+                <div
+                    className="absolute top-0 left-0 right-0 h-px z-10"
+                    style={{ background: `linear-gradient(90deg, transparent 5%, ${GOLD}0.4), transparent 95%)` }}
+                />
+                <div
+                    className="absolute inset-0 z-0"
+                    style={{
+                        background: `radial-gradient(ellipse at 30% 20%, ${GOLD}0.05), transparent 60%), radial-gradient(ellipse at 70% 80%, rgba(17,17,20,1), transparent 50%)`,
+                    }}
+                />
+                <div className="relative z-10 p-8">
+                    <button
+                        onClick={() => router.push('/dashboard')}
+                        className="flex items-center gap-1.5 text-xs font-mono mb-4 transition-colors"
+                        style={{ color: 'rgba(255,255,255,0.35)' }}
+                    >
+                        <ArrowLeft size={14} /> Back to Dashboard
+                    </button>
+                    <h1 className="font-display text-3xl tracking-wide mb-1" style={{ color: '#c8a960' }}>
+                        {deal.name || 'Refinance Deal'}
+                    </h1>
+                    <p className="text-sm font-body" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                        {propInfo.address && `${propInfo.address}, `}{propInfo.city}{propInfo.state && `, ${propInfo.state}`} {propInfo.zip_code}
+                    </p>
+                    <div className="flex items-center gap-2 mt-3">
+                        <span
+                            className="text-[10px] font-mono px-2 py-0.5 rounded-full uppercase tracking-wider"
+                            style={{ background: `${GOLD}0.12)`, color: '#c8a960', border: `1px solid ${GOLD}0.2)` }}
+                        >
+                            Stabilized Refinance
+                        </span>
+                        <span
+                            className="text-[10px] font-mono px-2 py-0.5 rounded-full"
+                            style={{ background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.4)' }}
+                        >
+                            {loan.constraining_factor} Constrained
+                        </span>
+                    </div>
+                </div>
+            </motion.div>
+
+            {/* HERO METRICS */}
+            <motion.div variants={fadeInUp('restrained')} className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <MetricCard label="NOI" value={Math.round(pnl.noi || 0)} prefix="$" />
+                <MetricCard label="Property Value" value={Math.round(loan.property_value || 0)} prefix="$" />
+                <MetricCard label="Loan Amount" value={Math.round(loan.final_loan || 0)} prefix="$" />
+                <MetricCard label="DSCR" value={loan.actual_dscr || 0} suffix="x" decimals={2} />
+            </motion.div>
+
+            {/* P&L + LOAN SIZING */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <GlassPanel title="P&L Summary" icon={<TrendingUp size={18} />}>
+                    <StatRow label="Residential GPR" value={formatCurrency(pnl.residential_gpr || 0)} />
+                    <StatRow label="Residential Vacancy" value={formatCurrency(-(pnl.residential_vacancy || 0))} />
+                    <StatRow label="Residential EGI" value={formatCurrency(pnl.residential_egi || 0)} />
+                    <div className="h-2" />
+                    <StatRow label="Commercial GPR" value={formatCurrency(pnl.commercial_gpr || 0)} />
+                    <StatRow label="Commercial Vacancy" value={formatCurrency(-(pnl.commercial_vacancy || 0))} />
+                    <StatRow label="Commercial EGI" value={formatCurrency(pnl.commercial_egi || 0)} />
+                    <div className="h-2" />
+                    <StatRow label="Other Income (Net)" value={formatCurrency(pnl.other_income_net || 0)} />
+                    <StatRow label="Total EGI" value={formatCurrency(pnl.total_egi || 0)} highlight />
+                    <div className="h-2" />
+                    <StatRow label="Management Fee" value={formatCurrency(-(pnl.management_fee || 0))} />
+                    <StatRow label="Total OpEx" value={formatCurrency(-(pnl.total_opex || 0))} />
+                    <StatRow label="Net Operating Income" value={formatCurrency(pnl.noi || 0)} highlight />
+                </GlassPanel>
+
+                <GlassPanel title="Loan Sizing" icon={<Landmark size={18} />}>
+                    <StatRow label="Cap Rate" value={formatPercent(loan.actual_ltv ? (refiInputs.loan_assumptions?.cap_rate || 0) : 0, true)} />
+                    <StatRow label="Underwritten Value" value={formatCurrency(loan.property_value || 0)} />
+                    <div className="h-2" />
+                    <StatRow label="LTV Loan" value={formatCurrency(loan.ltv_loan || 0)} />
+                    <StatRow label="DSCR Loan" value={formatCurrency(loan.dscr_loan || 0)} />
+                    <StatRow label="Debt Yield Loan" value={formatCurrency(loan.dy_loan || 0)} />
+                    <StatRow label="Constraining Factor" value={loan.constraining_factor || 'N/A'} highlight />
+                    <StatRow label="Final Loan Amount" value={formatCurrency(loan.final_loan || 0)} highlight />
+                    <div className="h-2" />
+                    <StatRow label="Interest Rate" value={formatPercent(refiInputs.loan_assumptions?.interest_rate || 0, true)} />
+                    <StatRow label="Amortization" value={`${refiInputs.loan_assumptions?.amortization_years || 30} Yrs`} />
+                    <StatRow label="Loan Term" value={`${refiInputs.loan_assumptions?.term_years || 5} Yrs`} />
+                    {loan.interest_only && <StatRow label="I/O Period" value={`${loan.io_period_months} Months`} />}
+                    <StatRow label="Annual Debt Service" value={formatCurrency(loan.annual_debt_service || 0)} />
+                    <StatRow label="Monthly Payment" value={formatCurrency(loan.monthly_payment || 0)} />
+                    <StatRow label="Actual LTV" value={formatPercent(loan.actual_ltv || 0, true)} />
+                    <StatRow label="Actual DSCR" value={`${(loan.actual_dscr || 0).toFixed(2)}x`} />
+                    <StatRow label="Actual Debt Yield" value={formatPercent(loan.actual_dy || 0, true)} />
+                </GlassPanel>
+            </div>
+
+            {/* PROJECTION TABLE */}
+            {years.length > 0 && (
+                <motion.div variants={fadeInUp('restrained')}>
+                    <SectionHeader title="Cash Flow Projection" subtitle={`${years.length}-Year Projection`} />
+                    <div
+                        className="rounded-2xl border overflow-hidden mt-4"
+                        style={{
+                            background: 'rgba(255,255,255,0.02)',
+                            borderColor: 'rgba(255,255,255,0.06)',
+                            backdropFilter: 'blur(12px)',
+                        }}
+                    >
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-sm">
+                                <thead>
+                                    <tr style={{ borderBottom: `1px solid rgba(255,255,255,0.06)` }}>
+                                        {['Year', 'NOI', 'Debt Service', 'CFADS', 'DSCR', 'Ending Bal.'].map((h) => (
+                                            <th
+                                                key={h}
+                                                className="px-4 py-3 text-left text-[11px] uppercase tracking-wider font-mono"
+                                                style={{ color: 'rgba(255,255,255,0.35)' }}
+                                            >
+                                                {h}
+                                            </th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {years.map((yr: any, idx: number) => (
+                                        <tr
+                                            key={yr.year}
+                                            style={{
+                                                borderBottom: '1px solid rgba(255,255,255,0.04)',
+                                                background: idx % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.01)',
+                                            }}
+                                        >
+                                            <td className="px-4 py-3 font-mono text-sm" style={{ color: '#c8a960' }}>
+                                                Y{yr.year}
+                                            </td>
+                                            <td className="px-4 py-3 font-mono text-sm" style={{ color: 'rgba(255,255,255,0.85)' }}>
+                                                {formatCurrency(yr.noi)}
+                                            </td>
+                                            <td className="px-4 py-3 font-mono text-sm" style={{ color: 'rgba(255,255,255,0.6)' }}>
+                                                {formatCurrency(yr.debt_service)}
+                                            </td>
+                                            <td className="px-4 py-3 font-mono text-sm" style={{ color: yr.cfads >= 0 ? 'rgba(63,185,80,0.9)' : '#f85149' }}>
+                                                {formatCurrency(yr.cfads)}
+                                            </td>
+                                            <td className="px-4 py-3 font-mono text-sm" style={{ color: yr.dscr >= 1.25 ? 'rgba(63,185,80,0.9)' : '#f85149' }}>
+                                                {yr.dscr.toFixed(2)}x
+                                            </td>
+                                            <td className="px-4 py-3 font-mono text-sm" style={{ color: 'rgba(255,255,255,0.7)' }}>
+                                                {formatCurrency(yr.ending_balance)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                    {/* Balloon row */}
+                                    {proj.balloon_payment > 0 && (
+                                        <tr style={{ borderTop: `2px solid ${GOLD}0.2)` }}>
+                                            <td className="px-4 py-3 font-mono text-sm" style={{ color: '#c8a960' }} colSpan={5}>
+                                                Balloon Payment at Maturity
+                                            </td>
+                                            <td className="px-4 py-3 font-mono text-sm font-medium" style={{ color: '#c8a960' }}>
+                                                {formatCurrency(proj.balloon_payment)}
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </motion.div>
+            )}
+
+            {/* DISPOSITION (if present) */}
+            {disp && (
+                <motion.div variants={fadeInUp('restrained')}>
+                    <SectionHeader title="Disposition Analysis" subtitle="Sale Proceeds & Net Return" />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+                        <GlassPanel title="Sale Proceeds" icon={<DollarSign size={18} />}>
+                            <StatRow label="Gross Sale Price" value={formatCurrency(disp.gross_sale_price || 0)} />
+                            <StatRow label="Selling Costs (7%)" value={formatCurrency(-(disp.selling_costs || 0))} />
+                            <StatRow label="Net Sale Price" value={formatCurrency(disp.net_sale_price || 0)} highlight />
+                        </GlassPanel>
+                        <GlassPanel title="Net Proceeds" icon={<BarChart3 size={18} />}>
+                            <StatRow label="Broker Fee" value={formatCurrency(-(disp.broker_fee || 0))} />
+                            <StatRow label="Lender Fee" value={formatCurrency(-(disp.lender_fee || 0))} />
+                            <StatRow label="Pre-pay Penalty" value={formatCurrency(-(disp.prepay_penalty || 0))} />
+                            <StatRow label="Loan Balance Payoff" value={formatCurrency(-(disp.current_loan_balance || 0))} />
+                            <StatRow label="Net Proceeds" value={formatCurrency(disp.net_proceeds || 0)} highlight />
+                        </GlassPanel>
+                    </div>
+                </motion.div>
+            )}
+        </motion.div>
+    )
+}

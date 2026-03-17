@@ -110,6 +110,47 @@ export const dealFormSchema = z.object({
 
     hurdles: z.array(promoteHurdleSchema),
     catch_up_active: z.boolean().default(false),
+
+    // --- Refinance / Acquisition Fields ---
+
+    // Acquisition/Disposition toggle (false = acquisition, true = disposition)
+    acq_disp_toggle: z.boolean().default(false),
+
+    // Operating Expenses (annual $)
+    refi_re_taxes_annual: z.coerce.number().default(0),
+    refi_insurance_annual: z.coerce.number().default(0),
+    refi_utilities_annual: z.coerce.number().default(0),
+    refi_repairs_annual: z.coerce.number().default(0),
+    refi_reserves_annual: z.coerce.number().default(0),
+
+    // Other Income (annual $)
+    refi_utility_reimbursement_annual: z.coerce.number().default(0),
+    refi_cam_reimbursement_annual: z.coerce.number().default(0),
+    refi_parking_annual: z.coerce.number().default(0),
+    refi_bike_storage_annual: z.coerce.number().default(0),
+    refi_storage_annual: z.coerce.number().default(0),
+    refi_late_fees_annual: z.coerce.number().default(0),
+    refi_pet_fees_annual: z.coerce.number().default(0),
+    refi_nnn_reimbursements_annual: z.coerce.number().default(0),
+    refi_other_income_annual: z.coerce.number().default(0),
+
+    // Loan Assumptions
+    refi_interest_rate: z.coerce.number().default(5.5),
+    refi_amortization_years: z.coerce.number().default(30),
+    refi_loan_term_years: z.coerce.number().default(5),
+    refi_cap_rate: z.coerce.number().default(5.5),
+    refi_io_toggle: z.boolean().default(false),
+    refi_io_period_months: z.coerce.number().default(12),
+    refi_max_ltv: z.coerce.number().default(75),
+    refi_min_dscr: z.coerce.number().default(1.25),
+    refi_max_debt_yield: z.coerce.number().default(8),
+
+    // Disposition Inputs
+    disp_unreturned_capital: z.coerce.number().default(0),
+    disp_current_loan_balance: z.coerce.number().default(0),
+    disp_broker_fee_pct: z.coerce.number().default(5),
+    disp_lender_fee_pct: z.coerce.number().default(1),
+    disp_closing_title_fees: z.coerce.number().default(0),
 })
 
 export type DealFormValues = z.infer<typeof dealFormSchema>
@@ -201,5 +242,36 @@ export const defaultFormValues: Partial<DealFormValues> = {
         { name: 'H2: 15% IRR', is_active: false, irr_threshold: 15, promote_percent: 20, gp_percent: 30, lp_percent: 70 },
         { name: 'H3: 20% IRR', is_active: false, irr_threshold: 20, promote_percent: 30, gp_percent: 40, lp_percent: 60 },
     ],
-    catch_up_active: false
+    catch_up_active: false,
+
+    // Refinance defaults
+    acq_disp_toggle: false,
+    refi_re_taxes_annual: 0,
+    refi_insurance_annual: 0,
+    refi_utilities_annual: 0,
+    refi_repairs_annual: 0,
+    refi_reserves_annual: 0,
+    refi_utility_reimbursement_annual: 0,
+    refi_cam_reimbursement_annual: 0,
+    refi_parking_annual: 0,
+    refi_bike_storage_annual: 0,
+    refi_storage_annual: 0,
+    refi_late_fees_annual: 0,
+    refi_pet_fees_annual: 0,
+    refi_nnn_reimbursements_annual: 0,
+    refi_other_income_annual: 0,
+    refi_interest_rate: 5.5,
+    refi_amortization_years: 30,
+    refi_loan_term_years: 5,
+    refi_cap_rate: 5.5,
+    refi_io_toggle: false,
+    refi_io_period_months: 12,
+    refi_max_ltv: 75,
+    refi_min_dscr: 1.25,
+    refi_max_debt_yield: 8,
+    disp_unreturned_capital: 0,
+    disp_current_loan_balance: 0,
+    disp_broker_fee_pct: 5,
+    disp_lender_fee_pct: 1,
+    disp_closing_title_fees: 0,
 }

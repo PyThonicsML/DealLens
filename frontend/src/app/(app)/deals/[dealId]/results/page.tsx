@@ -14,6 +14,7 @@ import { SectionHeader } from '@/components/ui/SectionHeader'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts'
 import { api } from '@/lib/api'
 import { formatCurrency, formatPercent, formatMultiple } from '@/lib/formatters'
+import RefinanceResults from './refinance-results'
 
 export default function DealResultsPage({ params }: { params: Promise<{ dealId: string }> }) {
     const router = useRouter()
@@ -36,6 +37,12 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
         refetchOnWindowFocus: false,
         staleTime: Infinity,
     })
+
+    // Route to refinance results if deal type is refinance
+    const dealType = deal?.proforma_data?.deal_type
+    if (!isDealLoading && !isDealError && dealType === 'refinance') {
+        return <RefinanceResults dealId={dealId} />
+    }
 
     const isLoading = isDealLoading || isCalcLoading
     const isError = isDealError || isCalcError
