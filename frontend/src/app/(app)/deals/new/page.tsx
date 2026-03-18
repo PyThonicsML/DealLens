@@ -33,7 +33,7 @@ const DEAL_TYPES = [
     title: 'Acquisition',
     description: 'Stabilized property acquisition with hold period analysis and exit modeling.',
     icon: HandshakeIcon,
-    comingSoon: true,
+    comingSoon: false,
   },
 ] as const
 

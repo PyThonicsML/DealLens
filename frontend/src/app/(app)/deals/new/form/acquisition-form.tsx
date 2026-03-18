@@ -1,0 +1,967 @@
+'use client'
+
+import { useState, useEffect, useRef, useCallback, useMemo, Suspense } from 'react'
+import { useRouter } from 'next/navigation'
+import { useForm, useFieldArray, type FieldErrors } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { PlusCircle, Trash2 } from 'lucide-react'
+import { motion, AnimatePresence, useInView } from 'framer-motion'
+import { useQueryClient } from '@tanstack/react-query'
+
+import { api } from '@/lib/api'
+import { fadeInUp, GOLD } from '@/lib/motion'
+import { GlassInput } from '@/components/ui/GlassInput'
+import { GoldButton } from '@/components/ui/GoldButton'
+import { GoldDivider } from '@/components/ui/GoldDivider'
+
+// ─── Schema ───────────────────────────────────────────────────────────
+
+const acqResUnitSchema = z.object({
+    unit_id: z.string().min(1),
+    beds: z.coerce.number().default(1),
+    baths: z.coerce.number().default(1),
+    sf: z.coerce.number().default(0),
+    monthly_rent: z.coerce.number().default(0),
+    monthly_utility_fee: z.coerce.number().default(0),
+    monthly_parking: z.coerce.number().default(0),
+    monthly_bike_parking: z.coerce.number().default(0),
+})
+
+const acqCommTenantSchema = z.object({
+    unit_id: z.string().min(1),
+    tenant_name: z.string().default(''),
+    sf: z.coerce.number().default(0),
+    monthly_rent: z.coerce.number().default(0),
+    monthly_cam: z.coerce.number().default(0),
+    monthly_nnn: z.coerce.number().default(0),
+})
+
+const acquisitionFormSchema = z.object({
+    // Mode toggle
+    disposition_mode: z.boolean().default(false),
+
+    // Section 1 — Property Info
+    property_name: z.string().min(1, 'Property name is required'),
+    address: z.string().default(''),
+    city: z.string().default(''),
+    state: z.string().default(''),
+    zip_code: z.string().default(''),
+
+    // Section 2 & 3 — Rent Roll
+    residential_units: z.array(acqResUnitSchema).default([]),
+    commercial_tenants: z.array(acqCommTenantSchema).default([]),
+
+    // Vacancy rates
+    residential_vacancy_rate: z.coerce.number().default(5),
+    commercial_vacancy_rate: z.coerce.number().default(5),
+    other_income_vacancy_rate: z.coerce.number().default(5),
+
+    // Section 4 — Other Income (annual $)
+    oi_internet: z.coerce.number().default(0),
+    oi_late_fees: z.coerce.number().default(0),
+    oi_pet_fees: z.coerce.number().default(0),
+    oi_rubs: z.coerce.number().default(0),
+    oi_cleaning_deposits: z.coerce.number().default(0),
+    oi_storage: z.coerce.number().default(0),
+    oi_other: z.coerce.number().default(0),
+
+    // Section 5 — Operating Expenses
+    exp_real_estate_taxes: z.coerce.number().default(0),
+    exp_insurance: z.coerce.number().default(0),
+    exp_utilities: z.coerce.number().default(0),
+    exp_repairs_maintenance: z.coerce.number().default(0),
+    exp_management_fee_percent: z.coerce.number().default(4.5),
+    exp_reserves: z.coerce.number().default(0),
+
+    // Section 6 — Loan Assumptions
+    loan_interest_rate: z.coerce.number().default(5.5),
+    loan_amortization_years: z.coerce.number().default(30),
+    loan_term_years: z.coerce.number().default(5),
+    loan_cap_rate: z.coerce.number().default(5.5),
+    loan_ltv: z.coerce.number().default(75),
+    loan_dscr: z.coerce.number().default(1.25),
+    loan_debt_yield: z.coerce.number().default(8),
+    loan_interest_only: z.boolean().default(false),
+    loan_io_period_months: z.coerce.number().default(0),
+
+    // Section 7 — Disposition Inputs (conditional)
+    disp_unreturned_capital: z.coerce.number().default(0),
+    disp_current_loan_balance: z.coerce.number().default(0),
+    disp_broker_fee: z.coerce.number().default(0),
+    disp_lender_fee: z.coerce.number().default(0),
+    disp_closing_fees: z.coerce.number().default(0),
+    disp_title_fees: z.coerce.number().default(0),
+})
+
+type AcquisitionFormValues = z.infer<typeof acquisitionFormSchema>
+
+const defaultAcqValues: Partial<AcquisitionFormValues> = {
+    disposition_mode: false,
+    property_name: '',
+    address: '',
+    city: '',
+    state: '',
+    zip_code: '',
+    residential_units: [
+        { unit_id: 'R-1', beds: 1, baths: 1, sf: 0, monthly_rent: 0, monthly_utility_fee: 0, monthly_parking: 0, monthly_bike_parking: 0 },
+    ],
+    commercial_tenants: [],
+    residential_vacancy_rate: 5,
+    commercial_vacancy_rate: 5,
+    other_income_vacancy_rate: 5,
+    oi_internet: 0, oi_late_fees: 0, oi_pet_fees: 0, oi_rubs: 0,
+    oi_cleaning_deposits: 0, oi_storage: 0, oi_other: 0,
+    exp_real_estate_taxes: 0, exp_insurance: 0, exp_utilities: 0,
+    exp_repairs_maintenance: 0, exp_management_fee_percent: 4.5, exp_reserves: 0,
+    loan_interest_rate: 5.5, loan_amortization_years: 30, loan_term_years: 5,
+    loan_cap_rate: 5.5, loan_ltv: 75, loan_dscr: 1.25, loan_debt_yield: 8,
+    loan_interest_only: false, loan_io_period_months: 0,
+    disp_unreturned_capital: 0, disp_current_loan_balance: 0,
+    disp_broker_fee: 0, disp_lender_fee: 0, disp_closing_fees: 0, disp_title_fees: 0,
+}
+
+// ─── Mapper ───────────────────────────────────────────────────────────
+
+function mapAcquisitionFormToPayload(data: AcquisitionFormValues) {
+    const isDisposition = data.disposition_mode
+
+    const payload: any = {
+        deal_type: 'refinance',
+        refinance: {
+            mode: isDisposition ? 'disposition' : 'acquisition',
+            property_info: {
+                property_name: data.property_name,
+                address: data.address,
+                city: data.city,
+                state: data.state,
+                zip_code: data.zip_code,
+            },
+            residential_units: data.residential_units.map(u => ({
+                unit_id: u.unit_id,
+                beds: u.beds,
+                baths: u.baths,
+                sf: u.sf,
+                monthly_rent: u.monthly_rent,
+                monthly_utility_fee: u.monthly_utility_fee,
+                monthly_parking: u.monthly_parking,
+                monthly_bike_parking: u.monthly_bike_parking,
+            })),
+            commercial_tenants: data.commercial_tenants.map(t => ({
+                unit_id: t.unit_id,
+                tenant_name: t.tenant_name,
+                sf: t.sf,
+                monthly_rent: t.monthly_rent,
+                monthly_cam: t.monthly_cam,
+                monthly_nnn: t.monthly_nnn,
+            })),
+            residential_vacancy_rate: data.residential_vacancy_rate / 100,
+            commercial_vacancy_rate: data.commercial_vacancy_rate / 100,
+            other_income_vacancy_rate: data.other_income_vacancy_rate / 100,
+            other_income: {
+                internet: data.oi_internet,
+                late_fees: data.oi_late_fees,
+                pet_fees: data.oi_pet_fees,
+                rubs: data.oi_rubs,
+                cleaning_deposits: data.oi_cleaning_deposits,
+                storage: data.oi_storage,
+                other: data.oi_other,
+            },
+            expenses: {
+                real_estate_taxes: data.exp_real_estate_taxes,
+                insurance: data.exp_insurance,
+                utilities: data.exp_utilities,
+                repairs_maintenance: data.exp_repairs_maintenance,
+                management_fee_percent: data.exp_management_fee_percent / 100,
+                reserves: data.exp_reserves,
+            },
+            loan_assumptions: {
+                interest_rate: data.loan_interest_rate / 100,
+                amortization_years: data.loan_amortization_years,
+                term_years: data.loan_term_years,
+                cap_rate: data.loan_cap_rate / 100,
+                ltv: data.loan_ltv / 100,
+                dscr: data.loan_dscr,
+                debt_yield: data.loan_debt_yield / 100,
+                current_loan_balance: 0,
+                interest_only: data.loan_interest_only,
+                io_period_months: data.loan_interest_only ? data.loan_io_period_months : 0,
+            },
+        },
+    }
+
+    if (isDisposition) {
+        payload.refinance.disposition = {
+            unreturned_capital: data.disp_unreturned_capital,
+            current_loan_balance: data.disp_current_loan_balance,
+            broker_fee_percent: data.disp_broker_fee / 100,
+            lender_fee_percent: data.disp_lender_fee / 100,
+            loan_closing_fees: data.disp_closing_fees,
+            title_fees: data.disp_title_fees,
+        }
+    }
+
+    return payload
+}
+
+// ─── Shared Inline Components ─────────────────────────────────────────
+
+const SECTION_NAMES = [
+    'Property Info',
+    'Residential',
+    'Commercial',
+    'Other Income',
+    'Expenses',
+    'Loan',
+    'Disposition',
+]
+
+const sectionVariants = fadeInUp('precise')
+
+function FormSection({
+    number,
+    title,
+    children,
+    onVisible,
+    errorCount = 0,
+}: {
+    number: number
+    title: string
+    children: React.ReactNode
+    onVisible?: (n: number) => void
+    errorCount?: number
+}) {
+    const ref = useRef<HTMLDivElement>(null)
+    const isInView = useInView(ref, { once: false, amount: 0.3 })
+    const hasErrors = errorCount > 0
+
+    useEffect(() => {
+        if (isInView && onVisible) {
+            onVisible(number)
+        }
+    }, [isInView, number, onVisible])
+
+    return (
+        <motion.section
+            ref={ref}
+            id={`form-section-${number}`}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.1 }}
+            variants={sectionVariants}
+            className="relative overflow-hidden rounded-xl border p-6 mb-6 transition-all duration-300"
+            style={{
+                background: hasErrors ? 'rgba(248,81,73,0.03)' : 'rgba(255,255,255,0.03)',
+                borderColor: hasErrors ? 'rgba(248,81,73,0.25)' : 'rgba(255,255,255,0.06)',
+                backdropFilter: 'blur(12px)',
+                WebkitBackdropFilter: 'blur(12px)',
+                boxShadow: hasErrors ? '0 0 20px rgba(248,81,73,0.08)' : 'none',
+            }}
+        >
+            <div
+                className="absolute top-0 left-0 right-0 h-px pointer-events-none"
+                style={{
+                    background: hasErrors
+                        ? 'linear-gradient(90deg, transparent 10%, rgba(248,81,73,0.4), transparent 90%)'
+                        : `linear-gradient(90deg, transparent 10%, ${GOLD}0.25), transparent 90%)`,
+                }}
+            />
+            <div className="flex items-center gap-3 mb-6">
+                <div
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-mono font-medium shrink-0"
+                    style={{
+                        background: hasErrors ? 'rgba(248,81,73,0.15)' : `${GOLD}0.1)`,
+                        color: hasErrors ? '#f85149' : '#c8a960',
+                        border: `1px solid ${hasErrors ? 'rgba(248,81,73,0.3)' : `${GOLD}0.2)`}`,
+                        boxShadow: hasErrors ? '0 0 12px rgba(248,81,73,0.15)' : `0 0 12px ${GOLD}0.1)`,
+                    }}
+                >
+                    {number}
+                </div>
+                <h2
+                    className="font-display text-xl tracking-wide"
+                    style={{ color: 'rgba(255,255,255,0.92)' }}
+                >
+                    {title}
+                </h2>
+                {hasErrors && (
+                    <span
+                        className="text-[10px] font-mono px-2 py-0.5 rounded-full"
+                        style={{
+                            background: 'rgba(248,81,73,0.12)',
+                            color: '#f85149',
+                            border: '1px solid rgba(248,81,73,0.2)',
+                        }}
+                    >
+                        {errorCount} {errorCount === 1 ? 'issue' : 'issues'}
+                    </span>
+                )}
+            </div>
+            {children}
+        </motion.section>
+    )
+}
+
+function SubLabel({ children }: { children: React.ReactNode }) {
+    return (
+        <div className="flex items-center gap-3 mt-2 mb-4">
+            <div className="w-1 h-1 rounded-full" style={{ background: '#c8a960' }} />
+            <h3
+                className="text-xs font-medium uppercase tracking-wider"
+                style={{ color: 'rgba(255,255,255,0.5)' }}
+            >
+                {children}
+            </h3>
+            <div
+                className="flex-1 h-px"
+                style={{ background: `linear-gradient(90deg, rgba(255,255,255,0.06), transparent)` }}
+            />
+        </div>
+    )
+}
+
+function GlassToggle({
+    label,
+    register,
+}: {
+    label: string
+    register: any
+}) {
+    return (
+        <div className="flex items-center justify-between">
+            {label && (
+                <span
+                    className="text-sm font-medium"
+                    style={{ color: 'rgba(255,255,255,0.7)' }}
+                >
+                    {label}
+                </span>
+            )}
+            <label className="relative inline-flex items-center cursor-pointer">
+                <input
+                    type="checkbox"
+                    className="sr-only peer"
+                    {...register}
+                />
+                <div
+                    className="w-11 h-6 rounded-full peer transition-all duration-300 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:bg-[rgba(200,169,96,0.6)] peer-checked:shadow-[0_0_12px_rgba(200,169,96,0.3)]"
+                    style={{
+                        background: 'rgba(255,255,255,0.1)',
+                    }}
+                >
+                    <span className="absolute top-[2px] left-[2px] w-5 h-5 rounded-full bg-white transition-transform duration-300 peer-checked:translate-x-full" />
+                </div>
+            </label>
+        </div>
+    )
+}
+
+function ProgressDots({ activeSection, total }: { activeSection: number; total: number }) {
+    return (
+        <div className="fixed right-6 top-1/2 -translate-y-1/2 z-30 hidden lg:flex flex-col gap-2.5">
+            {Array.from({ length: total }).map((_, i) => {
+                const isActive = i + 1 === activeSection
+                const isPast = i + 1 < activeSection
+                return (
+                    <div key={i} className="relative group flex items-center justify-end">
+                        <div
+                            className="absolute right-5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap px-2 py-1 rounded text-[10px] font-body"
+                            style={{
+                                background: 'rgba(17,17,20,0.9)',
+                                border: '1px solid rgba(255,255,255,0.08)',
+                                color: isActive ? '#c8a960' : 'rgba(255,255,255,0.6)',
+                                backdropFilter: 'blur(8px)',
+                            }}
+                        >
+                            {SECTION_NAMES[i] || `Section ${i + 1}`}
+                        </div>
+                        <div
+                            className="w-2 h-2 rounded-full transition-all duration-300 cursor-pointer"
+                            style={{
+                                background: isActive
+                                    ? '#c8a960'
+                                    : isPast
+                                    ? `${GOLD}0.5)`
+                                    : 'rgba(255,255,255,0.12)',
+                                boxShadow: isActive
+                                    ? `0 0 8px ${GOLD}0.5)`
+                                    : 'none',
+                                transform: isActive ? 'scale(1.5)' : 'scale(1)',
+                            }}
+                        />
+                    </div>
+                )
+            })}
+        </div>
+    )
+}
+
+// ─── Main Component ───────────────────────────────────────────────────
+
+export default function AcquisitionForm() {
+    const router = useRouter()
+    const queryClient = useQueryClient()
+    const [globalError, setGlobalError] = useState<string | null>(null)
+    const [activeSection, setActiveSection] = useState(1)
+
+    const { register, control, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm<AcquisitionFormValues>({
+        resolver: zodResolver(acquisitionFormSchema) as any,
+        defaultValues: defaultAcqValues,
+    })
+
+    const { fields: resFields, append: appendRes, remove: removeRes } = useFieldArray({ control, name: 'residential_units' })
+    const { fields: commFields, append: appendComm, remove: removeComm } = useFieldArray({ control, name: 'commercial_tenants' })
+
+    const ioToggle = watch('loan_interest_only')
+    const dispositionMode = watch('disposition_mode')
+
+    const sectionCount = dispositionMode ? 7 : 6
+    const totalUnits = resFields.length + commFields.length
+
+    const handleSectionVisible = useCallback((n: number) => {
+        setActiveSection(n)
+    }, [])
+
+    const FIELD_SECTION_MAP: Record<string, number> = useMemo(() => ({
+        property_name: 1, address: 1, city: 1, state: 1, zip_code: 1,
+        residential_units: 2, residential_vacancy_rate: 2,
+        commercial_tenants: 3, commercial_vacancy_rate: 3,
+        oi_internet: 4, oi_late_fees: 4, oi_pet_fees: 4, oi_rubs: 4,
+        oi_cleaning_deposits: 4, oi_storage: 4, oi_other: 4, other_income_vacancy_rate: 4,
+        exp_real_estate_taxes: 5, exp_insurance: 5, exp_utilities: 5,
+        exp_repairs_maintenance: 5, exp_management_fee_percent: 5, exp_reserves: 5,
+        loan_interest_rate: 6, loan_amortization_years: 6, loan_term_years: 6,
+        loan_cap_rate: 6, loan_ltv: 6, loan_dscr: 6, loan_debt_yield: 6,
+        loan_interest_only: 6, loan_io_period_months: 6,
+        disp_unreturned_capital: 7, disp_current_loan_balance: 7,
+        disp_broker_fee: 7, disp_lender_fee: 7,
+        disp_closing_fees: 7, disp_title_fees: 7,
+    }), [])
+
+    const sectionErrors = useMemo(() => {
+        const counts: Record<number, number> = {}
+        const flatErrors = (errs: FieldErrors<AcquisitionFormValues>) => {
+            for (const [key, val] of Object.entries(errs)) {
+                if (!val) continue
+                const rootKey = key.split('.')[0]
+                const section = FIELD_SECTION_MAP[rootKey]
+                if (section) {
+                    if (val && typeof val === 'object' && 'message' in val) {
+                        counts[section] = (counts[section] || 0) + 1
+                    } else if (Array.isArray(val)) {
+                        counts[section] = (counts[section] || 0) + 1
+                    } else if (typeof val === 'object') {
+                        counts[section] = (counts[section] || 0) + 1
+                    }
+                }
+            }
+        }
+        flatErrors(errors)
+        return counts
+    }, [errors, FIELD_SECTION_MAP])
+
+    const onInvalid = useCallback((fieldErrors: FieldErrors<AcquisitionFormValues>) => {
+        const firstKey = Object.keys(fieldErrors)[0]
+        if (!firstKey) return
+        const el = document.querySelector(`[name="${firstKey}"]`) as HTMLElement
+            || document.querySelector(`[name^="${firstKey}."]`) as HTMLElement
+            || document.querySelector(`[name^="${firstKey}["]`) as HTMLElement
+        if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            setTimeout(() => el.focus(), 400)
+        } else {
+            const section = FIELD_SECTION_MAP[firstKey]
+            if (section) {
+                document.getElementById(`form-section-${section}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }
+        }
+        setGlobalError(null)
+    }, [FIELD_SECTION_MAP])
+
+    const onSubmit = async (data: AcquisitionFormValues) => {
+        setGlobalError(null)
+
+        const hasRent = data.residential_units.some(u => u.monthly_rent > 0)
+            || data.commercial_tenants.some(t => t.monthly_rent > 0)
+
+        if (data.residential_units.length === 0 && data.commercial_tenants.length === 0) {
+            setGlobalError('Cannot calculate — add at least one residential unit or commercial tenant.')
+            return
+        }
+
+        if (!hasRent) {
+            setGlobalError('Cannot calculate — at least one unit or tenant must have rent > $0.')
+            return
+        }
+
+        try {
+            const payload = mapAcquisitionFormToPayload(data)
+            const dealResponse = await api.post('/api/v1/deals', {
+                name: data.property_name,
+                proforma_data: payload,
+            })
+            const dealId = dealResponse.id
+            await api.post(`/api/v1/deals/${dealId}/calculate`, {})
+            queryClient.invalidateQueries({ queryKey: ['deals'] })
+            router.push(`/deals/${dealId}/results`)
+        } catch (err: any) {
+            const msg = err.message || ''
+            if (msg.includes('Calculation engine failed')) {
+                setGlobalError('Engine error. Please check all fields — especially rent roll and loan assumptions.')
+            } else {
+                setGlobalError(msg || 'An error occurred. Please check all fields and try again.')
+            }
+        }
+    }
+
+    return (
+        <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.4 }}
+            className="pb-32"
+        >
+            <ProgressDots activeSection={activeSection} total={sectionCount} />
+
+            {/* Page Header */}
+            <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.1 }}
+                className="mb-8"
+            >
+                <h1
+                    className="font-display text-4xl tracking-wide"
+                    style={{
+                        color: '#c8a960',
+                        textShadow: `0 0 40px ${GOLD}0.15)`,
+                    }}
+                >
+                    New Acquisition Deal
+                </h1>
+                <p
+                    className="font-body mt-1 text-sm"
+                    style={{ color: 'rgba(255,255,255,0.45)' }}
+                >
+                    Stabilized property acquisition — rent roll, expenses, loan sizing, and optional disposition analysis.
+                </p>
+                <GoldDivider width="60px" delay={0.3} className="mt-3 !mx-0" />
+            </motion.div>
+
+            {/* Acquisition / Disposition Mode Toggle */}
+            <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: 0.2 }}
+                className="flex items-center justify-between p-4 rounded-xl border mb-6"
+                style={{
+                    background: 'rgba(255,255,255,0.02)',
+                    borderColor: dispositionMode ? `${GOLD}0.3)` : 'rgba(255,255,255,0.06)',
+                    boxShadow: dispositionMode ? `0 0 20px ${GOLD}0.08)` : 'none',
+                    transition: 'border-color 0.3s, box-shadow 0.3s',
+                }}
+            >
+                <div>
+                    <GlassToggle label="Disposition Mode" register={register('disposition_mode')} />
+                    <p
+                        className="text-[11px] font-body mt-1 ml-0"
+                        style={{ color: 'rgba(255,255,255,0.3)' }}
+                    >
+                        Enable to model property disposition with sale proceeds analysis
+                    </p>
+                </div>
+            </motion.div>
+
+            {/* Global Error */}
+            <AnimatePresence>
+                {globalError && (
+                    <motion.div
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="p-4 rounded-xl mb-6 font-body text-sm border"
+                        style={{
+                            background: 'rgba(248,81,73,0.08)',
+                            borderColor: 'rgba(248,81,73,0.2)',
+                            color: '#f85149',
+                        }}
+                    >
+                        {globalError}
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            <form onSubmit={handleSubmit(onSubmit, onInvalid)}>
+
+                {/* ── 1. PROJECT INFO ── */}
+                <FormSection number={1} title="Project Info" onVisible={handleSectionVisible} errorCount={sectionErrors[1] || 0}>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <GlassInput label="Property Name" {...register('property_name')} error={errors.property_name?.message} />
+                        <GlassInput
+                            label="Total Units"
+                            value={totalUnits}
+                            readOnly
+                            hint="Auto-calculated from rent roll"
+                        />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div className="md:col-span-2">
+                            <GlassInput label="Address" {...register('address')} />
+                        </div>
+                        <GlassInput label="City" {...register('city')} />
+                        <div className="flex gap-4">
+                            <div className="w-1/2"><GlassInput label="State" {...register('state')} /></div>
+                            <div className="w-1/2"><GlassInput label="ZIP" {...register('zip_code')} /></div>
+                        </div>
+                    </div>
+                </FormSection>
+
+                {/* ── 2. RESIDENTIAL RENT ROLL ── */}
+                <FormSection number={2} title="Residential Rent Roll" onVisible={handleSectionVisible} errorCount={sectionErrors[2] || 0}>
+                    <p className="text-xs font-body mb-4" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                        Enter each residential unit. Utility, parking, and bike storage fees are per-unit monthly amounts.
+                    </p>
+
+                    {resFields.map((field, idx) => (
+                        <motion.div
+                            key={field.id}
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -8 }}
+                            className="grid grid-cols-2 md:grid-cols-9 gap-3 mb-3 items-end"
+                        >
+                            <GlassInput
+                                label="Unit #"
+                                value={`R-${idx + 1}`}
+                                readOnly
+                            />
+                            <GlassInput
+                                label="Beds"
+                                type="number"
+                                {...register(`residential_units.${idx}.beds` as const)}
+                            />
+                            <GlassInput
+                                label="Baths"
+                                type="number"
+                                {...register(`residential_units.${idx}.baths` as const)}
+                            />
+                            <GlassInput
+                                label="SF"
+                                type="number"
+                                {...register(`residential_units.${idx}.sf` as const)}
+                            />
+                            <GlassInput
+                                label="Rent/Mo"
+                                type="number"
+                                prefix="$"
+                                {...register(`residential_units.${idx}.monthly_rent` as const)}
+                            />
+                            <GlassInput
+                                label="Utility/Mo"
+                                type="number"
+                                prefix="$"
+                                {...register(`residential_units.${idx}.monthly_utility_fee` as const)}
+                            />
+                            <GlassInput
+                                label="Parking/Mo"
+                                type="number"
+                                prefix="$"
+                                {...register(`residential_units.${idx}.monthly_parking` as const)}
+                            />
+                            <GlassInput
+                                label="Bike/Mo"
+                                type="number"
+                                prefix="$"
+                                {...register(`residential_units.${idx}.monthly_bike_parking` as const)}
+                            />
+                            <div className="flex items-center justify-center">
+                                {resFields.length > 1 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => removeRes(idx)}
+                                        className="p-1.5 rounded-lg transition-colors hover:bg-red-500/10"
+                                        style={{ color: 'rgba(248,81,73,0.6)' }}
+                                    >
+                                        <Trash2 size={16} />
+                                    </button>
+                                )}
+                            </div>
+                        </motion.div>
+                    ))}
+
+                    <div className="flex items-center justify-between mt-4">
+                        <button
+                            type="button"
+                            onClick={() =>
+                                appendRes({
+                                    unit_id: `R-${resFields.length + 1}`,
+                                    beds: 1, baths: 1, sf: 0, monthly_rent: 0,
+                                    monthly_utility_fee: 0, monthly_parking: 0, monthly_bike_parking: 0,
+                                })
+                            }
+                            className="flex items-center gap-2 text-sm font-medium transition-colors"
+                            style={{ color: '#c8a960' }}
+                        >
+                            <PlusCircle size={16} /> Add Residential Unit
+                        </button>
+                    </div>
+
+                    <SubLabel>Vacancy</SubLabel>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <GlassInput
+                            label="Residential Vacancy Rate"
+                            type="number"
+                            suffix="%"
+                            {...register('residential_vacancy_rate')}
+                        />
+                    </div>
+                </FormSection>
+
+                {/* ── 3. COMMERCIAL RENT ROLL ── */}
+                <FormSection number={3} title="Commercial Rent Roll" onVisible={handleSectionVisible} errorCount={sectionErrors[3] || 0}>
+                    <p className="text-xs font-body mb-4" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                        Enter commercial tenants. CAM and NNN are per-tenant monthly amounts. Leave empty for residential-only properties.
+                    </p>
+
+                    {commFields.map((field, idx) => (
+                        <motion.div
+                            key={field.id}
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -8 }}
+                            className="grid grid-cols-2 md:grid-cols-7 gap-3 mb-3 items-end"
+                        >
+                            <GlassInput
+                                label="Tenant Name"
+                                {...register(`commercial_tenants.${idx}.tenant_name` as const)}
+                            />
+                            <GlassInput
+                                label="SF"
+                                type="number"
+                                {...register(`commercial_tenants.${idx}.sf` as const)}
+                            />
+                            <GlassInput
+                                label="Rent/Mo"
+                                type="number"
+                                prefix="$"
+                                {...register(`commercial_tenants.${idx}.monthly_rent` as const)}
+                            />
+                            <GlassInput
+                                label="CAM/Mo"
+                                type="number"
+                                prefix="$"
+                                {...register(`commercial_tenants.${idx}.monthly_cam` as const)}
+                            />
+                            <GlassInput
+                                label="NNN/Mo"
+                                type="number"
+                                prefix="$"
+                                {...register(`commercial_tenants.${idx}.monthly_nnn` as const)}
+                            />
+                            <div />
+                            <div className="flex items-center justify-center">
+                                <button
+                                    type="button"
+                                    onClick={() => removeComm(idx)}
+                                    className="p-1.5 rounded-lg transition-colors hover:bg-red-500/10"
+                                    style={{ color: 'rgba(248,81,73,0.6)' }}
+                                >
+                                    <Trash2 size={16} />
+                                </button>
+                            </div>
+                        </motion.div>
+                    ))}
+
+                    <div className="flex items-center justify-between mt-4">
+                        <button
+                            type="button"
+                            onClick={() =>
+                                appendComm({
+                                    unit_id: `C-${commFields.length + 1}`,
+                                    tenant_name: '', sf: 0, monthly_rent: 0,
+                                    monthly_cam: 0, monthly_nnn: 0,
+                                })
+                            }
+                            className="flex items-center gap-2 text-sm font-medium transition-colors"
+                            style={{ color: '#c8a960' }}
+                        >
+                            <PlusCircle size={16} /> Add Commercial Tenant
+                        </button>
+                    </div>
+
+                    {commFields.length > 0 && (
+                        <>
+                            <SubLabel>Vacancy</SubLabel>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <GlassInput
+                                    label="Commercial Vacancy Rate"
+                                    type="number"
+                                    suffix="%"
+                                    {...register('commercial_vacancy_rate')}
+                                />
+                            </div>
+                        </>
+                    )}
+                </FormSection>
+
+                {/* ── 4. OTHER INCOME ── */}
+                <FormSection number={4} title="Other Income" onVisible={handleSectionVisible} errorCount={sectionErrors[4] || 0}>
+                    <p className="text-xs font-body mb-4" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                        Property-level ancillary income (annual amounts).
+                    </p>
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+                        <GlassInput label="Internet" type="number" prefix="$" suffix="/yr" {...register('oi_internet')} />
+                        <GlassInput label="RUBS" type="number" prefix="$" suffix="/yr" {...register('oi_rubs')} />
+                        <GlassInput label="Storage" type="number" prefix="$" suffix="/yr" {...register('oi_storage')} />
+                        <GlassInput label="Late Fees" type="number" prefix="$" suffix="/yr" {...register('oi_late_fees')} />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+                        <GlassInput label="Pet Fees" type="number" prefix="$" suffix="/yr" {...register('oi_pet_fees')} />
+                        <GlassInput label="Cleaning Deposits" type="number" prefix="$" suffix="/yr" {...register('oi_cleaning_deposits')} />
+                        <GlassInput label="Other Income" type="number" prefix="$" suffix="/yr" {...register('oi_other')} />
+                    </div>
+
+                    <SubLabel>Vacancy</SubLabel>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <GlassInput
+                            label="Other Income Vacancy Rate"
+                            type="number"
+                            suffix="%"
+                            {...register('other_income_vacancy_rate')}
+                        />
+                    </div>
+                </FormSection>
+
+                {/* ── 5. OPERATING EXPENSES ── */}
+                <FormSection number={5} title="Operating Expenses" onVisible={handleSectionVisible} errorCount={sectionErrors[5] || 0}>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                        <GlassInput label="Real Estate Taxes" type="number" prefix="$" suffix="/yr" {...register('exp_real_estate_taxes')} />
+                        <GlassInput label="Insurance" type="number" prefix="$" suffix="/yr" {...register('exp_insurance')} />
+                        <GlassInput label="Utilities" type="number" prefix="$" suffix="/yr" {...register('exp_utilities')} />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <GlassInput label="Repairs & Maintenance" type="number" prefix="$" suffix="/yr" {...register('exp_repairs_maintenance')} />
+                        <GlassInput label="Reserves" type="number" prefix="$" suffix="/yr" {...register('exp_reserves')} />
+                        <GlassInput label="Management Fee" type="number" suffix="%" {...register('exp_management_fee_percent')} />
+                    </div>
+                </FormSection>
+
+                {/* ── 6. LOAN ASSUMPTIONS ── */}
+                <FormSection number={6} title="Loan Assumptions" onVisible={handleSectionVisible} errorCount={sectionErrors[6] || 0}>
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+                        <GlassInput label="Interest Rate" type="number" suffix="%" {...register('loan_interest_rate')} />
+                        <GlassInput label="Amortization" type="number" suffix="Yrs" {...register('loan_amortization_years')} />
+                        <GlassInput label="Loan Term" type="number" suffix="Yrs" {...register('loan_term_years')} />
+                        <GlassInput label="Cap Rate" type="number" suffix="%" {...register('loan_cap_rate')} />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                        <GlassInput label="Max LTV" type="number" suffix="%" {...register('loan_ltv')} />
+                        <GlassInput label="Min DSCR" type="number" suffix="x" {...register('loan_dscr')} />
+                        <GlassInput label="Max Debt Yield" type="number" suffix="%" {...register('loan_debt_yield')} />
+                    </div>
+
+                    <div
+                        className="flex items-center justify-between p-4 rounded-lg border mb-4"
+                        style={{
+                            background: 'rgba(255,255,255,0.02)',
+                            borderColor: 'rgba(255,255,255,0.06)',
+                        }}
+                    >
+                        <GlassToggle label="Interest Only Period" register={register('loan_interest_only')} />
+                    </div>
+
+                    <AnimatePresence>
+                        {ioToggle && (
+                            <motion.div
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: 'auto' }}
+                                exit={{ opacity: 0, height: 0 }}
+                                transition={{ duration: 0.3 }}
+                                className="overflow-hidden"
+                            >
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+                                    <GlassInput
+                                        label="I/O Period"
+                                        type="number"
+                                        suffix="Months"
+                                        {...register('loan_io_period_months')}
+                                    />
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </FormSection>
+
+                {/* ── 7. DISPOSITION INPUTS (conditional) ── */}
+                <AnimatePresence>
+                    {dispositionMode && (
+                        <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.4 }}
+                            className="overflow-hidden"
+                        >
+                            <FormSection number={7} title="Disposition Inputs" onVisible={handleSectionVisible} errorCount={sectionErrors[7] || 0}>
+                                <p className="text-xs font-body mb-4" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                                    Sale proceeds and exit cost assumptions for disposition analysis.
+                                </p>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                                    <GlassInput label="Unreturned Capital" type="number" prefix="$" {...register('disp_unreturned_capital')} />
+                                    <GlassInput label="Current Loan Balance" type="number" prefix="$" {...register('disp_current_loan_balance')} />
+                                    <GlassInput label="Broker Fee" type="number" suffix="%" {...register('disp_broker_fee')} />
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    <GlassInput label="Lender Fee" type="number" suffix="%" {...register('disp_lender_fee')} />
+                                    <GlassInput label="Closing / Title Fees" type="number" prefix="$" {...register('disp_closing_fees')} />
+                                    <GlassInput label="Title Fees" type="number" prefix="$" {...register('disp_title_fees')} />
+                                </div>
+                            </FormSection>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+
+                {/* BOTTOM ACTION BAR */}
+                <motion.div
+                    initial={{ y: 40, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.6, duration: 0.4 }}
+                    className="fixed bottom-0 left-0 right-0 md:left-64 z-40 py-3.5 px-8 flex items-center justify-between"
+                    style={{
+                        background: 'rgba(10,10,12,0.92)',
+                        backdropFilter: 'blur(20px)',
+                        WebkitBackdropFilter: 'blur(20px)',
+                        boxShadow: '0 -10px 30px rgba(0,0,0,0.5)',
+                    }}
+                >
+                    <div
+                        className="absolute top-0 left-0 right-0 h-px"
+                        style={{
+                            background: `linear-gradient(90deg, transparent 10%, ${GOLD}0.3), transparent 90%)`,
+                        }}
+                    />
+                    <span
+                        className="text-[11px] font-mono hidden md:block"
+                        style={{ color: 'rgba(255,255,255,0.25)' }}
+                    >
+                        Section {activeSection} of {sectionCount}
+                    </span>
+                    <div className="flex gap-3 ml-auto">
+                        <GoldButton variant="ghost" size="sm">
+                            Save as Draft
+                        </GoldButton>
+                        <GoldButton
+                            type="submit"
+                            disabled={isSubmitting}
+                            loading={isSubmitting}
+                        >
+                            {isSubmitting ? 'Running Engine...' : 'Calculate Deal'}
+                        </GoldButton>
+                    </div>
+                </motion.div>
+
+            </form>
+        </motion.div>
+    )
+}

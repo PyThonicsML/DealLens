@@ -16,6 +16,7 @@ import { GlassInput } from '@/components/ui/GlassInput'
 import { GoldButton } from '@/components/ui/GoldButton'
 import { GoldDivider } from '@/components/ui/GoldDivider'
 import RefinanceForm from './refinance-form'
+import AcquisitionForm from './acquisition-form'
 
 const SECTION_COUNT = 9
 
@@ -226,6 +227,7 @@ function FormRouter() {
     const searchParams = useSearchParams()
     const dealType = searchParams.get('type') || 'ground_up'
     if (dealType === 'refinance') return <RefinanceForm />
+    if (dealType === 'acquisition') return <AcquisitionForm />
     return <NewDealForm />
 }
 
