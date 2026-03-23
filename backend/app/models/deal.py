@@ -14,6 +14,7 @@ class DealCreate(DealBase):
 class DealResponse(DealBase):
     id: str = Field(..., description="Unique UUID for the deal")
     user_id: str = Field(..., description="ID of the user who owns this deal")
+    status: str = Field("active", description="Deal status: active, draft, deleted")
     created_at: datetime = Field(..., description="Timestamp of when the deal was created")
     updated_at: datetime = Field(..., description="Timestamp of when the deal was last updated")
     

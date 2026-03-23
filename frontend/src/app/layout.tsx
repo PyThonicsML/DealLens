@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { DM_Serif_Display, DM_Sans, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
 import { Providers } from '@/components/providers/query-provider'
+import { Toaster } from 'sonner'
 
 const dmSerif = DM_Serif_Display({
   weight: '400',
@@ -36,6 +37,17 @@ export default function RootLayout({
       <body className="antialiased bg-bg-base text-text-primary font-body">
         <Providers>
           {children}
+          <Toaster
+            theme="dark"
+            toastOptions={{
+              style: {
+                background: 'rgba(20,20,24,0.95)',
+                border: '1px solid rgba(200,169,96,0.2)',
+                color: 'rgba(255,255,255,0.9)',
+                backdropFilter: 'blur(12px)',
+              },
+            }}
+          />
         </Providers>
       </body>
     </html>

@@ -172,8 +172,11 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
     const gpEquityCash = remainingEquity * (d.gp_equity_percent || 0)
     const lpEquityCash = remainingEquity * (d.lp_equity_percent || 0)
 
-    const year1NOI = cf.noi?.[0] || 0
-    const impliedBuildToCap = totalUses > 0 ? year1NOI / totalUses : 0
+    const noiArray: number[] = cf.noi || []
+    const stabilizedNOIIndex = noiArray.findIndex((n: number) => n > 0)
+    const stabilizedNOI = stabilizedNOIIndex >= 0 ? noiArray[stabilizedNOIIndex] : 0
+    const stabilizedYear = stabilizedNOIIndex >= 0 ? stabilizedNOIIndex + 1 : null
+    const impliedBuildToCap = totalUses > 0 ? stabilizedNOI / totalUses : 0
     const spreadBps = (impliedBuildToCap - (d.exit_cap_rate || 0)) * 10000
     const isViable = spreadBps >= 100
 
@@ -333,7 +336,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                 <MetricCard label="Proj EM" value={cf.project_em || 0} suffix="x" decimals={2} profile="restrained" />
                 <MetricCard label="GP EM" value={cf.gp_em || 0} suffix="x" decimals={2} profile="restrained" />
                 <MetricCard label="LP EM" value={cf.lp_em || 0} suffix="x" decimals={2} profile="restrained" />
-                <MetricCard label="Year 1 NOI" value={year1NOI} prefix="$" profile="restrained" />
+                <MetricCard label={stabilizedYear ? `Stabilized NOI (Yr ${stabilizedYear})` : 'Stabilized NOI'} value={stabilizedNOI} prefix="$" profile="restrained" />
             </motion.div>
 
             {/* SOURCES & USES */}

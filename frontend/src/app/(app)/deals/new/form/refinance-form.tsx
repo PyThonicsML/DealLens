@@ -13,6 +13,7 @@ import { api } from '@/lib/api'
 import { fadeInUp, GOLD } from '@/lib/motion'
 import { GlassInput } from '@/components/ui/GlassInput'
 import { GoldButton } from '@/components/ui/GoldButton'
+import { toast } from 'sonner'
 import { GoldDivider } from '@/components/ui/GoldDivider'
 
 // ─── Schema ───────────────────────────────────────────────────────────
@@ -293,10 +294,12 @@ function SubLabel({ children }: { children: React.ReactNode }) {
 
 function GlassToggle({
     label,
-    register,
+    checked,
+    onChange,
 }: {
     label: string
-    register: any
+    checked: boolean
+    onChange: (checked: boolean) => void
 }) {
     return (
         <div className="flex items-center justify-between">
@@ -308,21 +311,22 @@ function GlassToggle({
                     {label}
                 </span>
             )}
-            <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                    type="checkbox"
-                    className="sr-only peer"
-                    {...register}
+            <button
+                type="button"
+                role="switch"
+                aria-checked={checked}
+                onClick={() => onChange(!checked)}
+                className="relative inline-flex items-center w-11 h-6 rounded-full transition-all duration-300 cursor-pointer"
+                style={{
+                    background: checked ? 'rgba(200,169,96,0.6)' : 'rgba(255,255,255,0.1)',
+                    boxShadow: checked ? '0 0 12px rgba(200,169,96,0.3)' : 'none',
+                }}
+            >
+                <span
+                    className="absolute top-[2px] w-5 h-5 rounded-full bg-white transition-transform duration-300"
+                    style={{ transform: checked ? 'translateX(22px)' : 'translateX(2px)' }}
                 />
-                <div
-                    className="w-11 h-6 rounded-full peer transition-all duration-300 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:bg-[rgba(200,169,96,0.6)] peer-checked:shadow-[0_0_12px_rgba(200,169,96,0.3)]"
-                    style={{
-                        background: 'rgba(255,255,255,0.1)',
-                    }}
-                >
-                    <span className="absolute top-[2px] left-[2px] w-5 h-5 rounded-full bg-white transition-transform duration-300 peer-checked:translate-x-full" />
-                </div>
-            </label>
+            </button>
         </div>
     )
 }
@@ -375,7 +379,7 @@ export default function RefinanceForm() {
     const [globalError, setGlobalError] = useState<string | null>(null)
     const [activeSection, setActiveSection] = useState(1)
 
-    const { register, control, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm<RefinanceFormValues>({
+    const { register, control, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<RefinanceFormValues>({
         resolver: zodResolver(refinanceFormSchema) as any,
         defaultValues: defaultRefiValues,
     })
@@ -478,6 +482,21 @@ export default function RefinanceForm() {
             } else {
                 setGlobalError(msg || 'An error occurred. Please check all fields and try again.')
             }
+        }
+    }
+
+    const saveDraft = async () => {
+        const data = watch()
+        try {
+            const payload = mapRefinanceFormToPayload(data)
+            await api.post('/api/v1/deals', {
+                name: data.property_name || 'Untitled Draft',
+                proforma_data: payload,
+            })
+            queryClient.invalidateQueries({ queryKey: ['deals'] })
+            toast.success('Draft saved!')
+        } catch {
+            toast.error('Failed to save draft')
         }
     }
 
@@ -811,7 +830,7 @@ export default function RefinanceForm() {
                             borderColor: 'rgba(255,255,255,0.06)',
                         }}
                     >
-                        <GlassToggle label="Interest Only Period" register={register('loan_interest_only')} />
+                        <GlassToggle label="Interest Only Period" checked={!!ioToggle} onChange={(v) => setValue('loan_interest_only', v)} />
                     </div>
 
                     <AnimatePresence>
@@ -862,7 +881,7 @@ export default function RefinanceForm() {
                         Section {activeSection} of {SECTION_COUNT}
                     </span>
                     <div className="flex gap-3 ml-auto">
-                        <GoldButton variant="ghost" size="sm">
+                        <GoldButton variant="ghost" size="sm" type="button" onClick={saveDraft}>
                             Save as Draft
                         </GoldButton>
                         <GoldButton

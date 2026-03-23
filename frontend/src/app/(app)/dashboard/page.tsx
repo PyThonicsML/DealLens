@@ -209,15 +209,11 @@ export default function DashboardPage() {
             </motion.div>
 
             {/* Hero Stats */}
-            <motion.div
-                variants={staggerContainer(0.08)}
-                className="grid grid-cols-1 md:grid-cols-3 gap-6"
-            >
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {isLoading ? (
                     Array.from({ length: 3 }).map((_, i) => (
-                        <motion.div
+                        <div
                             key={i}
-                            variants={scaleIn('restrained')}
                             className="h-28 rounded-xl border animate-pulse"
                             style={{
                                 background: 'rgba(255,255,255,0.03)',
@@ -246,7 +242,7 @@ export default function DashboardPage() {
                         />
                     </>
                 )}
-            </motion.div>
+            </div>
 
             {/* Pipeline Table */}
             <motion.div

@@ -57,12 +57,13 @@ async def list_deals(
 ):
     """Lists all standard deals where user_id matches the authenticated user."""
     # The JWT auth context inherently filters deals because RLS ONLY allows picking rows with matching user_id
-    result = supabase.table("deals").select("*").eq("status", "active").execute()
-    
+    result = supabase.table("deals").select("*").neq("status", "deleted").execute()
+
     return [
         DealResponse(
             id=row["deal_id"],
             user_id=row["user_id"],
+            status=row.get("status", "active"),
             created_at=row["created_at"],
             updated_at=row["updated_at"],
             name=row["title"],

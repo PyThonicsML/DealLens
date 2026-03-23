@@ -13,6 +13,7 @@ import { api } from '@/lib/api'
 import { fadeInUp, GOLD } from '@/lib/motion'
 import { GlassInput } from '@/components/ui/GlassInput'
 import { GoldButton } from '@/components/ui/GoldButton'
+import { toast } from 'sonner'
 import { GoldDivider } from '@/components/ui/GoldDivider'
 
 // ─── Schema ───────────────────────────────────────────────────────────
@@ -322,10 +323,12 @@ function SubLabel({ children }: { children: React.ReactNode }) {
 
 function GlassToggle({
     label,
-    register,
+    checked,
+    onChange,
 }: {
     label: string
-    register: any
+    checked: boolean
+    onChange: (checked: boolean) => void
 }) {
     return (
         <div className="flex items-center justify-between">
@@ -337,21 +340,22 @@ function GlassToggle({
                     {label}
                 </span>
             )}
-            <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                    type="checkbox"
-                    className="sr-only peer"
-                    {...register}
+            <button
+                type="button"
+                role="switch"
+                aria-checked={checked}
+                onClick={() => onChange(!checked)}
+                className="relative inline-flex items-center w-11 h-6 rounded-full transition-all duration-300 cursor-pointer"
+                style={{
+                    background: checked ? 'rgba(200,169,96,0.6)' : 'rgba(255,255,255,0.1)',
+                    boxShadow: checked ? '0 0 12px rgba(200,169,96,0.3)' : 'none',
+                }}
+            >
+                <span
+                    className="absolute top-[2px] w-5 h-5 rounded-full bg-white transition-transform duration-300"
+                    style={{ transform: checked ? 'translateX(22px)' : 'translateX(2px)' }}
                 />
-                <div
-                    className="w-11 h-6 rounded-full peer transition-all duration-300 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:bg-[rgba(200,169,96,0.6)] peer-checked:shadow-[0_0_12px_rgba(200,169,96,0.3)]"
-                    style={{
-                        background: 'rgba(255,255,255,0.1)',
-                    }}
-                >
-                    <span className="absolute top-[2px] left-[2px] w-5 h-5 rounded-full bg-white transition-transform duration-300 peer-checked:translate-x-full" />
-                </div>
-            </label>
+            </button>
         </div>
     )
 }
@@ -404,7 +408,7 @@ export default function AcquisitionForm() {
     const [globalError, setGlobalError] = useState<string | null>(null)
     const [activeSection, setActiveSection] = useState(1)
 
-    const { register, control, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm<AcquisitionFormValues>({
+    const { register, control, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<AcquisitionFormValues>({
         resolver: zodResolver(acquisitionFormSchema) as any,
         defaultValues: defaultAcqValues,
     })
@@ -514,6 +518,21 @@ export default function AcquisitionForm() {
         }
     }
 
+    const saveDraft = async () => {
+        const data = watch()
+        try {
+            const payload = mapAcquisitionFormToPayload(data)
+            await api.post('/api/v1/deals', {
+                name: data.property_name || 'Untitled Draft',
+                proforma_data: payload,
+            })
+            queryClient.invalidateQueries({ queryKey: ['deals'] })
+            toast.success('Draft saved!')
+        } catch {
+            toast.error('Failed to save draft')
+        }
+    }
+
     return (
         <motion.div
             initial={{ opacity: 0 }}
@@ -562,7 +581,7 @@ export default function AcquisitionForm() {
                 }}
             >
                 <div>
-                    <GlassToggle label="Disposition Mode" register={register('disposition_mode')} />
+                    <GlassToggle label="Disposition Mode" checked={!!dispositionMode} onChange={(v) => setValue('disposition_mode', v)} />
                     <p
                         className="text-[11px] font-body mt-1 ml-0"
                         style={{ color: 'rgba(255,255,255,0.3)' }}
@@ -868,7 +887,7 @@ export default function AcquisitionForm() {
                             borderColor: 'rgba(255,255,255,0.06)',
                         }}
                     >
-                        <GlassToggle label="Interest Only Period" register={register('loan_interest_only')} />
+                        <GlassToggle label="Interest Only Period" checked={!!ioToggle} onChange={(v) => setValue('loan_interest_only', v)} />
                     </div>
 
                     <AnimatePresence>
@@ -948,7 +967,7 @@ export default function AcquisitionForm() {
                         Section {activeSection} of {sectionCount}
                     </span>
                     <div className="flex gap-3 ml-auto">
-                        <GoldButton variant="ghost" size="sm">
+                        <GoldButton variant="ghost" size="sm" type="button" onClick={saveDraft}>
                             Save as Draft
                         </GoldButton>
                         <GoldButton

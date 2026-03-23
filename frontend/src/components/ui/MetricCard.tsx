@@ -77,6 +77,8 @@ export function MetricCard({
     <motion.div
       ref={ref}
       variants={scaleIn(profile)}
+      initial="hidden"
+      animate={isInView ? "visible" : "hidden"}
       className={`
         group relative overflow-hidden rounded-xl p-5
         border border-[rgba(255,255,255,0.06)]

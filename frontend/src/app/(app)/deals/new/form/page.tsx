@@ -15,6 +15,7 @@ import { fadeInUp, GOLD } from '@/lib/motion'
 import { GlassInput } from '@/components/ui/GlassInput'
 import { GoldButton } from '@/components/ui/GoldButton'
 import { GoldDivider } from '@/components/ui/GoldDivider'
+import { toast } from 'sonner'
 import RefinanceForm from './refinance-form'
 import AcquisitionForm from './acquisition-form'
 
@@ -128,10 +129,12 @@ function SubLabel({ children }: { children: React.ReactNode }) {
 
 function GlassToggle({
     label,
-    register,
+    checked,
+    onChange,
 }: {
     label: string
-    register: any
+    checked: boolean
+    onChange: (checked: boolean) => void
 }) {
     return (
         <div className="flex items-center justify-between">
@@ -143,21 +146,22 @@ function GlassToggle({
                     {label}
                 </span>
             )}
-            <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                    type="checkbox"
-                    className="sr-only peer"
-                    {...register}
+            <button
+                type="button"
+                role="switch"
+                aria-checked={checked}
+                onClick={() => onChange(!checked)}
+                className="relative inline-flex items-center w-11 h-6 rounded-full transition-all duration-300 cursor-pointer"
+                style={{
+                    background: checked ? 'rgba(200,169,96,0.6)' : 'rgba(255,255,255,0.1)',
+                    boxShadow: checked ? '0 0 12px rgba(200,169,96,0.3)' : 'none',
+                }}
+            >
+                <span
+                    className="absolute top-[2px] w-5 h-5 rounded-full bg-white transition-transform duration-300"
+                    style={{ transform: checked ? 'translateX(22px)' : 'translateX(2px)' }}
                 />
-                <div
-                    className="w-11 h-6 rounded-full peer transition-all duration-300 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:bg-[rgba(200,169,96,0.6)] peer-checked:shadow-[0_0_12px_rgba(200,169,96,0.3)]"
-                    style={{
-                        background: 'rgba(255,255,255,0.1)',
-                    }}
-                >
-                    <span className="absolute top-[2px] left-[2px] w-5 h-5 rounded-full bg-white transition-transform duration-300 peer-checked:translate-x-full" />
-                </div>
-            </label>
+            </button>
         </div>
     )
 }
@@ -246,7 +250,7 @@ function NewDealForm() {
     const [globalError, setGlobalError] = useState<string | null>(null)
     const [activeSection, setActiveSection] = useState(1)
 
-    const { register, control, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm<DealFormValues>({
+    const { register, control, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<DealFormValues>({
         resolver: zodResolver(dealFormSchema) as any,
         defaultValues: defaultFormValues
     })
@@ -396,6 +400,21 @@ function NewDealForm() {
             } else {
                 setGlobalError(msg || 'An error occurred. Please check all fields and try again.')
             }
+        }
+    }
+
+    const saveDraft = async () => {
+        const data = watch()
+        try {
+            const payload = mapFormToProformaModel(data, dealType)
+            await api.post('/api/v1/deals', {
+                name: data.project_title || 'Untitled Draft',
+                proforma_data: payload,
+            })
+            queryClient.invalidateQueries({ queryKey: ['deals'] })
+            toast.success('Draft saved!')
+        } catch {
+            toast.error('Failed to save draft')
         }
     }
 
@@ -761,7 +780,7 @@ function NewDealForm() {
 
                 {/* 8. MEZZANINE DEBT */}
                 <FormSection number={8} title="Mezzanine Debt" onVisible={handleSectionVisible} errorCount={sectionErrors[8] || 0}>
-                    <GlassToggle label="Activate Mezzanine Constraint?" register={register('mezz_toggle')} />
+                    <GlassToggle label="Activate Mezzanine Constraint?" checked={!!mezzToggle} onChange={(v) => setValue('mezz_toggle', v)} />
 
                     <AnimatePresence>
                         {mezzToggle && (
@@ -833,7 +852,7 @@ function NewDealForm() {
                                         >
                                             Hurdle {index + 1}
                                         </span>
-                                        <GlassToggle label="" register={register(`hurdles.${index}.is_active` as const)} />
+                                        <GlassToggle label="" checked={!!isActive} onChange={(v) => setValue(`hurdles.${index}.is_active` as const, v)} />
                                     </div>
 
                                     <AnimatePresence>
@@ -865,7 +884,7 @@ function NewDealForm() {
                                 borderColor: 'rgba(255,255,255,0.06)',
                             }}
                         >
-                            <GlassToggle label="Catch-Up Provision" register={register('catch_up_active')} />
+                            <GlassToggle label="Catch-Up Provision" checked={!!watch('catch_up_active')} onChange={(v) => setValue('catch_up_active', v)} />
                         </div>
                     </div>
                 </FormSection>
@@ -900,7 +919,7 @@ function NewDealForm() {
                     </span>
 
                     <div className="flex gap-3 ml-auto">
-                        <GoldButton variant="ghost" size="sm">
+                        <GoldButton variant="ghost" size="sm" type="button" onClick={saveDraft}>
                             Save as Draft
                         </GoldButton>
 
