@@ -373,7 +373,7 @@ function ProgressDots({ activeSection, total }: { activeSection: number; total: 
 
 // ─── Main Component ───────────────────────────────────────────────────
 
-export default function RefinanceForm() {
+export default function RefinanceForm({ editData, editDealId }: { editData?: any; editDealId?: string } = {}) {
     const router = useRouter()
     const queryClient = useQueryClient()
     const [globalError, setGlobalError] = useState<string | null>(null)
@@ -381,7 +381,7 @@ export default function RefinanceForm() {
 
     const { register, control, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<RefinanceFormValues>({
         resolver: zodResolver(refinanceFormSchema) as any,
-        defaultValues: defaultRefiValues,
+        defaultValues: editData ? { ...defaultRefiValues, ...editData } : defaultRefiValues,
     })
 
     const { fields: resFields, append: appendRes, remove: removeRes } = useFieldArray({ control, name: 'residential_units' })

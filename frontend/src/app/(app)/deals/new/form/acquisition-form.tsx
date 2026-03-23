@@ -402,7 +402,7 @@ function ProgressDots({ activeSection, total }: { activeSection: number; total: 
 
 // ─── Main Component ───────────────────────────────────────────────────
 
-export default function AcquisitionForm() {
+export default function AcquisitionForm({ editData, editDealId }: { editData?: any; editDealId?: string } = {}) {
     const router = useRouter()
     const queryClient = useQueryClient()
     const [globalError, setGlobalError] = useState<string | null>(null)
@@ -410,7 +410,7 @@ export default function AcquisitionForm() {
 
     const { register, control, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<AcquisitionFormValues>({
         resolver: zodResolver(acquisitionFormSchema) as any,
-        defaultValues: defaultAcqValues,
+        defaultValues: editData ? { ...defaultAcqValues, ...editData } : defaultAcqValues,
     })
 
     const { fields: resFields, append: appendRes, remove: removeRes } = useFieldArray({ control, name: 'residential_units' })

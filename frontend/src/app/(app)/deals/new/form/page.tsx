@@ -235,10 +235,10 @@ function FormRouter() {
     return <NewDealForm />
 }
 
-function NewDealForm() {
+export function NewDealForm({ editData, editDealId }: { editData?: any; editDealId?: string } = {}) {
     const router = useRouter()
     const searchParams = useSearchParams()
-    const dealType = searchParams.get('type') || 'ground_up'
+    const dealType = editData ? (editData._dealType || 'ground_up') : (searchParams.get('type') || 'ground_up')
     const isValueAdd = dealType === 'value_add'
     const dealTypeLabels: Record<string, string> = {
         ground_up: 'New Ground-Up Deal',
@@ -252,7 +252,7 @@ function NewDealForm() {
 
     const { register, control, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<DealFormValues>({
         resolver: zodResolver(dealFormSchema) as any,
-        defaultValues: defaultFormValues
+        defaultValues: editData ? { ...defaultFormValues, ...editData } : defaultFormValues,
     })
 
     const { fields: phaseFields } = useFieldArray({ control, name: 'phases' })
@@ -272,6 +272,22 @@ function NewDealForm() {
 
     const watchedUnits = watch('units')
     const totalUnits = watchedUnits.reduce((acc, curr) => acc + (Number(curr.units) || 0), 0)
+
+    // Bug 8: Auto-calculate Construction Interest Reserve
+    const watchedLandPurchase = watch('land_purchase')
+    const watchedConstructionBase = watch('construction_base')
+    const watchedConstMaxLtc = watch('const_max_ltc')
+    const watchedConstRate = watch('const_interest_rate')
+    const constPhase = watchedPhases.find(p => p.phase_name.toLowerCase() === 'construction')
+    const constMonths = constPhase ? Number(constPhase.duration_months) || 0 : 0
+
+    useEffect(() => {
+        const totalBudgetEstimate = (Number(watchedLandPurchase) || 0) + (Number(watchedConstructionBase) || 0)
+        const loanAmount = totalBudgetEstimate * ((Number(watchedConstMaxLtc) || 0) / 100)
+        const monthlyRate = ((Number(watchedConstRate) || 0) / 100) / 12
+        const reserve = Math.round(loanAmount * monthlyRate * constMonths * 0.5)
+        setValue('interest_reserve', reserve)
+    }, [watchedLandPurchase, watchedConstructionBase, watchedConstMaxLtc, watchedConstRate, constMonths, setValue])
 
     const handleSectionVisible = useCallback((n: number) => {
         setActiveSection(n)
@@ -380,11 +396,21 @@ function NewDealForm() {
 
         try {
             const payload = mapFormToProformaModel(data, dealType)
-            const dealResponse = await api.post('/api/v1/deals', {
-                name: data.project_title,
-                proforma_data: payload
-            })
-            const dealId = dealResponse.id
+            let dealId = editDealId
+            if (dealId) {
+                // Update existing deal — create new version (POST creates, engine recalculates)
+                const dealResponse = await api.post('/api/v1/deals', {
+                    name: data.project_title,
+                    proforma_data: payload
+                })
+                dealId = dealResponse.id
+            } else {
+                const dealResponse = await api.post('/api/v1/deals', {
+                    name: data.project_title,
+                    proforma_data: payload
+                })
+                dealId = dealResponse.id
+            }
             await api.post(`/api/v1/deals/${dealId}/calculate`, {})
             queryClient.invalidateQueries({ queryKey: ['deals'] })
             router.push(`/deals/${dealId}/results`)
@@ -740,7 +766,7 @@ function NewDealForm() {
 
                     <SubLabel>Financing Costs</SubLabel>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <GlassInput type="number" label="Const. Interest Reserve" {...register('interest_reserve')} prefix="$" />
+                        <GlassInput type="number" label="Const. Interest Reserve (auto)" {...register('interest_reserve')} prefix="$" readOnly />
                         {mezzToggle && (
                             <GlassInput type="number" label="Mezz. Interest Reserve" {...register('mezz_interest_reserve')} prefix="$" />
                         )}
