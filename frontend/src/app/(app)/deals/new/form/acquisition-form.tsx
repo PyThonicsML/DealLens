@@ -748,7 +748,7 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
                             initial={{ opacity: 0, y: 8 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -8 }}
-                            className="grid grid-cols-2 md:grid-cols-7 gap-3 mb-3 items-end"
+                            className="grid grid-cols-2 md:grid-cols-8 gap-3 mb-3 items-end"
                         >
                             <GlassInput
                                 label="Tenant Name"
@@ -759,6 +759,28 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
                                 type="number"
                                 {...register(`commercial_tenants.${idx}.sf` as const)}
                             />
+                            <div className="flex flex-col">
+                                <label className="text-xs mb-1.5 font-body" style={{ color: 'rgba(255,255,255,0.35)' }}>$/SF/Yr</label>
+                                <input
+                                    type="number"
+                                    step="any"
+                                    className="bg-transparent outline-none py-2.5 font-mono text-[15px] text-right w-full"
+                                    style={{ color: 'rgba(200,169,96,0.8)', borderBottom: '1px dashed rgba(200,169,96,0.2)', colorScheme: 'dark' }}
+                                    value={(() => {
+                                        const sf = Number(watch(`commercial_tenants.${idx}.sf` as const)) || 0
+                                        const mo = Number(watch(`commercial_tenants.${idx}.monthly_rent` as const)) || 0
+                                        return sf > 0 ? (mo * 12 / sf).toFixed(2) : ''
+                                    })()}
+                                    onChange={(e) => {
+                                        const val = parseFloat(e.target.value)
+                                        const sf = Number(watch(`commercial_tenants.${idx}.sf` as const)) || 0
+                                        if (!isNaN(val) && sf > 0) {
+                                            setValue(`commercial_tenants.${idx}.monthly_rent` as const, Math.round(val * sf / 12))
+                                        }
+                                    }}
+                                    placeholder="0.00"
+                                />
+                            </div>
                             <GlassInput
                                 label="Rent/Mo"
                                 type="number"
@@ -777,7 +799,6 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
                                 prefix="$"
                                 {...register(`commercial_tenants.${idx}.monthly_nnn` as const)}
                             />
-                            <div />
                             <div className="flex items-center justify-center">
                                 <button
                                     type="button"

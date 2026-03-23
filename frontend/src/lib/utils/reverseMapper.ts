@@ -57,6 +57,11 @@ export function mapProformaToGroundUpForm(proforma: any) {
         opex_growth_rate: pct(d.opex_growth_rate),
         rent_growth_rate: pct(d.rent_growth_rate),
         residential_opex_annual: d.residential_opex_annual || 0,
+        res_opex_taxes: 0,
+        res_opex_insurance: 0,
+        res_opex_utilities: 0,
+        res_opex_payroll: 0,
+        res_opex_repairs: d.residential_opex_annual || 0, // fallback: lump sum into Repairs
         commercial_opex_annual: d.commercial_opex_annual || 0,
         capex_reserve_per_unit_per_month: d.capex_reserve_per_unit_per_month || 0,
 

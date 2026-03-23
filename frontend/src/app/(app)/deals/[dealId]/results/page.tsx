@@ -809,6 +809,104 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                     </ResponsiveContainer>
                 </motion.div>
             </div>
+
+            {/* SENSITIVITY TABLE */}
+            {stabilizedNOI > 0 && (d.exit_cap_rate || 0) > 0 && (
+                <motion.div
+                    variants={fadeInUp('restrained')}
+                    className="relative overflow-hidden rounded-2xl border"
+                    style={{
+                        background: 'rgba(255,255,255,0.02)',
+                        borderColor: 'rgba(255,255,255,0.06)',
+                        backdropFilter: 'blur(12px)',
+                        WebkitBackdropFilter: 'blur(12px)',
+                    }}
+                >
+                    <div className="px-6 py-4 border-b" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+                        <h2 className="font-display text-lg" style={{ color: 'rgba(255,255,255,0.92)' }}>
+                            Sensitivity Analysis
+                        </h2>
+                        <p className="text-[11px] font-body mt-1" style={{ color: 'rgba(255,255,255,0.35)' }}>
+                            Implied property value across NOI and Cap Rate scenarios
+                        </p>
+                    </div>
+                    <div className="overflow-x-auto p-4">
+                        {(() => {
+                            const baseNOI = stabilizedNOI
+                            const baseCap = d.exit_cap_rate || 0.055
+                            const noiOffsets = [-0.10, -0.05, 0, 0.05, 0.10]
+                            const capOffsets = [-0.005, -0.0025, 0, 0.0025, 0.005]
+                            const noiRows = noiOffsets.map(o => baseNOI * (1 + o))
+                            const capCols = capOffsets.map(o => baseCap + o)
+
+                            return (
+                                <table className="w-full table-fixed text-[12px]">
+                                    <thead>
+                                        <tr>
+                                            <th
+                                                className="px-3 py-2.5 text-left font-body font-semibold uppercase tracking-wider"
+                                                style={{ color: 'rgba(255,255,255,0.3)', width: '18%' }}
+                                            >
+                                                NOI \ Cap Rate
+                                            </th>
+                                            {capCols.map((cap, ci) => (
+                                                <th
+                                                    key={ci}
+                                                    className="px-3 py-2.5 text-right font-mono"
+                                                    style={{
+                                                        color: capOffsets[ci] === 0 ? '#c8a960' : 'rgba(255,255,255,0.35)',
+                                                        fontWeight: capOffsets[ci] === 0 ? 600 : 400,
+                                                    }}
+                                                >
+                                                    {(cap * 100).toFixed(2)}%
+                                                </th>
+                                            ))}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {noiRows.map((noi, ri) => (
+                                            <tr
+                                                key={ri}
+                                                className="border-t"
+                                                style={{ borderColor: 'rgba(255,255,255,0.04)' }}
+                                            >
+                                                <td
+                                                    className="px-3 py-2.5 font-mono text-left"
+                                                    style={{
+                                                        color: noiOffsets[ri] === 0 ? '#c8a960' : 'rgba(255,255,255,0.5)',
+                                                        fontWeight: noiOffsets[ri] === 0 ? 600 : 400,
+                                                    }}
+                                                >
+                                                    {formatCurrency(noi)}
+                                                </td>
+                                                {capCols.map((cap, ci) => {
+                                                    const isBase = noiOffsets[ri] === 0 && capOffsets[ci] === 0
+                                                    const value = cap > 0 ? noi / cap : 0
+                                                    return (
+                                                        <td
+                                                            key={ci}
+                                                            className="px-3 py-2.5 font-mono text-right"
+                                                            style={{
+                                                                color: isBase ? '#c8a960' : 'rgba(255,255,255,0.7)',
+                                                                fontWeight: isBase ? 600 : 400,
+                                                                background: isBase ? 'rgba(200,169,96,0.1)' : 'transparent',
+                                                                borderRadius: isBase ? '6px' : undefined,
+                                                                boxShadow: isBase ? 'inset 0 0 0 1px rgba(200,169,96,0.25)' : undefined,
+                                                            }}
+                                                        >
+                                                            {formatCurrency(value)}
+                                                        </td>
+                                                    )
+                                                })}
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            )
+                        })()}
+                    </div>
+                </motion.div>
+            )}
         </motion.div>
     )
 }

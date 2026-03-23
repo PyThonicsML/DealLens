@@ -289,6 +289,19 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
         setValue('interest_reserve', reserve)
     }, [watchedLandPurchase, watchedConstructionBase, watchedConstMaxLtc, watchedConstRate, constMonths, setValue])
 
+    // Feature 1: Auto-sum expanded OpEx line items into residential_opex_annual
+    const resOpexTaxes = watch('res_opex_taxes')
+    const resOpexInsurance = watch('res_opex_insurance')
+    const resOpexUtilities = watch('res_opex_utilities')
+    const resOpexPayroll = watch('res_opex_payroll')
+    const resOpexRepairs = watch('res_opex_repairs')
+    const resOpexTotal = (Number(resOpexTaxes) || 0) + (Number(resOpexInsurance) || 0) +
+        (Number(resOpexUtilities) || 0) + (Number(resOpexPayroll) || 0) + (Number(resOpexRepairs) || 0)
+
+    useEffect(() => {
+        setValue('residential_opex_annual', resOpexTotal)
+    }, [resOpexTotal, setValue])
+
     const handleSectionVisible = useCallback((n: number) => {
         setActiveSection(n)
     }, [])
@@ -300,6 +313,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
         acquisition_date: 2, sale_date: 2, exit_cap_rate: 2, vacancy_rate: 2,
         sales_commission_base: 2, closing_costs: 2, am_fee: 2, rent_growth_rate: 2,
         opex_growth_rate: 2, residential_opex_annual: 2, commercial_opex_annual: 2,
+        res_opex_taxes: 2, res_opex_insurance: 2, res_opex_utilities: 2, res_opex_payroll: 2, res_opex_repairs: 2,
         capex_reserve_per_unit_per_month: 2,
         phases: 3,
         units: 4,
@@ -603,9 +617,25 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                         <GlassInput type="number" label="Rent Growth Rate" {...register('rent_growth_rate')} suffix="%" />
                     </div>
 
-                    <SubLabel>Operating Expenses</SubLabel>
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                        <GlassInput type="number" label="Residential OpEx / Yr" {...register('residential_opex_annual')} prefix="$" />
+                    <SubLabel>Residential Operating Expenses</SubLabel>
+                    <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
+                        <GlassInput type="number" label="RE Taxes / Yr" {...register('res_opex_taxes')} prefix="$" />
+                        <GlassInput type="number" label="Insurance / Yr" {...register('res_opex_insurance')} prefix="$" />
+                        <GlassInput type="number" label="Utilities / Yr" {...register('res_opex_utilities')} prefix="$" />
+                        <GlassInput type="number" label="Payroll / Yr" {...register('res_opex_payroll')} prefix="$" />
+                        <GlassInput type="number" label="Repairs & Maint / Yr" {...register('res_opex_repairs')} prefix="$" />
+                    </div>
+                    <div
+                        className="flex items-center justify-between mt-3 px-3 py-2 rounded-lg"
+                        style={{ background: 'rgba(200,169,96,0.04)', border: '1px dashed rgba(200,169,96,0.15)' }}
+                    >
+                        <span className="text-xs font-body" style={{ color: 'rgba(255,255,255,0.4)' }}>Total Residential OpEx / Yr</span>
+                        <span className="font-mono text-sm" style={{ color: '#c8a960' }}>
+                            ${resOpexTotal.toLocaleString()}
+                        </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
                         <GlassInput type="number" label="Commercial OpEx / Yr" {...register('commercial_opex_annual')} prefix="$" />
                         <GlassInput type="number" label="OpEx Growth Rate" {...register('opex_growth_rate')} suffix="%" />
                         <GlassInput type="number" label="CapEx Rsv / Unit / Mo" {...register('capex_reserve_per_unit_per_month')} prefix="$" />
@@ -689,7 +719,22 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                                         </div>
                                         <div className="col-span-2">
                                             {uType === 'commercial' ? (
-                                                <GlassInput type="number" label="Rent/SF/Yr" {...register(`units.${index}.rent_per_sf_per_year` as const)} prefix="$" />
+                                                <div className="flex gap-3 items-end">
+                                                    <div className="flex-1">
+                                                        <GlassInput type="number" label="Rent $/SF/Yr" {...register(`units.${index}.rent_per_sf_per_year` as const)} prefix="$" />
+                                                    </div>
+                                                    <div className="flex flex-col pb-1">
+                                                        <span className="text-[10px] font-body" style={{ color: 'rgba(255,255,255,0.3)' }}>Mo Rent</span>
+                                                        <span className="font-mono text-xs" style={{ color: 'rgba(200,169,96,0.7)' }}>
+                                                            ${(() => {
+                                                                const sf = Number(watch(`units.${index}.sf_per_unit` as const)) || 0
+                                                                const rpsfy = Number(watch(`units.${index}.rent_per_sf_per_year` as const)) || 0
+                                                                const mo = Math.round(rpsfy * sf / 12)
+                                                                return mo > 0 ? mo.toLocaleString() : '—'
+                                                            })()}
+                                                        </span>
+                                                    </div>
+                                                </div>
                                             ) : (
                                                 <GlassInput type="number" label="Rent / Mo" {...register(`units.${index}.rent_per_month` as const)} prefix="$" />
                                             )}

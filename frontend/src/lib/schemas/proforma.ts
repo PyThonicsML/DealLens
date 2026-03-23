@@ -47,6 +47,11 @@ export const dealFormSchema = z.object({
     opex_growth_rate: z.coerce.number().default(3),
     rent_growth_rate: z.coerce.number().default(3),
     residential_opex_annual: z.coerce.number().default(0),
+    res_opex_taxes: z.coerce.number().default(0),
+    res_opex_insurance: z.coerce.number().default(0),
+    res_opex_utilities: z.coerce.number().default(0),
+    res_opex_payroll: z.coerce.number().default(0),
+    res_opex_repairs: z.coerce.number().default(0),
     commercial_opex_annual: z.coerce.number().default(0),
     capex_reserve_per_unit_per_month: z.coerce.number().default(0),
 
@@ -177,6 +182,11 @@ export const defaultFormValues: Partial<DealFormValues> = {
     opex_growth_rate: 3,
     rent_growth_rate: 3,
     residential_opex_annual: 0,
+    res_opex_taxes: 0,
+    res_opex_insurance: 0,
+    res_opex_utilities: 0,
+    res_opex_payroll: 0,
+    res_opex_repairs: 0,
     commercial_opex_annual: 0,
     capex_reserve_per_unit_per_month: 0,
 
