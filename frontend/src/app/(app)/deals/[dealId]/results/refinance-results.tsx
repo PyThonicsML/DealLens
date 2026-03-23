@@ -1,7 +1,8 @@
 'use client'
 
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, AlertCircle, RefreshCw, Building2, TrendingUp, DollarSign, Landmark, BarChart3 } from 'lucide-react'
+import { ArrowLeft, AlertCircle, RefreshCw, Building2, TrendingUp, DollarSign, Landmark, BarChart3, Download } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { staggerContainer, fadeInUp, GOLD } from '@/lib/motion'
@@ -60,6 +61,24 @@ function StatRow({ label, value, highlight }: { label: string; value: string; hi
 
 export default function RefinanceResults({ dealId }: { dealId: string }) {
     const router = useRouter()
+    const [isExporting, setIsExporting] = useState(false)
+
+    const handleExportPdf = async () => {
+        setIsExporting(true)
+        try {
+            const blob = await api.getBlob(`/api/v1/deals/${dealId}/export-pdf`)
+            const url = URL.createObjectURL(blob)
+            const a = document.createElement('a')
+            a.href = url
+            a.download = `${deal?.name ?? 'deal'}_proforma.pdf`
+            a.click()
+            URL.revokeObjectURL(url)
+        } catch (err) {
+            console.error('PDF export failed:', err)
+        } finally {
+            setIsExporting(false)
+        }
+    }
 
     const { data: deal, isLoading: isDealLoading, isError: isDealError } = useQuery({
         queryKey: ['deal', dealId],
@@ -161,13 +180,28 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                     }}
                 />
                 <div className="relative z-10 p-8">
-                    <button
-                        onClick={() => router.push('/dashboard')}
-                        className="flex items-center gap-1.5 text-xs font-mono mb-4 transition-colors"
-                        style={{ color: 'rgba(255,255,255,0.35)' }}
-                    >
-                        <ArrowLeft size={14} /> Back to Dashboard
-                    </button>
+                    <div className="flex items-center justify-between mb-4">
+                        <button
+                            onClick={() => router.push('/dashboard')}
+                            className="flex items-center gap-1.5 text-xs font-mono transition-colors"
+                            style={{ color: 'rgba(255,255,255,0.35)' }}
+                        >
+                            <ArrowLeft size={14} /> Back to Dashboard
+                        </button>
+                        <button
+                            onClick={handleExportPdf}
+                            disabled={isExporting}
+                            className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border transition-all duration-200"
+                            style={{
+                                color: isExporting ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.85)',
+                                background: 'rgba(26,26,31,0.8)',
+                                borderColor: isExporting ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.08)',
+                                cursor: isExporting ? 'wait' : 'pointer',
+                            }}
+                        >
+                            <Download size={13} /> {isExporting ? 'Generating...' : 'PDF'}
+                        </button>
+                    </div>
                     <h1 className="font-display text-3xl tracking-wide mb-1" style={{ color: '#c8a960' }}>
                         {deal.name || 'Refinance Deal'}
                     </h1>

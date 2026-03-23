@@ -1,6 +1,6 @@
 'use client'
 
-import { use } from 'react'
+import { use, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, AlertCircle, CheckCircle2, RefreshCw, Pencil, Download, Building2, TrendingUp, TrendingDown } from 'lucide-react'
@@ -20,6 +20,24 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
     const router = useRouter()
     const unwrappedParams = use(params)
     const dealId = unwrappedParams.dealId
+    const [isExporting, setIsExporting] = useState(false)
+
+    const handleExportPdf = async () => {
+        setIsExporting(true)
+        try {
+            const blob = await api.getBlob(`/api/v1/deals/${dealId}/export-pdf`)
+            const url = URL.createObjectURL(blob)
+            const a = document.createElement('a')
+            a.href = url
+            a.download = `${deal?.name ?? 'deal'}_proforma.pdf`
+            a.click()
+            URL.revokeObjectURL(url)
+        } catch (err) {
+            console.error('PDF export failed:', err)
+        } finally {
+            setIsExporting(false)
+        }
+    }
 
     const { data: deal, isLoading: isDealLoading, isError: isDealError } = useQuery({
         queryKey: ['deal', dealId],
@@ -258,15 +276,17 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                             <Pencil size={13} /> Edit
                         </Link>
                         <button
-                            disabled
-                            className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border cursor-not-allowed"
+                            onClick={handleExportPdf}
+                            disabled={isExporting}
+                            className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border transition-all duration-200"
                             style={{
-                                color: 'rgba(255,255,255,0.2)',
-                                background: 'rgba(26,26,31,0.3)',
-                                borderColor: 'rgba(255,255,255,0.04)',
+                                color: isExporting ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.85)',
+                                background: 'rgba(26,26,31,0.8)',
+                                borderColor: isExporting ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.08)',
+                                cursor: isExporting ? 'wait' : 'pointer',
                             }}
                         >
-                            <Download size={13} /> PDF
+                            <Download size={13} /> {isExporting ? 'Generating...' : 'PDF'}
                         </button>
                     </div>
                 </div>
