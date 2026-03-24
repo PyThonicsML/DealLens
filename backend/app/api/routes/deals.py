@@ -2,7 +2,6 @@ import logging
 import uuid
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import StreamingResponse
 from typing import List, Dict, Any
 
 logger = logging.getLogger(__name__)
@@ -156,57 +155,6 @@ async def calculate_deal(
         "deal_id": deal_id,
         "data": res
     }
-
-@router.post("/{deal_id}/export-pdf")
-@limiter.limit("5/minute")
-async def export_pdf(
-    request: Request,
-    deal_id: str,
-    user: User = Depends(get_current_user),
-    supabase: Client = Depends(get_supabase),
-):
-    """Generate a one-page lender-ready PDF proforma memo."""
-    # 1. Fetch deal
-    result = supabase.table("deals").select("*").eq("deal_id", deal_id).eq("status", "active").execute()
-    if not result.data:
-        raise HTTPException(status_code=404, detail="Deal not found")
-    row = result.data[0]
-
-    # 2. Run engine
-    from app.models.proforma import ProformaModel, DealType
-    from app.services.orchestrator import build_120_month_cash_flow
-    from app.services.refinance_engine import build_refinance_proforma
-    from app.services import pdf_service
-
-    model = ProformaModel(**row["proforma_data"])
-
-    if model.deal_type == DealType.refinance:
-        engine_output = build_refinance_proforma(model.refinance)
-    elif model.deal_type in (DealType.ground_up, DealType.value_add):
-        engine_output = build_120_month_cash_flow(model)
-    else:
-        raise HTTPException(status_code=501, detail=f"PDF export not supported for deal type '{model.deal_type.value}'")
-
-    # 3. Fetch company profile (graceful fallback)
-    try:
-        profile_result = supabase.table("company_profiles").select("*").eq("user_id", user.id).execute()
-        company_profile = profile_result.data[0] if profile_result.data else None
-    except Exception:
-        company_profile = None
-
-    # 4. Build PDF
-    if model.deal_type == DealType.refinance:
-        pdf_buf = pdf_service.build_refinance_pdf(engine_output, model, company_profile)
-    else:
-        pdf_buf = pdf_service.build_ground_up_pdf(engine_output, model, company_profile)
-
-    safe_name = row["title"].replace(" ", "_").replace("/", "-")
-    return StreamingResponse(
-        pdf_buf,
-        media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{safe_name}_proforma.pdf"'},
-    )
-
 
 @router.get("/{deal_id}/viability", response_model=Dict[str, Any])
 async def deal_viability(

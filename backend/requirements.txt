@@ -7,4 +7,3 @@ slowapi
 supabase
 pyxirr
 cryptography
-reportlab

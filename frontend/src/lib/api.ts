@@ -54,39 +54,6 @@ export const api = {
         return res.json()
     },
 
-    async put(endpoint: string, body: any) {
-        const headers = await getAuthHeaders()
-        const res = await fetch(`${API_BASE}${endpoint}`, {
-            method: 'PUT',
-            headers,
-            body: JSON.stringify(body),
-        })
-        if (!res.ok) await handleErrorResponse(res)
-        return res.json()
-    },
-
-    async uploadFile(endpoint: string, file: File, fieldName = 'file') {
-        const headers = await getAuthHeaders()
-        delete headers['Content-Type'] // let browser set multipart boundary
-        const form = new FormData()
-        form.append(fieldName, file)
-        const res = await fetch(`${API_BASE}${endpoint}`, {
-            method: 'POST',
-            headers,
-            body: form,
-        })
-        if (!res.ok) await handleErrorResponse(res)
-        return res.json()
-    },
-
-    async getBlob(endpoint: string, method: 'GET' | 'POST' = 'POST'): Promise<Blob> {
-        const headers = await getAuthHeaders()
-        delete headers['Content-Type']
-        const res = await fetch(`${API_BASE}${endpoint}`, { method, headers })
-        if (!res.ok) await handleErrorResponse(res)
-        return res.blob()
-    },
-
     async delete(endpoint: string) {
         const headers = await getAuthHeaders()
         const res = await fetch(`${API_BASE}${endpoint}`, {
