@@ -103,3 +103,144 @@ body {
   color: var(--text-primary);
   font-family: var(--font-body);
 }
+
+/* ──────────────────────────────────────────────────────────────
+   PRINT STYLESHEET — used by Playwright PDF export
+   Converts dark Obsidian theme to clean white lender-ready PDF
+   ────────────────────────────────────────────────────────────── */
+@media print {
+  /* Force all Framer Motion animated elements visible */
+  * {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+
+  /* White background everywhere */
+  html, body {
+    background: white !important;
+    color: #111 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Hide navigation, sidebar, fixed bars, buttons */
+  nav,
+  aside,
+  [class*="fixed"],
+  [class*="sidebar"],
+  button:not([data-print]),
+  a[href="/dashboard"],
+  a[href="/deals/new"],
+  a[href="/settings"] {
+    display: none !important;
+  }
+
+  /* Remove sidebar margin from main content */
+  [class*="md:ml-64"],
+  [class*="md:pl-64"],
+  main,
+  .pb-32 {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  /* White backgrounds on all cards and sections */
+  [class*="rounded-2xl"],
+  [class*="rounded-xl"],
+  [class*="rounded-lg"],
+  [class*="GlassCard"],
+  div[style*="backdrop-filter"],
+  div[style*="rgba(255,255,255,0.0"],
+  div[style*="rgba(255,255,255,0.02"],
+  div[style*="rgba(255,255,255,0.03"],
+  div[style*="rgba(10,10,12"] {
+    background: white !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-color: #e0e0e0 !important;
+  }
+
+  /* Black text for all numbers and labels */
+  [class*="font-mono"],
+  [class*="font-body"],
+  [class*="font-display"],
+  td, th, span, p, h1, h2, h3, h4, label {
+    color: #111 !important;
+  }
+
+  /* Gold stays for headers and accents */
+  [style*="color: rgb(200, 169, 96)"],
+  [style*="color:#c8a960"],
+  [style*="color: #c8a960"] {
+    color: #c8a960 !important;
+  }
+
+  /* Gold header rows in tables stay gold */
+  th[style*="background"],
+  thead tr:first-child {
+    background: #c8a960 !important;
+    color: white !important;
+  }
+  th[style*="background"] *,
+  thead tr:first-child * {
+    color: white !important;
+  }
+
+  /* Table borders — clean lines instead of glass */
+  table {
+    border-collapse: collapse !important;
+  }
+  td, th {
+    border: 1px solid #e0e0e0 !important;
+    padding: 6px 8px !important;
+  }
+
+  /* Metric cards — white with border */
+  [class*="MetricCard"],
+  [class*="group relative overflow-hidden rounded-xl"] {
+    background: white !important;
+    border: 1px solid #e0e0e0 !important;
+    box-shadow: none !important;
+  }
+
+  /* Remove noise texture overlay and decorative elements */
+  [aria-hidden="true"] {
+    display: none !important;
+  }
+
+  /* Sensitivity table base case highlight */
+  td[style*="rgba(200,169,96,0.1"] {
+    background: rgba(200, 169, 96, 0.15) !important;
+  }
+
+  /* Viability banner */
+  div[style*="rgba(248,81,73"] {
+    background: #fff0f0 !important;
+    border: 1px solid #f85149 !important;
+  }
+
+  /* Charts — keep colors but white background */
+  svg, canvas {
+    background: white !important;
+  }
+
+  /* Recharts tooltip and legend text */
+  .recharts-text, .recharts-legend-item-text {
+    fill: #111 !important;
+    color: #111 !important;
+  }
+
+  /* Remove box shadows and glows */
+  * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  /* Page break control */
+  .space-y-8 > * {
+    page-break-inside: avoid;
+  }
+}
