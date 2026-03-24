@@ -168,17 +168,20 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                     >
                         <ArrowLeft size={14} /> Back to Dashboard
                     </button>
-                    <button
-                        disabled
-                        className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border cursor-not-allowed mb-4"
+                    <a
+                        href={`/deals/${dealId}/print`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border transition-all duration-200 mb-4"
                         style={{
-                            color: 'rgba(255,255,255,0.2)',
-                            background: 'rgba(26,26,31,0.3)',
-                            borderColor: 'rgba(255,255,255,0.04)',
+                            color: 'rgba(255,255,255,0.85)',
+                            background: 'rgba(26,26,31,0.8)',
+                            borderColor: 'rgba(255,255,255,0.08)',
+                            backdropFilter: 'blur(16px)',
                         }}
                     >
-                        <Download size={13} /> PDF Export (Coming Soon)
-                    </button>
+                        <Download size={13} /> Export PDF
+                    </a>
                     <h1 className="font-display text-3xl tracking-wide mb-1" style={{ color: '#c8a960' }}>
                         {deal.name || 'Refinance Deal'}
                     </h1>
@@ -345,6 +348,7 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                     </div>
                 </motion.div>
             )}
+
         </motion.div>
     )
 }

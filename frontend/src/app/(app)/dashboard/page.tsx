@@ -310,7 +310,7 @@ export default function DashboardPage() {
                         </thead>
                         <tbody>
                             {isLoading
-                                ? Array.from({ length: 4 }).map((_, i) => (
+                                ? [68, 82, 74, 90].map((w, i) => (
                                       <tr
                                           key={i}
                                           className="border-b"
@@ -321,7 +321,7 @@ export default function DashboardPage() {
                                                   className="h-5 rounded animate-pulse"
                                                   style={{
                                                       background: 'rgba(255,255,255,0.04)',
-                                                      width: `${60 + Math.random() * 30}%`,
+                                                      width: `${w}%`,
                                                   }}
                                               />
                                           </td>

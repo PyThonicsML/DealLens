@@ -257,17 +257,28 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                         >
                             <Pencil size={13} /> Edit
                         </Link>
-                        <button
-                            disabled
-                            className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border cursor-not-allowed"
+                        <a
+                            href={`/deals/${dealId}/print`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border transition-all duration-200"
                             style={{
-                                color: 'rgba(255,255,255,0.2)',
-                                background: 'rgba(26,26,31,0.3)',
-                                borderColor: 'rgba(255,255,255,0.04)',
+                                color: 'rgba(255,255,255,0.85)',
+                                background: 'rgba(26,26,31,0.8)',
+                                borderColor: 'rgba(255,255,255,0.08)',
+                                backdropFilter: 'blur(16px)',
+                            }}
+                            onMouseEnter={(e) => {
+                                ;(e.currentTarget as HTMLElement).style.borderColor = `${GOLD}0.3)`
+                                ;(e.currentTarget as HTMLElement).style.color = '#c8a960'
+                            }}
+                            onMouseLeave={(e) => {
+                                ;(e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.08)'
+                                ;(e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.85)'
                             }}
                         >
-                            <Download size={13} /> PDF Export (Coming Soon)
-                        </button>
+                            <Download size={13} /> Export PDF
+                        </a>
                     </div>
                 </div>
 
@@ -907,6 +918,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                     </div>
                 </motion.div>
             )}
+
         </motion.div>
     )
 }
