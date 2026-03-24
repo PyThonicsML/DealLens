@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, AlertCircle, RefreshCw, Building2, TrendingUp, DollarSign, Landmark, BarChart3 } from 'lucide-react'
+import { ArrowLeft, AlertCircle, RefreshCw, Building2, TrendingUp, DollarSign, Landmark, BarChart3, Download } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { staggerContainer, fadeInUp, GOLD } from '@/lib/motion'
@@ -167,6 +167,17 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                         style={{ color: 'rgba(255,255,255,0.35)' }}
                     >
                         <ArrowLeft size={14} /> Back to Dashboard
+                    </button>
+                    <button
+                        disabled
+                        className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border cursor-not-allowed mb-4"
+                        style={{
+                            color: 'rgba(255,255,255,0.2)',
+                            background: 'rgba(26,26,31,0.3)',
+                            borderColor: 'rgba(255,255,255,0.04)',
+                        }}
+                    >
+                        <Download size={13} /> PDF Export (Coming Soon)
                     </button>
                     <h1 className="font-display text-3xl tracking-wide mb-1" style={{ color: '#c8a960' }}>
                         {deal.name || 'Refinance Deal'}

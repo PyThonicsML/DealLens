@@ -266,7 +266,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                                 borderColor: 'rgba(255,255,255,0.04)',
                             }}
                         >
-                            <Download size={13} /> PDF
+                            <Download size={13} /> PDF Export (Coming Soon)
                         </button>
                     </div>
                 </div>
