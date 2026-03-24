@@ -54,6 +54,31 @@ export const api = {
         return res.json()
     },
 
+    async put(endpoint: string, body: any) {
+        const headers = await getAuthHeaders()
+        const res = await fetch(`${API_BASE}${endpoint}`, {
+            method: 'PUT',
+            headers,
+            body: JSON.stringify(body)
+        })
+        if (!res.ok) await handleErrorResponse(res)
+        return res.json()
+    },
+
+    async uploadFile(endpoint: string, file: File) {
+        const headers = await getAuthHeaders()
+        delete headers['Content-Type']
+        const formData = new FormData()
+        formData.append('file', file)
+        const res = await fetch(`${API_BASE}${endpoint}`, {
+            method: 'POST',
+            headers,
+            body: formData
+        })
+        if (!res.ok) await handleErrorResponse(res)
+        return res.json()
+    },
+
     async delete(endpoint: string) {
         const headers = await getAuthHeaders()
         const res = await fetch(`${API_BASE}${endpoint}`, {
