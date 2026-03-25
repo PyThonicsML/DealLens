@@ -35,6 +35,13 @@ const DEAL_TYPES = [
     icon: HandshakeIcon,
     comingSoon: false,
   },
+  {
+    id: 'fix_flip',
+    title: 'Fix & Flip',
+    description: 'Buy, renovate, and sell residential properties for short-term profit.',
+    icon: HammerIcon,
+    comingSoon: false,
+  },
 ] as const
 
 // ─── SVG Icons with pathLength draw animation ───────────────
@@ -189,6 +196,40 @@ function HandshakeIcon({ hovered }: { hovered: boolean }) {
         animate={{ pathLength: hovered ? 1 : 0.3 }}
         transition={{ duration: 0.4, delay: 0.2 }}
       />
+    </svg>
+  )
+}
+
+function HammerIcon({ hovered }: { hovered: boolean }) {
+  const stroke = `${GOLD}${hovered ? '0.8)' : '0.4)'}`
+  return (
+    <svg viewBox="0 0 48 48" className="w-12 h-12" fill="none">
+      {/* Hammer head */}
+      <motion.rect
+        x="18" y="6" width="20" height="10" rx="2"
+        stroke={stroke} strokeWidth="1.5"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: hovered ? 1 : 0.5 }}
+        transition={{ duration: 0.5 }}
+      />
+      {/* Handle */}
+      <motion.line
+        x1="24" y1="16" x2="24" y2="42"
+        stroke={stroke} strokeWidth="1.5"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: hovered ? 1 : 0.5 }}
+        transition={{ duration: 0.4, delay: 0.15 }}
+      />
+      {/* Claw notch */}
+      {hovered && (
+        <motion.path
+          d="M 18 6 L 14 2 M 18 10 L 14 14"
+          stroke={`${GOLD}0.6)`} strokeWidth="1" strokeLinecap="round"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 0.3, delay: 0.3 }}
+        />
+      )}
     </svg>
   )
 }

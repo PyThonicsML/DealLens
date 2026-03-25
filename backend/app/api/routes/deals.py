@@ -118,18 +118,21 @@ async def calculate_deal(
     from app.models.proforma import ProformaModel, DealType
     from app.services.orchestrator import build_120_month_cash_flow
     from app.services.refinance_engine import build_refinance_proforma
+    from app.services.fix_and_flip_engine import build_fix_and_flip_proforma
 
     try:
         model = ProformaModel(**proforma)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Invalid proforma data: {str(e)}")
 
-    if model.deal_type in (DealType.fix_and_flip, DealType.existing_cashflow):
+    if model.deal_type == DealType.existing_cashflow:
         raise HTTPException(status_code=501, detail=f"Deal type '{model.deal_type.value}' is not yet implemented")
 
     try:
         if model.deal_type == DealType.refinance:
             res = build_refinance_proforma(model.refinance)
+        elif model.deal_type == DealType.fix_and_flip:
+            res = build_fix_and_flip_proforma(model.fix_and_flip)
         else:
             # ground_up and value_add use the existing orchestrator
             res = build_120_month_cash_flow(model)
