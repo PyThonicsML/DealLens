@@ -104,6 +104,71 @@ class RefinanceInputs(BaseModel):
     growth_rates: RefinanceGrowthRates = Field(default_factory=RefinanceGrowthRates)
     disposition: Optional[DispositionInputs] = Field(default=None)
 
+# ─── Fix & Flip Models ───────────────────────────────────────────────
+
+class FixFlipPropertyInfo(BaseModel):
+    name: str = Field(default="")
+    address: str = Field(default="")
+    city: str = Field(default="")
+    state: str = Field(default="")
+    zip_code: str = Field(default="")
+    year_built: int = Field(default=0)
+    sf: float = Field(default=0.0)
+    lot_size: float = Field(default=0.0)
+    beds: int = Field(default=0)
+    baths: int = Field(default=0)
+    garage: int = Field(default=0)
+
+
+class FixFlipTiming(BaseModel):
+    start_date: str = Field(default="")
+    hold_months: int = Field(default=24, le=36)
+    purchase_month: int = Field(default=0)
+    construction_start_month: int = Field(default=6)
+    construction_end_month: int = Field(default=18)
+    marketing_period_months: int = Field(default=6)
+    sale_month: int = Field(default=24)
+
+
+class FixFlipBudgetItem(BaseModel):
+    name: str
+    total: float = Field(default=0.0)
+    start_month: int = Field(default=0)
+    end_month: int = Field(default=0)
+    fee_percent: Optional[float] = Field(default=None)
+    per_sf: Optional[float] = Field(default=None)
+
+
+class FixFlipFinancing(BaseModel):
+    ltc_percent: float = Field(default=0.80)
+    ltv_percent: float = Field(default=0.75)
+    interest_rate: float = Field(default=0.095)
+    loan_fees_percent: float = Field(default=0.02)
+    interest_only: bool = Field(default=True)
+    loan_fund_month: int = Field(default=0)
+    loan_payoff_month: int = Field(default=24)
+
+
+class FixFlipPartnership(BaseModel):
+    sponsor_contribution_percent: float = Field(default=0.10)
+    sponsor_ownership_percent: float = Field(default=0.40)
+    lp_contribution_percent: float = Field(default=0.90)
+    lp_ownership_percent: float = Field(default=0.60)
+
+
+class FixAndFlipInputs(BaseModel):
+    property_info: FixFlipPropertyInfo = Field(default_factory=FixFlipPropertyInfo)
+    timing: FixFlipTiming = Field(default_factory=FixFlipTiming)
+    purchase_price: float = Field(default=0.0)
+    arv_per_sf: float = Field(default=0.0)
+    closing_cost_percent: float = Field(default=0.025)
+    acquisition_fee_percent: float = Field(default=0.02)
+    selling_cost_percent: float = Field(default=0.07)
+    budget_items: List[FixFlipBudgetItem] = Field(default_factory=list)
+    financing: FixFlipFinancing = Field(default_factory=FixFlipFinancing)
+    partnership: FixFlipPartnership = Field(default_factory=FixFlipPartnership)
+
+
 class BudgetInputs(BaseModel):
     # --- Land Costs ---
     land_purchase: float = Field(default=0.0)
@@ -261,6 +326,7 @@ class ProformaModel(BaseModel):
     dashboard: Optional[DashboardInputs] = None
     rent_roll: Optional[RentRollInput] = None
     refinance: Optional[RefinanceInputs] = None
+    fix_and_flip: Optional[FixAndFlipInputs] = None
 
     @model_validator(mode='before')
     @classmethod
@@ -286,4 +352,7 @@ class ProformaModel(BaseModel):
         elif dt == DealType.refinance:
             if self.refinance is None:
                 raise ValueError("deal_type 'refinance' requires 'refinance' field")
+        elif dt == DealType.fix_and_flip:
+            if self.fix_and_flip is None:
+                raise ValueError("deal_type 'fix_and_flip' requires 'fix_and_flip' field")
         return self

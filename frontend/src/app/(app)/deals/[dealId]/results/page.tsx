@@ -15,6 +15,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pi
 import { api } from '@/lib/api'
 import { formatCurrency, formatPercent, formatMultiple } from '@/lib/formatters'
 import RefinanceResults from './refinance-results'
+import FixFlipResults from './fix-flip-results'
 
 export default function DealResultsPage({ params }: { params: Promise<{ dealId: string }> }) {
     const router = useRouter()
@@ -42,6 +43,9 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
     const dealType = deal?.proforma_data?.deal_type
     if (!isDealLoading && !isDealError && dealType === 'refinance') {
         return <RefinanceResults dealId={dealId} />
+    }
+    if (!isDealLoading && !isDealError && (dealType === 'fix_and_flip' || dealType === 'fix_flip')) {
+        return <FixFlipResults dealId={dealId} />
     }
 
     const isLoading = isDealLoading || isCalcLoading
