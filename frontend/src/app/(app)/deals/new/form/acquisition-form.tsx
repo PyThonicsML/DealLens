@@ -906,6 +906,11 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
                     >
                         <GlassToggle label="Interest Only Period" checked={!!ioToggle} onChange={(v) => setValue('loan_interest_only', v)} />
                     </div>
+                    {ioToggle && (
+                        <p className="text-[11px] font-body mt-2 ml-1" style={{ color: '#C8A960' }}>
+                            Pay interest only for the specified period. No principal reduction — full balance due at maturity or refinance.
+                        </p>
+                    )}
 
                     <AnimatePresence>
                         {ioToggle && (
@@ -920,7 +925,7 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
                                     <GlassInput
                                         label="I/O Period"
                                         type="number"
-                                        suffix="Months"
+                                        suffix="mo"
                                         {...register('loan_io_period_months')}
                                     />
                                 </div>

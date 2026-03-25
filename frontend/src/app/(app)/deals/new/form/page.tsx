@@ -848,6 +848,11 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 {/* 8. MEZZANINE DEBT */}
                 <FormSection number={8} title="Mezzanine Debt" onVisible={handleSectionVisible} errorCount={sectionErrors[8] || 0}>
                     <GlassToggle label="Activate Mezzanine Constraint?" checked={!!mezzToggle} onChange={(v) => setValue('mezz_toggle', v)} />
+                    {mezzToggle && (
+                        <p className="text-[11px] font-body mt-2 ml-1" style={{ color: '#C8A960' }}>
+                            Adds a secondary loan between senior debt and equity. Higher rate, but increases total leverage and reduces equity required.
+                        </p>
+                    )}
 
                     <AnimatePresence>
                         {mezzToggle && (
@@ -861,7 +866,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                                 <GoldDivider width="100%" className="my-4" delay={0} animated={false} />
                                 <div className="grid grid-cols-2 gap-6">
                                     <GlassInput type="number" label="Mezz Interest Rate" {...register('mezz_interest_rate')} suffix="%" />
-                                    <GlassInput type="number" label="Mezz Term" {...register('mezz_term_months')} suffix="Months" />
+                                    <GlassInput type="number" label="Mezz Term" {...register('mezz_term_months')} suffix="mo" />
                                 </div>
                             </motion.div>
                         )}
@@ -951,8 +956,15 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                                 borderColor: '#E5E2DC',
                             }}
                         >
-                            <GlassToggle label="Catch-Up Provision" checked={!!watch('catch_up_active')} onChange={(v) => setValue('catch_up_active', v)} />
+                            <div className="flex-1">
+                                <GlassToggle label="Catch-Up Provision" checked={!!watch('catch_up_active')} onChange={(v) => setValue('catch_up_active', v)} />
+                            </div>
                         </div>
+                        {watch('catch_up_active') && (
+                            <p className="text-[11px] font-body mt-2 ml-1" style={{ color: '#C8A960' }}>
+                                When active, the GP receives 100% of distributions above the preferred return until their promote share is fully caught up, before resuming the standard GP/LP split.
+                            </p>
+                        )}
                     </div>
                 </FormSection>
 

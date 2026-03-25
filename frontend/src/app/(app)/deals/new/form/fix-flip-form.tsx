@@ -827,6 +827,11 @@ export default function FixFlipForm() {
                         checked={ioToggle}
                         onChange={(v) => setValue('interest_only', v)}
                     />
+                    {ioToggle && (
+                        <p className="text-[11px] font-body mt-2 ml-1" style={{ color: '#C8A960' }}>
+                            No principal payments during the hold period. Monthly payments cover interest only, with the full loan balance due at sale.
+                        </p>
+                    )}
                 </FormSection>
 
                 {/* ── 6. PARTNERSHIP ── */}
