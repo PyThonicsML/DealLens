@@ -121,14 +121,14 @@ export default function AppLayout({
         .slice(0, 8)
 
     return (
-        <div className="flex h-screen overflow-hidden" style={{ background: '#0a0a0c' }}>
+        <div className="flex h-screen overflow-hidden" style={{ background: '#F4F2ED' }}>
             {/* Mobile Menu Toggle */}
             <button
                 className="md:hidden fixed top-4 right-4 z-50 p-2 rounded-lg border"
                 style={{
-                    background: '#111114',
-                    borderColor: 'rgba(255,255,255,0.06)',
-                    color: 'rgba(255,255,255,0.92)',
+                    background: '#FFFFFF',
+                    borderColor: '#E5E2DC',
+                    color: '#1A1A1A',
                 }}
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
@@ -141,41 +141,24 @@ export default function AppLayout({
                     isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
                 }`}
                 style={{
-                    background: '#111114',
-                    borderRight: '1px solid rgba(255,255,255,0.06)',
+                    background: '#FFFFFF',
+                    borderRight: '1px solid #E5E2DC',
                 }}
             >
-                {/* Top gold gradient line */}
-                <div
-                    className="absolute top-0 left-0 right-0 h-px"
-                    style={{
-                        background: `linear-gradient(90deg, transparent, ${GOLD}0.4), transparent)`,
-                    }}
-                />
-
                 {/* Logo */}
                 <div
                     className="p-6 border-b relative"
-                    style={{ borderColor: 'rgba(255,255,255,0.06)' }}
+                    style={{ borderColor: '#E5E2DC' }}
                 >
                     <div className="relative">
                         <h1
                             className="font-display text-2xl tracking-wide"
                             style={{
                                 color: '#c8a960',
-                                textShadow: `0 0 30px ${GOLD}0.3)`,
                             }}
                         >
                             DealLens
                         </h1>
-                        {/* Breathing glow behind logo */}
-                        <div
-                            className="absolute -inset-3 -z-10 rounded-xl"
-                            style={{
-                                background: `radial-gradient(ellipse at center, ${GOLD}0.06), transparent 70%)`,
-                                animation: 'pulse-glow 3s ease-in-out infinite',
-                            }}
-                        />
                     </div>
                 </div>
 
@@ -190,19 +173,19 @@ export default function AppLayout({
                                 onClick={() => setIsMobileMenuOpen(false)}
                                 className="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-150 relative"
                                 style={{
-                                    background: isActive ? 'rgba(255,255,255,0.04)' : 'transparent',
-                                    color: isActive ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.5)',
+                                    background: isActive ? 'rgba(200,169,96,0.06)' : 'transparent',
+                                    color: isActive ? '#1A1A1A' : '#6B6B6B',
                                 }}
                                 onMouseEnter={(e) => {
                                     if (!isActive) {
-                                        ;(e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.03)'
-                                        ;(e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.92)'
+                                        ;(e.currentTarget as HTMLElement).style.background = 'rgba(0,0,0,0.02)'
+                                        ;(e.currentTarget as HTMLElement).style.color = '#1A1A1A'
                                     }
                                 }}
                                 onMouseLeave={(e) => {
                                     if (!isActive) {
                                         ;(e.currentTarget as HTMLElement).style.background = 'transparent'
-                                        ;(e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.5)'
+                                        ;(e.currentTarget as HTMLElement).style.color = '#6B6B6B'
                                     }
                                 }}
                             >
@@ -221,7 +204,6 @@ export default function AppLayout({
                                     className="transition-colors duration-150"
                                     style={{
                                         color: isActive ? '#c8a960' : undefined,
-                                        filter: isActive ? `drop-shadow(0 0 6px ${GOLD}0.4))` : undefined,
                                     }}
                                 />
                                 <span className="font-medium text-sm">{item.name}</span>
@@ -235,13 +217,13 @@ export default function AppLayout({
                     <div className="flex items-center gap-2 px-3 mb-2">
                         <span
                             className="text-[10px] font-body uppercase tracking-[0.15em] font-semibold"
-                            style={{ color: 'rgba(255,255,255,0.25)' }}
+                            style={{ color: '#999999' }}
                         >
                             Recents
                         </span>
                         <div
                             className="flex-1 h-px"
-                            style={{ background: 'rgba(255,255,255,0.06)' }}
+                            style={{ background: '#E5E2DC' }}
                         />
                     </div>
                     {recentDeals.length > 0 ? (
@@ -267,7 +249,7 @@ export default function AppLayout({
                                                     onBlur={() => handleRenameSubmit(deal.id)}
                                                     className="w-full bg-transparent text-[13px] font-body outline-none rounded px-1.5 py-0.5 border"
                                                     style={{
-                                                        color: 'rgba(255,255,255,0.9)',
+                                                        color: '#1A1A1A',
                                                         borderColor: `${GOLD}0.4)`,
                                                     }}
                                                 />
@@ -278,19 +260,19 @@ export default function AppLayout({
                                                 onClick={() => setIsMobileMenuOpen(false)}
                                                 className="flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all duration-150"
                                                 style={{
-                                                    background: isActive ? 'rgba(255,255,255,0.04)' : 'transparent',
-                                                    color: isActive ? '#c8a960' : 'rgba(255,255,255,0.4)',
+                                                    background: isActive ? 'rgba(200,169,96,0.06)' : 'transparent',
+                                                    color: isActive ? '#c8a960' : '#6B6B6B',
                                                 }}
                                                 onMouseEnter={(e) => {
                                                     if (!isActive) {
-                                                        ;(e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.03)'
-                                                        ;(e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.7)'
+                                                        ;(e.currentTarget as HTMLElement).style.background = 'rgba(0,0,0,0.02)'
+                                                        ;(e.currentTarget as HTMLElement).style.color = '#1A1A1A'
                                                     }
                                                 }}
                                                 onMouseLeave={(e) => {
                                                     if (!isActive) {
                                                         ;(e.currentTarget as HTMLElement).style.background = 'transparent'
-                                                        ;(e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.4)'
+                                                        ;(e.currentTarget as HTMLElement).style.color = '#6B6B6B'
                                                     }
                                                 }}
                                             >
@@ -300,7 +282,7 @@ export default function AppLayout({
                                                     <Building2
                                                         size={14}
                                                         className="shrink-0 transition-colors duration-150"
-                                                        style={{ color: isActive ? '#c8a960' : 'rgba(255,255,255,0.2)' }}
+                                                        style={{ color: isActive ? '#c8a960' : '#8A8A8A' }}
                                                     />
                                                 )}
                                                 <span className="text-[13px] font-body truncate flex-1">
@@ -318,9 +300,9 @@ export default function AppLayout({
                                                     setMenuOpenId(isMenuOpen ? null : deal.id)
                                                 }}
                                                 className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded opacity-0 group-hover/deal:opacity-100 transition-opacity duration-150"
-                                                style={{ color: 'rgba(255,255,255,0.4)' }}
-                                                onMouseEnter={(e) => { ;(e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.8)' }}
-                                                onMouseLeave={(e) => { ;(e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.4)' }}
+                                                style={{ color: '#8A8A8A' }}
+                                                onMouseEnter={(e) => { ;(e.currentTarget as HTMLElement).style.color = '#1A1A1A' }}
+                                                onMouseLeave={(e) => { ;(e.currentTarget as HTMLElement).style.color = '#8A8A8A' }}
                                             >
                                                 <MoreHorizontal size={14} />
                                             </button>
@@ -337,16 +319,16 @@ export default function AppLayout({
                                                     transition={{ duration: 0.12 }}
                                                     className="absolute right-1 top-full z-50 mt-1 w-40 rounded-lg border overflow-hidden"
                                                     style={{
-                                                        background: '#1a1a1f',
-                                                        borderColor: 'rgba(255,255,255,0.08)',
-                                                        boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
+                                                        background: '#FFFFFF',
+                                                        borderColor: '#E5E2DC',
+                                                        boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
                                                     }}
                                                 >
                                                     <button
                                                         onClick={() => handleStar(deal.id)}
                                                         className="flex items-center gap-2.5 w-full px-3 py-2 text-[13px] font-body transition-colors duration-100"
-                                                        style={{ color: 'rgba(255,255,255,0.7)' }}
-                                                        onMouseEnter={(e) => { ;(e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.05)' }}
+                                                        style={{ color: '#6B6B6B' }}
+                                                        onMouseEnter={(e) => { ;(e.currentTarget as HTMLElement).style.background = '#F8F7F4' }}
                                                         onMouseLeave={(e) => { ;(e.currentTarget as HTMLElement).style.background = 'transparent' }}
                                                     >
                                                         <Star size={14} style={isStarred ? { color: '#c8a960', fill: '#c8a960' } : {}} />
@@ -355,19 +337,19 @@ export default function AppLayout({
                                                     <button
                                                         onClick={() => handleRenameStart(deal)}
                                                         className="flex items-center gap-2.5 w-full px-3 py-2 text-[13px] font-body transition-colors duration-100"
-                                                        style={{ color: 'rgba(255,255,255,0.7)' }}
-                                                        onMouseEnter={(e) => { ;(e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.05)' }}
+                                                        style={{ color: '#6B6B6B' }}
+                                                        onMouseEnter={(e) => { ;(e.currentTarget as HTMLElement).style.background = '#F8F7F4' }}
                                                         onMouseLeave={(e) => { ;(e.currentTarget as HTMLElement).style.background = 'transparent' }}
                                                     >
                                                         <Pencil size={14} />
                                                         Rename
                                                     </button>
-                                                    <div className="h-px mx-2" style={{ background: 'rgba(255,255,255,0.06)' }} />
+                                                    <div className="h-px mx-2" style={{ background: '#E5E2DC' }} />
                                                     <button
                                                         onClick={() => handleDelete(deal.id)}
                                                         className="flex items-center gap-2.5 w-full px-3 py-2 text-[13px] font-body transition-colors duration-100"
-                                                        style={{ color: '#f85149' }}
-                                                        onMouseEnter={(e) => { ;(e.currentTarget as HTMLElement).style.background = 'rgba(248,81,73,0.08)' }}
+                                                        style={{ color: '#C62828' }}
+                                                        onMouseEnter={(e) => { ;(e.currentTarget as HTMLElement).style.background = 'rgba(198,40,40,0.05)' }}
                                                         onMouseLeave={(e) => { ;(e.currentTarget as HTMLElement).style.background = 'transparent' }}
                                                     >
                                                         <Trash2 size={14} />
@@ -383,7 +365,7 @@ export default function AppLayout({
                     ) : (
                         <p
                             className="px-3 text-[12px] font-body italic"
-                            style={{ color: 'rgba(255,255,255,0.15)' }}
+                            style={{ color: '#999999' }}
                         >
                             No deals yet
                         </p>
@@ -393,7 +375,7 @@ export default function AppLayout({
                 {/* User section */}
                 <div
                     className="p-4 flex flex-col gap-3 border-t"
-                    style={{ borderColor: 'rgba(255,255,255,0.06)' }}
+                    style={{ borderColor: '#E5E2DC' }}
                 >
                     <div className="flex items-center gap-3">
                         {/* Avatar */}
@@ -409,7 +391,7 @@ export default function AppLayout({
                         </div>
                         <div
                             className="truncate text-xs font-mono min-w-0"
-                            style={{ color: 'rgba(255,255,255,0.45)' }}
+                            style={{ color: '#6B6B6B' }}
                         >
                             {user?.email || 'Loading...'}
                         </div>
@@ -417,12 +399,12 @@ export default function AppLayout({
                     <button
                         onClick={handleLogout}
                         className="flex items-center gap-2 text-xs transition-colors duration-150 ml-11"
-                        style={{ color: 'rgba(255,255,255,0.3)' }}
+                        style={{ color: '#999999' }}
                         onMouseEnter={(e) => {
-                            ;(e.currentTarget as HTMLElement).style.color = '#f85149'
+                            ;(e.currentTarget as HTMLElement).style.color = '#C62828'
                         }}
                         onMouseLeave={(e) => {
-                            ;(e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.3)'
+                            ;(e.currentTarget as HTMLElement).style.color = '#999999'
                         }}
                     >
                         <LogOut size={13} />
@@ -448,9 +430,7 @@ export default function AppLayout({
                         transition={{ duration: 0.2 }}
                         className="fixed inset-0 z-30 md:hidden"
                         style={{
-                            background: 'rgba(0,0,0,0.6)',
-                            backdropFilter: 'blur(8px)',
-                            WebkitBackdropFilter: 'blur(8px)',
+                            background: 'rgba(0,0,0,0.2)',
                         }}
                         onClick={() => setIsMobileMenuOpen(false)}
                     />

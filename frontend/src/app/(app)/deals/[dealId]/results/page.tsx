@@ -54,16 +54,16 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                 animate={{ opacity: 1, scale: 1 }}
                 className="flex flex-col items-center justify-center p-12 mt-12 rounded-2xl border"
                 style={{
-                    background: 'rgba(255,255,255,0.03)',
-                    borderColor: 'rgba(248,81,73,0.2)',
-                    backdropFilter: 'blur(12px)',
+                    background: '#FFFFFF',
+                    borderColor: 'rgba(198,40,40,0.2)',
+                    boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
                 }}
             >
-                <AlertCircle className="w-12 h-12 mb-4 animate-pulse" style={{ color: '#f85149' }} />
-                <h2 className="text-xl font-display mb-2" style={{ color: 'rgba(255,255,255,0.92)' }}>
+                <AlertCircle className="w-12 h-12 mb-4 animate-pulse" style={{ color: '#C62828' }} />
+                <h2 className="text-xl font-display mb-2" style={{ color: '#1A1A1A' }}>
                     Calculation Failed
                 </h2>
-                <p className="text-sm mb-6 font-body" style={{ color: 'rgba(255,255,255,0.38)' }}>
+                <p className="text-sm mb-6 font-body" style={{ color: '#999999' }}>
                     The calculation engine encountered an error generating the proforma.
                 </p>
                 <GoldButton onClick={() => retryCalc()}>
@@ -80,12 +80,12 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                 {/* Header skeleton */}
                 <div
                     className="h-56 rounded-2xl border animate-pulse"
-                    style={{ background: 'rgba(255,255,255,0.03)', borderColor: 'rgba(255,255,255,0.06)' }}
+                    style={{ background: '#F8F7F4', borderColor: '#E5E2DC' }}
                 />
                 {/* Viability skeleton */}
                 <div
                     className="h-14 rounded-xl border animate-pulse"
-                    style={{ background: 'rgba(255,255,255,0.02)', borderColor: 'rgba(255,255,255,0.06)' }}
+                    style={{ background: '#F8F7F4', borderColor: '#E5E2DC' }}
                 />
                 {/* Metrics skeleton */}
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
@@ -94,8 +94,8 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                             key={i}
                             className="h-28 rounded-xl border animate-pulse"
                             style={{
-                                background: 'rgba(255,255,255,0.03)',
-                                borderColor: 'rgba(255,255,255,0.06)',
+                                background: '#F8F7F4',
+                                borderColor: '#E5E2DC',
                                 animationDelay: `${i * 100}ms`,
                             }}
                         />
@@ -107,7 +107,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                         <div
                             key={i}
                             className="h-72 rounded-2xl border animate-pulse"
-                            style={{ background: 'rgba(255,255,255,0.03)', borderColor: 'rgba(255,255,255,0.06)' }}
+                            style={{ background: '#F8F7F4', borderColor: '#E5E2DC' }}
                         />
                     ))}
                 </div>
@@ -192,27 +192,28 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                 variants={fadeInUp('restrained')}
                 className="relative rounded-2xl overflow-hidden border"
                 style={{
-                    borderColor: 'rgba(255,255,255,0.06)',
-                    background: 'rgba(255,255,255,0.02)',
+                    borderColor: '#E5E2DC',
+                    background: '#FFFFFF',
+                    boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
                 }}
             >
                 {/* Top gold gradient line */}
                 <div
                     className="absolute top-0 left-0 right-0 h-px z-10"
-                    style={{ background: `linear-gradient(90deg, transparent 5%, ${GOLD}0.4), transparent 95%)` }}
+                    style={{ background: `linear-gradient(90deg, transparent 5%, rgba(200,169,96,0.4), transparent 95%)` }}
                 />
 
-                {/* Gradient mesh background */}
+                {/* Subtle warm background */}
                 <div
                     className="absolute inset-0 z-0"
                     style={{
-                        background: `radial-gradient(ellipse at 30% 20%, ${GOLD}0.05), transparent 60%), radial-gradient(ellipse at 70% 80%, rgba(17,17,20,1), transparent 50%)`,
+                        background: `radial-gradient(ellipse at 30% 20%, rgba(200,169,96,0.06), transparent 60%), radial-gradient(ellipse at 70% 80%, rgba(244,242,237,1), transparent 50%)`,
                     }}
                 />
-                <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#0a0a0c] via-[#0a0a0c]/70 to-transparent" />
+                <div className="absolute inset-0 z-0 bg-gradient-to-t from-white via-white/70 to-transparent" />
 
                 <div className="h-[220px] w-full flex items-center justify-center relative">
-                    <Building2 size={64} style={{ color: 'rgba(255,255,255,0.04)' }} />
+                    <Building2 size={64} style={{ color: '#E5E2DC' }} />
                 </div>
 
                 <div className="absolute top-5 left-6 right-6 flex justify-between items-start z-10">
@@ -220,18 +221,17 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                         href="/dashboard"
                         className="flex items-center gap-2 text-xs font-mono px-3 py-1.5 rounded-full border transition-all duration-200"
                         style={{
-                            color: 'rgba(255,255,255,0.6)',
-                            background: 'rgba(10,10,12,0.6)',
-                            borderColor: 'rgba(255,255,255,0.08)',
-                            backdropFilter: 'blur(16px)',
+                            color: '#6B6B6B',
+                            background: 'rgba(255,255,255,0.9)',
+                            borderColor: '#E5E2DC',
                         }}
                         onMouseEnter={(e) => {
-                            ;(e.currentTarget as HTMLElement).style.borderColor = `${GOLD}0.3)`
-                            ;(e.currentTarget as HTMLElement).style.color = '#c8a960'
+                            ;(e.currentTarget as HTMLElement).style.borderColor = 'rgba(200,169,96,0.5)'
+                            ;(e.currentTarget as HTMLElement).style.color = '#A88B3D'
                         }}
                         onMouseLeave={(e) => {
-                            ;(e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.08)'
-                            ;(e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.6)'
+                            ;(e.currentTarget as HTMLElement).style.borderColor = '#E5E2DC'
+                            ;(e.currentTarget as HTMLElement).style.color = '#6B6B6B'
                         }}
                     >
                         <ArrowLeft size={14} /> Dashboard
@@ -241,18 +241,17 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                             href={`/deals/${dealId}/edit`}
                             className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border transition-all duration-200"
                             style={{
-                                color: 'rgba(255,255,255,0.85)',
-                                background: 'rgba(26,26,31,0.8)',
-                                borderColor: 'rgba(255,255,255,0.08)',
-                                backdropFilter: 'blur(16px)',
+                                color: '#1A1A1A',
+                                background: 'rgba(255,255,255,0.9)',
+                                borderColor: '#E5E2DC',
                             }}
                             onMouseEnter={(e) => {
-                                ;(e.currentTarget as HTMLElement).style.borderColor = `${GOLD}0.3)`
-                                ;(e.currentTarget as HTMLElement).style.color = '#c8a960'
+                                ;(e.currentTarget as HTMLElement).style.borderColor = 'rgba(200,169,96,0.5)'
+                                ;(e.currentTarget as HTMLElement).style.color = '#A88B3D'
                             }}
                             onMouseLeave={(e) => {
-                                ;(e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.08)'
-                                ;(e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.85)'
+                                ;(e.currentTarget as HTMLElement).style.borderColor = '#E5E2DC'
+                                ;(e.currentTarget as HTMLElement).style.color = '#1A1A1A'
                             }}
                         >
                             <Pencil size={13} /> Edit
@@ -263,18 +262,17 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                             rel="noopener noreferrer"
                             className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border transition-all duration-200"
                             style={{
-                                color: 'rgba(255,255,255,0.85)',
-                                background: 'rgba(26,26,31,0.8)',
-                                borderColor: 'rgba(255,255,255,0.08)',
-                                backdropFilter: 'blur(16px)',
+                                color: '#1A1A1A',
+                                background: 'rgba(255,255,255,0.9)',
+                                borderColor: '#E5E2DC',
                             }}
                             onMouseEnter={(e) => {
-                                ;(e.currentTarget as HTMLElement).style.borderColor = `${GOLD}0.3)`
-                                ;(e.currentTarget as HTMLElement).style.color = '#c8a960'
+                                ;(e.currentTarget as HTMLElement).style.borderColor = 'rgba(200,169,96,0.5)'
+                                ;(e.currentTarget as HTMLElement).style.color = '#A88B3D'
                             }}
                             onMouseLeave={(e) => {
-                                ;(e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.08)'
-                                ;(e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.85)'
+                                ;(e.currentTarget as HTMLElement).style.borderColor = '#E5E2DC'
+                                ;(e.currentTarget as HTMLElement).style.color = '#1A1A1A'
                             }}
                         >
                             <Download size={13} /> Export PDF
@@ -285,22 +283,21 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                 <div className="absolute bottom-5 left-7 right-7 z-10">
                     <p
                         className="text-xs font-mono uppercase tracking-widest mb-1.5"
-                        style={{ color: `${GOLD}0.6)` }}
+                        style={{ color: '#A88B3D' }}
                     >
                         Proforma Analysis
                     </p>
                     <h1
                         className="font-display text-4xl tracking-wide"
                         style={{
-                            color: 'rgba(255,255,255,0.95)',
-                            textShadow: `0 0 40px ${GOLD}0.12), 0 2px 20px rgba(0,0,0,0.5)`,
+                            color: '#1A1A1A',
                         }}
                     >
                         {deal.name}
                     </h1>
-                    <p className="text-sm font-body mt-1.5 flex items-center gap-2" style={{ color: 'rgba(255,255,255,0.45)' }}>
+                    <p className="text-sm font-body mt-1.5 flex items-center gap-2" style={{ color: '#8A8A8A' }}>
                         {d.address || 'Address not listed'}
-                        <span style={{ color: 'rgba(255,255,255,0.15)' }}>|</span>
+                        <span style={{ color: '#E5E2DC' }}>|</span>
                         {d.city_state_zip || 'Location generic'}
                     </p>
                 </div>
@@ -311,9 +308,9 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                 variants={slideInLeft}
                 className="w-full flex items-center gap-3 px-5 py-3.5 rounded-xl border"
                 style={{
-                    background: isViable ? 'rgba(63,185,80,0.06)' : 'rgba(248,81,73,0.06)',
-                    borderColor: isViable ? 'rgba(63,185,80,0.2)' : 'rgba(248,81,73,0.2)',
-                    color: isViable ? '#3fb950' : '#f85149',
+                    background: isViable ? 'rgba(46,125,50,0.06)' : 'rgba(198,40,40,0.06)',
+                    borderColor: isViable ? 'rgba(46,125,50,0.2)' : 'rgba(198,40,40,0.2)',
+                    color: isViable ? '#2E7D32' : '#C62828',
                 }}
             >
                 {isViable ? (
@@ -329,7 +326,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                 <span
                     className="text-xs font-mono px-2 py-0.5 rounded-md"
                     style={{
-                        background: isViable ? 'rgba(63,185,80,0.12)' : 'rgba(248,81,73,0.12)',
+                        background: isViable ? 'rgba(46,125,50,0.12)' : 'rgba(198,40,40,0.12)',
                     }}
                 >
                     {spreadBps > 0 ? '+' : ''}{spreadBps.toFixed(0)} bps
@@ -356,14 +353,14 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                     variants={fadeInUp('restrained')}
                     className="relative overflow-hidden rounded-2xl border p-6"
                     style={{
-                        background: 'rgba(255,255,255,0.03)',
-                        borderColor: 'rgba(255,255,255,0.06)',
-                        backdropFilter: 'blur(12px)',
+                        background: '#FFFFFF',
+                        borderColor: '#E5E2DC',
+                        boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
                     }}
                 >
                     <div
                         className="absolute top-0 left-0 right-0 h-px pointer-events-none"
-                        style={{ background: `linear-gradient(90deg, transparent 10%, ${GOLD}0.25), transparent 90%)` }}
+                        style={{ background: `linear-gradient(90deg, transparent 10%, rgba(200,169,96,0.25), transparent 90%)` }}
                     />
                     <SectionHeader title="Sources" dividerWidth="40px" />
                     <div className="space-y-0 font-body text-sm">
@@ -377,7 +374,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                             label={`LP Equity (${(d.lp_equity_percent * 100).toFixed(0)}%)`}
                             value={formatCurrency(lpEquityCash)}
                         />
-                        <div className="pt-4 mt-2" style={{ borderTop: `1px solid ${GOLD}0.15)` }}>
+                        <div className="pt-4 mt-2" style={{ borderTop: '1px solid rgba(200,169,96,0.15)' }}>
                             <div className="flex justify-between items-center">
                                 <span className="font-bold uppercase tracking-wide text-xs" style={{ color: '#c8a960' }}>
                                     Total Sources
@@ -394,14 +391,14 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                     variants={fadeInUp('restrained')}
                     className="relative overflow-hidden rounded-2xl border p-6"
                     style={{
-                        background: 'rgba(255,255,255,0.03)',
-                        borderColor: 'rgba(255,255,255,0.06)',
-                        backdropFilter: 'blur(12px)',
+                        background: '#FFFFFF',
+                        borderColor: '#E5E2DC',
+                        boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
                     }}
                 >
                     <div
                         className="absolute top-0 left-0 right-0 h-px pointer-events-none"
-                        style={{ background: `linear-gradient(90deg, transparent 10%, ${GOLD}0.25), transparent 90%)` }}
+                        style={{ background: `linear-gradient(90deg, transparent 10%, rgba(200,169,96,0.25), transparent 90%)` }}
                     />
                     <SectionHeader title="Uses" dividerWidth="40px" />
                     <div className="space-y-0 font-body text-sm">
@@ -409,7 +406,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                         <LineItem label="Hard Costs" value={formatCurrency(totalHardCost)} percent={totalUses > 0 ? totalHardCost / totalUses : 0} />
                         <LineItem label="Soft Costs" value={formatCurrency(totalSoftCost)} percent={totalUses > 0 ? totalSoftCost / totalUses : 0} />
                         <LineItem label="Financing Costs" value={formatCurrency(financingCosts)} percent={totalUses > 0 ? financingCosts / totalUses : 0} />
-                        <div className="pt-4 mt-2" style={{ borderTop: `1px solid ${GOLD}0.15)` }}>
+                        <div className="pt-4 mt-2" style={{ borderTop: '1px solid rgba(200,169,96,0.15)' }}>
                             <div className="flex justify-between items-center">
                                 <span className="font-bold uppercase tracking-wide text-xs" style={{ color: '#c8a960' }}>
                                     Total Uses
@@ -428,16 +425,16 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                 variants={fadeInUp('restrained')}
                 className="relative overflow-hidden rounded-2xl border"
                 style={{
-                    background: 'rgba(255,255,255,0.03)',
-                    borderColor: 'rgba(255,255,255,0.06)',
-                    backdropFilter: 'blur(12px)',
+                    background: '#FFFFFF',
+                    borderColor: '#E5E2DC',
+                    boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
                 }}
             >
                 <div
                     className="absolute top-0 left-0 right-0 h-px pointer-events-none"
-                    style={{ background: `linear-gradient(90deg, transparent 10%, ${GOLD}0.25), transparent 90%)` }}
+                    style={{ background: `linear-gradient(90deg, transparent 10%, rgba(200,169,96,0.25), transparent 90%)` }}
                 />
-                <div className="p-6 pb-4 border-b" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+                <div className="p-6 pb-4 border-b" style={{ borderColor: '#E8E5DF' }}>
                     <SectionHeader title="10-Year Proforma" className="!mb-0" />
                 </div>
                 <div className="overflow-x-auto">
@@ -445,18 +442,18 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                         <thead>
                             <tr
                                 style={{
-                                    background: 'rgba(255,255,255,0.02)',
-                                    borderBottom: '1px solid rgba(255,255,255,0.08)',
+                                    background: '#F5EFE0',
+                                    borderBottom: '1px solid #E8E5DF',
                                 }}
                             >
-                                <th className="px-5 py-3.5 font-body font-medium text-left text-[11px] uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.35)' }}>
+                                <th className="px-5 py-3.5 font-body font-medium text-left text-[11px] uppercase tracking-wider" style={{ color: '#8A8A8A' }}>
                                     Year
                                 </th>
-                                <th className="px-5 py-3.5 font-body font-medium text-[11px] uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.35)' }}>NOI</th>
-                                <th className="px-5 py-3.5 font-body font-medium text-[11px] uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.35)' }}>Debt Service</th>
-                                <th className="px-5 py-3.5 font-body font-medium text-[11px] uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.35)' }}>CF After Debt</th>
-                                <th className="px-5 py-3.5 font-body font-medium text-[11px] uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.35)' }}>LP Dist.</th>
-                                <th className="px-5 py-3.5 font-body font-medium text-[11px] uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.35)' }}>GP Dist.</th>
+                                <th className="px-5 py-3.5 font-body font-medium text-[11px] uppercase tracking-wider" style={{ color: '#8A8A8A' }}>NOI</th>
+                                <th className="px-5 py-3.5 font-body font-medium text-[11px] uppercase tracking-wider" style={{ color: '#8A8A8A' }}>Debt Service</th>
+                                <th className="px-5 py-3.5 font-body font-medium text-[11px] uppercase tracking-wider" style={{ color: '#8A8A8A' }}>CF After Debt</th>
+                                <th className="px-5 py-3.5 font-body font-medium text-[11px] uppercase tracking-wider" style={{ color: '#8A8A8A' }}>LP Dist.</th>
+                                <th className="px-5 py-3.5 font-body font-medium text-[11px] uppercase tracking-wider" style={{ color: '#8A8A8A' }}>GP Dist.</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -480,32 +477,32 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                                         transition={{ delay: idx * 0.04, duration: 0.3 }}
                                         className="group cursor-default border-b transition-colors duration-150"
                                         style={{
-                                            borderColor: 'rgba(255,255,255,0.04)',
+                                            borderColor: '#E8E5DF',
                                             background: isExit
-                                                ? `linear-gradient(90deg, ${GOLD}0.05), ${GOLD}0.02))`
+                                                ? 'linear-gradient(90deg, rgba(200,169,96,0.08), rgba(200,169,96,0.03))'
                                                 : isEven
-                                                ? 'rgba(255,255,255,0.015)'
+                                                ? '#FAFAF8'
                                                 : 'transparent',
                                         }}
                                         onMouseEnter={(e) => {
                                             if (!isExit)
                                                 (e.currentTarget as HTMLElement).style.background =
-                                                    `linear-gradient(90deg, ${GOLD}0.04), transparent)`
+                                                    'linear-gradient(90deg, rgba(200,169,96,0.06), transparent)'
                                         }}
                                         onMouseLeave={(e) => {
                                             if (!isExit)
                                                 (e.currentTarget as HTMLElement).style.background =
-                                                    isEven ? 'rgba(255,255,255,0.015)' : 'transparent'
+                                                    isEven ? '#FAFAF8' : 'transparent'
                                         }}
                                     >
-                                        <td className="px-5 py-3.5 font-body text-left text-[13px]" style={{ color: isExit ? '#c8a960' : 'rgba(255,255,255,0.85)' }}>
+                                        <td className="px-5 py-3.5 font-body text-left text-[13px]" style={{ color: isExit ? '#c8a960' : '#1A1A1A' }}>
                                             <span className="font-medium">Year {idx + 1}</span>
                                             {isExit && (
                                                 <span
                                                     className="text-[10px] ml-2 font-bold px-1.5 py-0.5 rounded"
                                                     style={{
                                                         color: '#c8a960',
-                                                        background: `${GOLD}0.1)`,
+                                                        background: 'rgba(200,169,96,0.1)',
                                                     }}
                                                 >
                                                     EXIT
@@ -513,7 +510,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                                             )}
                                         </td>
                                         <CurrencyCell value={noi} highlight={isExit} />
-                                        <td className="px-5 py-3.5 text-[13px]" style={{ color: debtService > 0 ? 'rgba(248,81,73,0.7)' : 'rgba(255,255,255,0.85)' }}>
+                                        <td className="px-5 py-3.5 text-[13px]" style={{ color: debtService > 0 ? '#C62828' : '#1A1A1A' }}>
                                             {debtService > 0 ? `(${formatCurrency(debtService)})` : '$0'}
                                         </td>
                                         <CurrencyCell value={cfAfterDebt} highlight={isExit} />
@@ -533,21 +530,21 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                     variants={fadeInUp('restrained')}
                     className="relative overflow-hidden rounded-2xl border p-6"
                     style={{
-                        background: 'rgba(255,255,255,0.03)',
-                        borderColor: 'rgba(255,255,255,0.06)',
-                        backdropFilter: 'blur(12px)',
+                        background: '#FFFFFF',
+                        borderColor: '#E5E2DC',
+                        boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
                     }}
                 >
                     <div
                         className="absolute top-0 left-0 right-0 h-px pointer-events-none"
-                        style={{ background: `linear-gradient(90deg, transparent 10%, ${GOLD}0.25), transparent 90%)` }}
+                        style={{ background: `linear-gradient(90deg, transparent 10%, rgba(200,169,96,0.25), transparent 90%)` }}
                     />
                     <SectionHeader title="Debt Summary" dividerWidth="40px" />
 
-                    <div className="mb-6 pb-5" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                    <div className="mb-6 pb-5" style={{ borderBottom: '1px solid #E5E2DC' }}>
                         <div className="flex items-center gap-2 mb-3">
                             <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#c8a960' }} />
-                            <h3 className="text-xs font-medium uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.55)' }}>
+                            <h3 className="text-xs font-medium uppercase tracking-wider" style={{ color: '#6B6B6B' }}>
                                 Construction Loan
                             </h3>
                         </div>
@@ -559,8 +556,8 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
 
                     <div>
                         <div className="flex items-center gap-2 mb-3">
-                            <div className="w-1.5 h-1.5 rounded-full" style={{ background: 'rgba(255,255,255,0.3)' }} />
-                            <h3 className="text-xs font-medium uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.55)' }}>
+                            <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#999999' }} />
+                            <h3 className="text-xs font-medium uppercase tracking-wider" style={{ color: '#6B6B6B' }}>
                                 Permanent Loan
                             </h3>
                         </div>
@@ -568,15 +565,15 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                             <DebtStat label="Term" value={`${d.permanent_debt?.term_months || 0} Mos`} />
                             <DebtStat label="Interest Rate" value={formatPercent(d.permanent_debt?.interest_rate || 0, true)} />
                             <div className="col-span-2">
-                                <span className="block text-[10px] font-body uppercase tracking-wider mb-1.5" style={{ color: 'rgba(255,255,255,0.35)' }}>
+                                <span className="block text-[10px] font-body uppercase tracking-wider mb-1.5" style={{ color: '#8A8A8A' }}>
                                     Binding Constraint
                                 </span>
                                 <span
                                     className="text-xs px-2.5 py-1 rounded-full font-body inline-flex items-center gap-1.5"
                                     style={{
                                         color: '#c8a960',
-                                        background: `${GOLD}0.08)`,
-                                        border: `1px solid ${GOLD}0.15)`,
+                                        background: 'rgba(200,169,96,0.08)',
+                                        border: '1px solid rgba(200,169,96,0.15)',
                                     }}
                                 >
                                     DSCR ({d.permanent_debt?.min_dscr || 0}x)
@@ -590,26 +587,26 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                     variants={fadeInUp('restrained')}
                     className="relative overflow-hidden rounded-2xl border p-6"
                     style={{
-                        background: 'rgba(255,255,255,0.03)',
-                        borderColor: 'rgba(255,255,255,0.06)',
-                        backdropFilter: 'blur(12px)',
+                        background: '#FFFFFF',
+                        borderColor: '#E5E2DC',
+                        boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
                     }}
                 >
                     <div
                         className="absolute top-0 left-0 right-0 h-px pointer-events-none"
-                        style={{ background: `linear-gradient(90deg, transparent 10%, ${GOLD}0.25), transparent 90%)` }}
+                        style={{ background: `linear-gradient(90deg, transparent 10%, rgba(200,169,96,0.25), transparent 90%)` }}
                     />
                     <SectionHeader title="Equity & Returns" dividerWidth="40px" />
 
                     {/* Equity bar */}
                     <div className="mb-6">
-                        <div className="flex justify-between text-[10px] font-body uppercase tracking-wider mb-2" style={{ color: 'rgba(255,255,255,0.5)' }}>
+                        <div className="flex justify-between text-[10px] font-body uppercase tracking-wider mb-2" style={{ color: '#6B6B6B' }}>
                             <span>GP — {(d.gp_equity_percent * 100).toFixed(0)}%</span>
                             <span>LP — {(d.lp_equity_percent * 100).toFixed(0)}%</span>
                         </div>
                         <div
                             className="h-3 w-full rounded-full flex overflow-hidden"
-                            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}
+                            style={{ background: '#F8F7F4', border: '1px solid #E5E2DC' }}
                         >
                             <motion.div
                                 initial={{ width: 0 }}
@@ -618,8 +615,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                                 transition={{ duration: 0.8, delay: 0.3 }}
                                 className="h-full rounded-l-full"
                                 style={{
-                                    background: `linear-gradient(90deg, #c8a960, ${GOLD}0.7))`,
-                                    boxShadow: `0 0 8px ${GOLD}0.3)`,
+                                    background: 'linear-gradient(90deg, #c8a960, rgba(200,169,96,0.7))',
                                 }}
                             />
                             <motion.div
@@ -629,11 +625,11 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                                 transition={{ duration: 0.8, delay: 0.5 }}
                                 className="h-full rounded-r-full"
                                 style={{
-                                    background: 'rgba(255,255,255,0.08)',
+                                    background: '#E5E2DC',
                                 }}
                             />
                         </div>
-                        <div className="flex justify-between mt-1.5 text-[10px] font-mono" style={{ color: 'rgba(255,255,255,0.35)' }}>
+                        <div className="flex justify-between mt-1.5 text-[10px] font-mono" style={{ color: '#8A8A8A' }}>
                             <span>{formatCurrency(gpEquityCash)}</span>
                             <span>{formatCurrency(lpEquityCash)}</span>
                         </div>
@@ -644,12 +640,12 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                         <ReturnRow label="GP Return" irr={cf.gp_irr || 0} em={cf.gp_em || 0} />
                         <div
                             className="flex justify-between items-center px-3 py-2 rounded-lg mt-2"
-                            style={{ background: 'rgba(255,255,255,0.02)' }}
+                            style={{ background: '#F8F7F4' }}
                         >
-                            <span className="text-xs font-body" style={{ color: 'rgba(255,255,255,0.35)' }}>
+                            <span className="text-xs font-body" style={{ color: '#8A8A8A' }}>
                                 Refi Proceeds Split (GP)
                             </span>
-                            <span className="text-xs font-mono" style={{ color: 'rgba(255,255,255,0.55)' }}>
+                            <span className="text-xs font-mono" style={{ color: '#6B6B6B' }}>
                                 {formatPercent(d.gp_refi_percent || 0, true)}
                             </span>
                         </div>
@@ -664,14 +660,14 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                     variants={fadeInUp('restrained')}
                     className="relative overflow-hidden rounded-2xl border p-6"
                     style={{
-                        background: 'rgba(255,255,255,0.03)',
-                        borderColor: 'rgba(255,255,255,0.06)',
-                        backdropFilter: 'blur(12px)',
+                        background: '#FFFFFF',
+                        borderColor: '#E5E2DC',
+                        boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
                     }}
                 >
                     <div
                         className="absolute top-0 left-0 right-0 h-px pointer-events-none"
-                        style={{ background: `linear-gradient(90deg, transparent 10%, ${GOLD}0.25), transparent 90%)` }}
+                        style={{ background: `linear-gradient(90deg, transparent 10%, rgba(200,169,96,0.25), transparent 90%)` }}
                     />
                     <SectionHeader title="Cash Flow Overview" dividerWidth="40px" />
                     <ResponsiveContainer width="100%" height={280}>
@@ -685,12 +681,12 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                         >
                             <XAxis
                                 dataKey="year"
-                                tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 11 }}
+                                tick={{ fill: '#8A8A8A', fontSize: 11 }}
                                 axisLine={false}
                                 tickLine={false}
                             />
                             <YAxis
-                                tick={{ fill: 'rgba(255,255,255,0.4)', fontSize: 11 }}
+                                tick={{ fill: '#8A8A8A', fontSize: 11 }}
                                 axisLine={false}
                                 tickLine={false}
                                 tickFormatter={(v: number) =>
@@ -701,17 +697,19 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                             />
                             <Tooltip
                                 contentStyle={{
-                                    background: 'rgba(17,17,20,0.95)',
+                                    background: '#FFFFFF',
                                     border: '1px solid rgba(200,169,96,0.2)',
                                     borderRadius: 8,
-                                    color: 'rgba(255,255,255,0.9)',
+                                    color: '#1A1A1A',
                                     fontSize: 12,
+                                    boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
                                 }}
                                 formatter={(value, name) => [
                                     formatCurrency(Number(value)),
                                     name === 'noi' ? 'NOI' : 'CF After Debt',
                                 ]}
-                                labelStyle={{ color: 'rgba(255,255,255,0.5)' }}
+                                labelStyle={{ color: '#1A1A1A', fontWeight: 600 }}
+                                itemStyle={{ color: '#1A1A1A' }}
                             />
                             <Bar
                                 dataKey="noi"
@@ -722,7 +720,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                             <Bar
                                 dataKey="cfAfterDebt"
                                 name="cfAfterDebt"
-                                fill="rgba(255,255,255,0.3)"
+                                fill="#E5E2DC"
                                 radius={[4, 4, 0, 0]}
                             />
                         </BarChart>
@@ -734,14 +732,14 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                     variants={fadeInUp('restrained')}
                     className="relative overflow-hidden rounded-2xl border p-6"
                     style={{
-                        background: 'rgba(255,255,255,0.03)',
-                        borderColor: 'rgba(255,255,255,0.06)',
-                        backdropFilter: 'blur(12px)',
+                        background: '#FFFFFF',
+                        borderColor: '#E5E2DC',
+                        boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
                     }}
                 >
                     <div
                         className="absolute top-0 left-0 right-0 h-px pointer-events-none"
-                        style={{ background: `linear-gradient(90deg, transparent 10%, ${GOLD}0.25), transparent 90%)` }}
+                        style={{ background: `linear-gradient(90deg, transparent 10%, rgba(200,169,96,0.25), transparent 90%)` }}
                     />
                     <SectionHeader title="Uses Breakdown" dividerWidth="40px" />
                     <ResponsiveContainer width="100%" height={280}>
@@ -759,10 +757,10 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                                 outerRadius={95}
                                 paddingAngle={0}
                                 dataKey="value"
-                                stroke="rgba(10,10,12,1)"
+                                stroke="#FFFFFF"
                                 strokeWidth={2}
                             >
-                                {['#c8a960', 'rgba(200,169,96,0.6)', 'rgba(200,169,96,0.35)', 'rgba(255,255,255,0.15)'].map(
+                                {['#c8a960', 'rgba(200,169,96,0.6)', 'rgba(200,169,96,0.35)', '#E5E2DC'].map(
                                     (color, index) => (
                                         <Cell key={`cell-${index}`} fill={color} />
                                     )
@@ -770,13 +768,16 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                             </Pie>
                             <Tooltip
                                 contentStyle={{
-                                    background: 'rgba(17,17,20,0.95)',
+                                    background: '#FFFFFF',
                                     border: '1px solid rgba(200,169,96,0.2)',
                                     borderRadius: 8,
-                                    color: 'rgba(255,255,255,0.9)',
+                                    color: '#1A1A1A',
                                     fontSize: 12,
+                                    boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
                                 }}
                                 formatter={(value) => [formatCurrency(Number(value))]}
+                                itemStyle={{ color: '#1A1A1A' }}
+                                labelStyle={{ color: '#1A1A1A', fontWeight: 600 }}
                             />
                             <Legend
                                 verticalAlign="bottom"
@@ -791,7 +792,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                                     }
                                     const pct = totalUses > 0 ? ((items[value] || 0) / totalUses * 100).toFixed(1) : '0.0'
                                     return (
-                                        <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: 11 }}>
+                                        <span style={{ color: '#6B6B6B', fontSize: 11 }}>
                                             {value} ({pct}%)
                                         </span>
                                     )
@@ -812,7 +813,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                                 y="51%"
                                 textAnchor="middle"
                                 dominantBaseline="central"
-                                style={{ fill: 'rgba(255,255,255,0.35)', fontSize: 10 }}
+                                style={{ fill: '#8A8A8A', fontSize: 10 }}
                             >
                                 Total Uses
                             </text>
@@ -827,17 +828,16 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                     variants={fadeInUp('restrained')}
                     className="relative overflow-hidden rounded-2xl border"
                     style={{
-                        background: 'rgba(255,255,255,0.02)',
-                        borderColor: 'rgba(255,255,255,0.06)',
-                        backdropFilter: 'blur(12px)',
-                        WebkitBackdropFilter: 'blur(12px)',
+                        background: '#FFFFFF',
+                        borderColor: '#E5E2DC',
+                        boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
                     }}
                 >
-                    <div className="px-6 py-4 border-b" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
-                        <h2 className="font-display text-lg" style={{ color: 'rgba(255,255,255,0.92)' }}>
+                    <div className="px-6 py-4 border-b" style={{ borderColor: '#E8E5DF' }}>
+                        <h2 className="font-display text-lg" style={{ color: '#1A1A1A' }}>
                             Sensitivity Analysis
                         </h2>
-                        <p className="text-[11px] font-body mt-1" style={{ color: 'rgba(255,255,255,0.35)' }}>
+                        <p className="text-[11px] font-body mt-1" style={{ color: '#8A8A8A' }}>
                             Implied property value across NOI and Cap Rate scenarios
                         </p>
                     </div>
@@ -856,7 +856,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                                         <tr>
                                             <th
                                                 className="px-3 py-2.5 text-left font-body font-semibold uppercase tracking-wider"
-                                                style={{ color: 'rgba(255,255,255,0.3)', width: '18%' }}
+                                                style={{ color: '#999999', width: '18%' }}
                                             >
                                                 NOI \ Cap Rate
                                             </th>
@@ -865,7 +865,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                                                     key={ci}
                                                     className="px-3 py-2.5 text-right font-mono"
                                                     style={{
-                                                        color: capOffsets[ci] === 0 ? '#c8a960' : 'rgba(255,255,255,0.35)',
+                                                        color: capOffsets[ci] === 0 ? '#c8a960' : '#8A8A8A',
                                                         fontWeight: capOffsets[ci] === 0 ? 600 : 400,
                                                     }}
                                                 >
@@ -879,12 +879,12 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                                             <tr
                                                 key={ri}
                                                 className="border-t"
-                                                style={{ borderColor: 'rgba(255,255,255,0.04)' }}
+                                                style={{ borderColor: '#E8E5DF' }}
                                             >
                                                 <td
                                                     className="px-3 py-2.5 font-mono text-left"
                                                     style={{
-                                                        color: noiOffsets[ri] === 0 ? '#c8a960' : 'rgba(255,255,255,0.5)',
+                                                        color: noiOffsets[ri] === 0 ? '#c8a960' : '#6B6B6B',
                                                         fontWeight: noiOffsets[ri] === 0 ? 600 : 400,
                                                     }}
                                                 >
@@ -898,7 +898,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                                                             key={ci}
                                                             className="px-3 py-2.5 font-mono text-right"
                                                             style={{
-                                                                color: isBase ? '#c8a960' : 'rgba(255,255,255,0.7)',
+                                                                color: isBase ? '#c8a960' : '#1A1A1A',
                                                                 fontWeight: isBase ? 600 : 400,
                                                                 background: isBase ? 'rgba(200,169,96,0.1)' : 'transparent',
                                                                 borderRadius: isBase ? '6px' : undefined,
@@ -929,9 +929,9 @@ function LineItem({ label, value, percent }: { label: string; value: string; per
     return (
         <div
             className="flex justify-between items-center py-2.5 border-b transition-colors duration-150 group"
-            style={{ borderColor: 'rgba(255,255,255,0.04)' }}
+            style={{ borderColor: '#E8E5DF' }}
             onMouseEnter={(e) => {
-                ;(e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.02)'
+                ;(e.currentTarget as HTMLElement).style.background = '#F8F7F4'
             }}
             onMouseLeave={(e) => {
                 ;(e.currentTarget as HTMLElement).style.background = 'transparent'
@@ -939,17 +939,17 @@ function LineItem({ label, value, percent }: { label: string; value: string; per
         >
             <span
                 className="transition-colors duration-150"
-                style={{ color: 'rgba(255,255,255,0.55)' }}
+                style={{ color: '#6B6B6B' }}
             >
                 {label}
             </span>
             <span className="flex items-center gap-3">
                 {percent !== undefined && (
-                    <span className="text-[10px] font-body" style={{ color: 'rgba(255,255,255,0.25)' }}>
+                    <span className="text-[10px] font-body" style={{ color: '#999999' }}>
                         {(percent * 100).toFixed(1)}%
                     </span>
                 )}
-                <span className="font-mono text-[13px]" style={{ color: 'rgba(255,255,255,0.9)' }}>
+                <span className="font-mono text-[13px]" style={{ color: '#1A1A1A' }}>
                     {value}
                 </span>
             </span>
@@ -962,7 +962,7 @@ function CurrencyCell({ value, highlight }: { value: number; highlight?: boolean
     return (
         <td
             className="px-5 py-3.5 text-[13px]"
-            style={{ color: isNeg ? '#f85149' : highlight ? '#c8a960' : 'rgba(255,255,255,0.85)' }}
+            style={{ color: isNeg ? '#C62828' : highlight ? '#c8a960' : '#1A1A1A' }}
         >
             {isNeg ? `(${formatCurrency(Math.abs(value))})` : formatCurrency(value)}
         </td>
@@ -972,10 +972,10 @@ function CurrencyCell({ value, highlight }: { value: number; highlight?: boolean
 function DebtStat({ label, value }: { label: string; value: string }) {
     return (
         <div>
-            <span className="block text-[10px] font-body uppercase tracking-wider mb-1" style={{ color: 'rgba(255,255,255,0.35)' }}>
+            <span className="block text-[10px] font-body uppercase tracking-wider mb-1" style={{ color: '#8A8A8A' }}>
                 {label}
             </span>
-            <span className="text-sm font-mono" style={{ color: 'rgba(255,255,255,0.9)' }}>
+            <span className="text-sm font-mono" style={{ color: '#1A1A1A' }}>
                 {value}
             </span>
         </div>
@@ -987,24 +987,24 @@ function ReturnRow({ label, irr, em }: { label: string; irr: number; em: number 
         <div
             className="flex justify-between items-center p-3 rounded-lg border transition-colors duration-200"
             style={{
-                background: 'rgba(10,10,12,0.3)',
-                borderColor: 'rgba(255,255,255,0.06)',
+                background: '#F8F7F4',
+                borderColor: '#E5E2DC',
             }}
             onMouseEnter={(e) => {
-                ;(e.currentTarget as HTMLElement).style.borderColor = `${GOLD}0.15)`
+                ;(e.currentTarget as HTMLElement).style.borderColor = 'rgba(200,169,96,0.3)'
             }}
             onMouseLeave={(e) => {
-                ;(e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.06)'
+                ;(e.currentTarget as HTMLElement).style.borderColor = '#E5E2DC'
             }}
         >
-            <span className="font-body text-sm" style={{ color: 'rgba(255,255,255,0.85)' }}>
+            <span className="font-body text-sm" style={{ color: '#1A1A1A' }}>
                 {label}
             </span>
             <div className="flex items-center gap-4">
                 <span className="font-mono text-sm" style={{ color: '#c8a960' }}>
                     {formatPercent(irr, true)} IRR
                 </span>
-                <span className="text-xs font-mono" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                <span className="text-xs font-mono" style={{ color: '#8A8A8A' }}>
                     {formatMultiple(em)}
                 </span>
             </div>

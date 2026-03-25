@@ -555,7 +555,7 @@ export default function LoginPage() {
     }
 
     return (
-        <div className="relative w-full min-h-screen flex flex-col justify-center items-center overflow-hidden" style={{ background: '#09090b' }}>
+        <div className="relative w-full min-h-screen flex flex-col justify-center items-center overflow-hidden" style={{ background: '#F4F2ED' }}>
             {/* ── LAYER 1: Particles (persistent, always visible) ── */}
             <GoldParticles />
 
@@ -612,7 +612,6 @@ export default function LoginPage() {
                             className="font-display text-5xl md:text-6xl tracking-wider"
                             style={{
                                 color: '#c8a960',
-                                textShadow: `0 0 40px ${GOLD}0.35), 0 0 80px ${GOLD}0.15), 0 4px 12px rgba(0,0,0,0.6)`,
                             }}
                         >
                             DealLens
@@ -636,7 +635,7 @@ export default function LoginPage() {
                 {/* Tagline */}
                 <motion.p
                     className="text-center text-sm tracking-[0.25em] uppercase mb-10 font-body"
-                    style={{ color: 'rgba(255,255,255,0.45)' }}
+                    style={{ color: '#8A8A8A' }}
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: T.tagline, duration: 0.5, ease: EASE }}
@@ -654,18 +653,16 @@ export default function LoginPage() {
                     <div
                         className="relative overflow-hidden rounded-2xl p-8 transition-shadow duration-500"
                         style={{
-                            background: 'rgba(15,15,15,0.7)',
-                            backdropFilter: 'blur(12px)',
-                            WebkitBackdropFilter: 'blur(12px)',
+                            background: '#FFFFFF',
                             border: `1px solid ${GOLD}0.12)`,
-                            boxShadow: `0 8px 40px rgba(0,0,0,0.5), 0 0 0 0 ${GOLD}0)`,
+                            boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
                         }}
                         onMouseEnter={(e) => {
-                            e.currentTarget.style.boxShadow = `0 8px 40px rgba(0,0,0,0.5), 0 0 40px ${GOLD}0.12), 0 0 80px ${GOLD}0.06)`
+                            e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08), 0 8px 32px rgba(0,0,0,0.06)'
                             e.currentTarget.style.borderColor = `${GOLD}0.22)`
                         }}
                         onMouseLeave={(e) => {
-                            e.currentTarget.style.boxShadow = `0 8px 40px rgba(0,0,0,0.5), 0 0 0 0 ${GOLD}0)`
+                            e.currentTarget.style.boxShadow = '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)'
                             e.currentTarget.style.borderColor = `${GOLD}0.12)`
                         }}
                     >
@@ -684,7 +681,7 @@ export default function LoginPage() {
                                         animate={{ opacity: 1, height: 'auto' }}
                                         exit={{ opacity: 0, height: 0 }}
                                         className="text-sm text-center animate-shake"
-                                        style={{ color: '#f85149' }}
+                                        style={{ color: '#C62828' }}
                                     >
                                         {error}
                                     </motion.div>
@@ -696,7 +693,7 @@ export default function LoginPage() {
                                         animate={{ opacity: 1, height: 'auto' }}
                                         exit={{ opacity: 0, height: 0 }}
                                         className="text-sm text-center"
-                                        style={{ color: '#3fb950' }}
+                                        style={{ color: '#2E7D32' }}
                                     >
                                         {successMsg}
                                     </motion.div>
@@ -706,7 +703,7 @@ export default function LoginPage() {
                             {/* Email field */}
                             <div className="flex flex-col group/field">
                                 <label className="text-xs mb-1.5 font-body transition-colors duration-150"
-                                    style={{ color: 'rgba(255,255,255,0.35)' }}>
+                                    style={{ color: '#8A8A8A' }}>
                                     Email
                                 </label>
                                 <input
@@ -716,15 +713,15 @@ export default function LoginPage() {
                                     onChange={(e) => setEmail(e.target.value)}
                                     className="bg-transparent outline-none py-2.5 font-body text-[15px] transition-all duration-300"
                                     style={{
-                                        color: 'rgba(255,255,255,0.9)',
-                                        borderBottom: '1px solid rgba(255,255,255,0.1)',
+                                        color: '#1A1A1A',
+                                        borderBottom: '1px solid #E0DDD6',
                                     }}
                                     onFocus={(e) => {
                                         e.target.style.borderBottom = `1px solid ${GOLD}0.6)`
                                         e.target.style.boxShadow = `0 1px 12px ${GOLD}0.15)`
                                     }}
                                     onBlur={(e) => {
-                                        e.target.style.borderBottom = '1px solid rgba(255,255,255,0.1)'
+                                        e.target.style.borderBottom = '1px solid #E0DDD6'
                                         e.target.style.boxShadow = 'none'
                                     }}
                                 />
@@ -733,7 +730,7 @@ export default function LoginPage() {
                             {/* Password field */}
                             <div className="flex flex-col group/field">
                                 <label className="text-xs mb-1.5 font-body transition-colors duration-150"
-                                    style={{ color: 'rgba(255,255,255,0.35)' }}>
+                                    style={{ color: '#8A8A8A' }}>
                                     Password
                                 </label>
                                 <input
@@ -743,15 +740,15 @@ export default function LoginPage() {
                                     onChange={(e) => setPassword(e.target.value)}
                                     className="bg-transparent outline-none py-2.5 font-body text-[15px] transition-all duration-300"
                                     style={{
-                                        color: 'rgba(255,255,255,0.9)',
-                                        borderBottom: '1px solid rgba(255,255,255,0.1)',
+                                        color: '#1A1A1A',
+                                        borderBottom: '1px solid #E0DDD6',
                                     }}
                                     onFocus={(e) => {
                                         e.target.style.borderBottom = `1px solid ${GOLD}0.6)`
                                         e.target.style.boxShadow = `0 1px 12px ${GOLD}0.15)`
                                     }}
                                     onBlur={(e) => {
-                                        e.target.style.borderBottom = '1px solid rgba(255,255,255,0.1)'
+                                        e.target.style.borderBottom = '1px solid #E0DDD6'
                                         e.target.style.boxShadow = 'none'
                                     }}
                                 />
@@ -769,7 +766,7 @@ export default function LoginPage() {
                                     >
                                         <div className="flex flex-col pt-1 pb-1">
                                             <label className="text-xs mb-1.5 font-body"
-                                                style={{ color: 'rgba(255,255,255,0.35)' }}>
+                                                style={{ color: '#8A8A8A' }}>
                                                 Confirm Password
                                             </label>
                                             <input
@@ -779,15 +776,15 @@ export default function LoginPage() {
                                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                                 className="w-full bg-transparent outline-none py-2.5 font-body text-[15px] transition-all duration-300"
                                                 style={{
-                                                    color: 'rgba(255,255,255,0.9)',
-                                                    borderBottom: '1px solid rgba(255,255,255,0.1)',
+                                                    color: '#1A1A1A',
+                                                    borderBottom: '1px solid #E0DDD6',
                                                 }}
                                                 onFocus={(e) => {
                                                     e.target.style.borderBottom = `1px solid ${GOLD}0.6)`
                                                     e.target.style.boxShadow = `0 1px 12px ${GOLD}0.15)`
                                                 }}
                                                 onBlur={(e) => {
-                                                    e.target.style.borderBottom = '1px solid rgba(255,255,255,0.1)'
+                                                    e.target.style.borderBottom = '1px solid #E0DDD6'
                                                     e.target.style.boxShadow = 'none'
                                                 }}
                                             />
@@ -803,8 +800,8 @@ export default function LoginPage() {
                                 className="relative mt-5 w-full font-medium py-3.5 rounded-lg overflow-hidden flex justify-center items-center h-[52px] transition-transform duration-300"
                                 style={{
                                     background: 'linear-gradient(135deg, #c8a960 0%, #a88a3d 50%, #c8a960 100%)',
-                                    color: '#09090b',
-                                    boxShadow: `0 0 20px ${GOLD}0.2), 0 4px 15px rgba(0,0,0,0.3)`,
+                                    color: '#1A1A1A',
+                                    boxShadow: '0 2px 8px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.06)',
                                 }}
                                 whileHover={{ scale: 1.02, boxShadow: `0 0 30px ${GOLD}0.35), 0 4px 20px rgba(0,0,0,0.4)` }}
                                 whileTap={{ scale: 0.98 }}
@@ -820,7 +817,7 @@ export default function LoginPage() {
                                     transition={{ duration: 0.6, ease: 'easeInOut' }}
                                 />
                                 {loading ? (
-                                    <svg className="animate-spin h-5 w-5" style={{ color: '#09090b' }} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <svg className="animate-spin h-5 w-5" style={{ color: '#1A1A1A' }} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                                     </svg>
@@ -837,9 +834,9 @@ export default function LoginPage() {
                                 type="button"
                                 onClick={() => setIsLogin(!isLogin)}
                                 className="font-body transition-colors duration-200"
-                                style={{ color: 'rgba(255,255,255,0.35)' }}
-                                onMouseEnter={(e) => { e.currentTarget.style.color = 'rgba(255,255,255,0.6)' }}
-                                onMouseLeave={(e) => { e.currentTarget.style.color = 'rgba(255,255,255,0.35)' }}
+                                style={{ color: '#8A8A8A' }}
+                                onMouseEnter={(e) => { e.currentTarget.style.color = '#6B6B6B' }}
+                                onMouseLeave={(e) => { e.currentTarget.style.color = '#8A8A8A' }}
                             >
                                 {isLogin ? "Don't have an account? Sign up" : "Already have an account? Sign in"}
                             </button>

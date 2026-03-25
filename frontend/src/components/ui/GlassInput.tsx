@@ -23,8 +23,8 @@ export const GlassInput = forwardRef<HTMLInputElement, GlassInputProps>(
           className="text-xs mb-1.5 font-body transition-colors duration-200"
           style={{
             color: focused
-              ? 'rgba(255,255,255,0.6)'
-              : 'rgba(255,255,255,0.35)',
+              ? '#6B6B6B'
+              : '#8A8A8A',
           }}
         >
           {label}
@@ -33,7 +33,7 @@ export const GlassInput = forwardRef<HTMLInputElement, GlassInputProps>(
           {prefix && (
             <span
               className="absolute left-0 text-xs font-mono z-10"
-              style={{ color: 'rgba(255,255,255,0.35)' }}
+              style={{ color: '#8A8A8A' }}
             >
               {prefix}
             </span>
@@ -48,21 +48,20 @@ export const GlassInput = forwardRef<HTMLInputElement, GlassInputProps>(
               props.type === 'number' && !props.readOnly ? 'text-right font-mono' : ''
             } ${props.readOnly ? 'cursor-default' : ''}`}
             style={{
-              color: props.readOnly ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.9)',
-              colorScheme: 'dark',
+              color: props.readOnly ? '#999999' : '#1A1A1A',
               borderBottom: `1px solid ${
                 error
-                  ? '#f85149'
+                  ? '#C62828'
                   : props.readOnly
-                    ? 'rgba(255,255,255,0.05)'
+                    ? '#E5E2DC'
                     : focused
-                      ? `${GOLD}0.6)`
-                      : 'rgba(255,255,255,0.1)'
+                      ? '#C8A960'
+                      : '#E0DDD6'
               }`,
               borderStyle: props.readOnly ? 'dashed' : 'solid',
               boxShadow: focused
                 ? error
-                  ? '0 1px 12px rgba(248,81,73,0.15)'
+                  ? '0 1px 12px rgba(198,40,40,0.15)'
                   : `0 1px 12px ${GOLD}0.15)`
                 : 'none',
             }}
@@ -78,7 +77,7 @@ export const GlassInput = forwardRef<HTMLInputElement, GlassInputProps>(
           {suffix && (
             <span
               className="absolute right-0 text-xs font-mono z-10"
-              style={{ color: 'rgba(255,255,255,0.35)' }}
+              style={{ color: '#8A8A8A' }}
             >
               {suffix}
             </span>
@@ -87,7 +86,7 @@ export const GlassInput = forwardRef<HTMLInputElement, GlassInputProps>(
         {error && (
           <span
             className="text-xs mt-1 font-body"
-            style={{ color: '#f85149' }}
+            style={{ color: '#C62828' }}
           >
             {error}
           </span>
@@ -95,7 +94,7 @@ export const GlassInput = forwardRef<HTMLInputElement, GlassInputProps>(
         {hint && !error && (
           <span
             className="text-xs mt-1 font-body"
-            style={{ color: 'rgba(255,255,255,0.25)' }}
+            style={{ color: '#999999' }}
           >
             {hint}
           </span>

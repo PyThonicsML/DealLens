@@ -20,19 +20,19 @@ function GlassPanel({ title, icon, children }: { title: string; icon?: React.Rea
             variants={fadeInUp('restrained')}
             className="rounded-2xl border overflow-hidden"
             style={{
-                background: 'rgba(255,255,255,0.03)',
-                borderColor: 'rgba(255,255,255,0.06)',
-                backdropFilter: 'blur(12px)',
+                background: '#FFFFFF',
+                borderColor: '#E5E2DC',
+                boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
             }}
         >
             <div
                 className="absolute top-0 left-0 right-0 h-px"
-                style={{ background: `linear-gradient(90deg, transparent 10%, ${GOLD}0.2), transparent 90%)` }}
+                style={{ background: `linear-gradient(90deg, transparent 10%, rgba(200,169,96,0.2), transparent 90%)` }}
             />
             <div className="p-6">
                 <div className="flex items-center gap-2 mb-4">
                     {icon && <span style={{ color: '#c8a960' }}>{icon}</span>}
-                    <h3 className="font-display text-lg tracking-wide" style={{ color: 'rgba(255,255,255,0.92)' }}>
+                    <h3 className="font-display text-lg tracking-wide" style={{ color: '#1A1A1A' }}>
                         {title}
                     </h3>
                 </div>
@@ -44,11 +44,11 @@ function GlassPanel({ title, icon, children }: { title: string; icon?: React.Rea
 
 function StatRow({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
     return (
-        <div className="flex justify-between items-center py-2 border-b" style={{ borderColor: 'rgba(255,255,255,0.04)' }}>
-            <span className="text-sm font-body" style={{ color: 'rgba(255,255,255,0.5)' }}>{label}</span>
+        <div className="flex justify-between items-center py-2 border-b" style={{ borderColor: '#E8E5DF' }}>
+            <span className="text-sm font-body" style={{ color: '#6B6B6B' }}>{label}</span>
             <span
                 className="text-sm font-mono font-medium"
-                style={{ color: highlight ? '#c8a960' : 'rgba(255,255,255,0.85)' }}
+                style={{ color: highlight ? '#c8a960' : '#1A1A1A' }}
             >
                 {value}
             </span>
@@ -88,16 +88,16 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                 animate={{ opacity: 1, scale: 1 }}
                 className="flex flex-col items-center justify-center p-12 mt-12 rounded-2xl border"
                 style={{
-                    background: 'rgba(255,255,255,0.03)',
-                    borderColor: 'rgba(248,81,73,0.2)',
-                    backdropFilter: 'blur(12px)',
+                    background: '#FFFFFF',
+                    borderColor: 'rgba(198,40,40,0.2)',
+                    boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
                 }}
             >
-                <AlertCircle className="w-12 h-12 mb-4 animate-pulse" style={{ color: '#f85149' }} />
-                <h2 className="text-xl font-display mb-2" style={{ color: 'rgba(255,255,255,0.92)' }}>
+                <AlertCircle className="w-12 h-12 mb-4 animate-pulse" style={{ color: '#C62828' }} />
+                <h2 className="text-xl font-display mb-2" style={{ color: '#1A1A1A' }}>
                     Calculation Failed
                 </h2>
-                <p className="text-sm mb-6 font-body" style={{ color: 'rgba(255,255,255,0.38)' }}>
+                <p className="text-sm mb-6 font-body" style={{ color: '#999999' }}>
                     The refinance engine encountered an error.
                 </p>
                 <GoldButton onClick={() => retryCalc()}>
@@ -113,14 +113,14 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
             <div className="space-y-6 pb-20">
                 <div
                     className="h-48 rounded-2xl border animate-pulse"
-                    style={{ background: 'rgba(255,255,255,0.03)', borderColor: 'rgba(255,255,255,0.06)' }}
+                    style={{ background: '#F8F7F4', borderColor: '#E5E2DC' }}
                 />
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     {[1, 2, 3, 4].map((i) => (
                         <div
                             key={i}
                             className="h-28 rounded-xl border animate-pulse"
-                            style={{ background: 'rgba(255,255,255,0.03)', borderColor: 'rgba(255,255,255,0.06)', animationDelay: `${i * 100}ms` }}
+                            style={{ background: '#F8F7F4', borderColor: '#E5E2DC', animationDelay: `${i * 100}ms` }}
                         />
                     ))}
                 </div>
@@ -148,23 +148,23 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
             <motion.div
                 variants={fadeInUp('restrained')}
                 className="relative rounded-2xl overflow-hidden border"
-                style={{ borderColor: 'rgba(255,255,255,0.06)', background: 'rgba(255,255,255,0.02)' }}
+                style={{ borderColor: '#E5E2DC', background: '#FFFFFF', boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)' }}
             >
                 <div
                     className="absolute top-0 left-0 right-0 h-px z-10"
-                    style={{ background: `linear-gradient(90deg, transparent 5%, ${GOLD}0.4), transparent 95%)` }}
+                    style={{ background: `linear-gradient(90deg, transparent 5%, rgba(200,169,96,0.4), transparent 95%)` }}
                 />
                 <div
                     className="absolute inset-0 z-0"
                     style={{
-                        background: `radial-gradient(ellipse at 30% 20%, ${GOLD}0.05), transparent 60%), radial-gradient(ellipse at 70% 80%, rgba(17,17,20,1), transparent 50%)`,
+                        background: `radial-gradient(ellipse at 30% 20%, rgba(200,169,96,0.06), transparent 60%), radial-gradient(ellipse at 70% 80%, rgba(244,242,237,1), transparent 50%)`,
                     }}
                 />
                 <div className="relative z-10 p-8">
                     <button
                         onClick={() => router.push('/dashboard')}
                         className="flex items-center gap-1.5 text-xs font-mono mb-4 transition-colors"
-                        style={{ color: 'rgba(255,255,255,0.35)' }}
+                        style={{ color: '#8A8A8A' }}
                     >
                         <ArrowLeft size={14} /> Back to Dashboard
                     </button>
@@ -174,10 +174,9 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                         rel="noopener noreferrer"
                         className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border transition-all duration-200 mb-4"
                         style={{
-                            color: 'rgba(255,255,255,0.85)',
-                            background: 'rgba(26,26,31,0.8)',
-                            borderColor: 'rgba(255,255,255,0.08)',
-                            backdropFilter: 'blur(16px)',
+                            color: '#1A1A1A',
+                            background: 'rgba(255,255,255,0.9)',
+                            borderColor: '#E5E2DC',
                         }}
                     >
                         <Download size={13} /> Export PDF
@@ -185,19 +184,19 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                     <h1 className="font-display text-3xl tracking-wide mb-1" style={{ color: '#c8a960' }}>
                         {deal.name || 'Refinance Deal'}
                     </h1>
-                    <p className="text-sm font-body" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                    <p className="text-sm font-body" style={{ color: '#8A8A8A' }}>
                         {propInfo.address && `${propInfo.address}, `}{propInfo.city}{propInfo.state && `, ${propInfo.state}`} {propInfo.zip_code}
                     </p>
                     <div className="flex items-center gap-2 mt-3">
                         <span
                             className="text-[10px] font-mono px-2 py-0.5 rounded-full uppercase tracking-wider"
-                            style={{ background: `${GOLD}0.12)`, color: '#c8a960', border: `1px solid ${GOLD}0.2)` }}
+                            style={{ background: 'rgba(200,169,96,0.12)', color: '#c8a960', border: '1px solid rgba(200,169,96,0.2)' }}
                         >
                             Stabilized Refinance
                         </span>
                         <span
                             className="text-[10px] font-mono px-2 py-0.5 rounded-full"
-                            style={{ background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.4)' }}
+                            style={{ background: '#F8F7F4', color: '#8A8A8A' }}
                         >
                             {loan.constraining_factor} Constrained
                         </span>
@@ -261,20 +260,20 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                     <div
                         className="rounded-2xl border overflow-hidden mt-4"
                         style={{
-                            background: 'rgba(255,255,255,0.02)',
-                            borderColor: 'rgba(255,255,255,0.06)',
-                            backdropFilter: 'blur(12px)',
+                            background: '#FFFFFF',
+                            borderColor: '#E5E2DC',
+                            boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
                         }}
                     >
                         <div className="overflow-x-auto">
                             <table className="w-full text-sm">
                                 <thead>
-                                    <tr style={{ borderBottom: `1px solid rgba(255,255,255,0.06)` }}>
+                                    <tr style={{ borderBottom: '1px solid #E8E5DF', background: '#F5EFE0' }}>
                                         {['Year', 'NOI', 'Debt Service', 'CFADS', 'DSCR', 'Ending Bal.'].map((h) => (
                                             <th
                                                 key={h}
                                                 className="px-4 py-3 text-left text-[11px] uppercase tracking-wider font-mono"
-                                                style={{ color: 'rgba(255,255,255,0.35)' }}
+                                                style={{ color: '#8A8A8A' }}
                                             >
                                                 {h}
                                             </th>
@@ -286,33 +285,33 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                                         <tr
                                             key={yr.year}
                                             style={{
-                                                borderBottom: '1px solid rgba(255,255,255,0.04)',
-                                                background: idx % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.01)',
+                                                borderBottom: '1px solid #E8E5DF',
+                                                background: idx % 2 === 0 ? 'transparent' : '#FAFAF8',
                                             }}
                                         >
                                             <td className="px-4 py-3 font-mono text-sm" style={{ color: '#c8a960' }}>
                                                 Y{yr.year}
                                             </td>
-                                            <td className="px-4 py-3 font-mono text-sm" style={{ color: 'rgba(255,255,255,0.85)' }}>
+                                            <td className="px-4 py-3 font-mono text-sm" style={{ color: '#1A1A1A' }}>
                                                 {formatCurrency(yr.noi)}
                                             </td>
-                                            <td className="px-4 py-3 font-mono text-sm" style={{ color: 'rgba(255,255,255,0.6)' }}>
+                                            <td className="px-4 py-3 font-mono text-sm" style={{ color: '#6B6B6B' }}>
                                                 {formatCurrency(yr.debt_service)}
                                             </td>
-                                            <td className="px-4 py-3 font-mono text-sm" style={{ color: yr.cfads >= 0 ? 'rgba(63,185,80,0.9)' : '#f85149' }}>
+                                            <td className="px-4 py-3 font-mono text-sm" style={{ color: yr.cfads >= 0 ? '#2E7D32' : '#C62828' }}>
                                                 {formatCurrency(yr.cfads)}
                                             </td>
-                                            <td className="px-4 py-3 font-mono text-sm" style={{ color: yr.dscr >= 1.25 ? 'rgba(63,185,80,0.9)' : '#f85149' }}>
+                                            <td className="px-4 py-3 font-mono text-sm" style={{ color: yr.dscr >= 1.25 ? '#2E7D32' : '#C62828' }}>
                                                 {yr.dscr.toFixed(2)}x
                                             </td>
-                                            <td className="px-4 py-3 font-mono text-sm" style={{ color: 'rgba(255,255,255,0.7)' }}>
+                                            <td className="px-4 py-3 font-mono text-sm" style={{ color: '#1A1A1A' }}>
                                                 {formatCurrency(yr.ending_balance)}
                                             </td>
                                         </tr>
                                     ))}
                                     {/* Balloon row */}
                                     {proj.balloon_payment > 0 && (
-                                        <tr style={{ borderTop: `2px solid ${GOLD}0.2)` }}>
+                                        <tr style={{ borderTop: '2px solid rgba(200,169,96,0.2)' }}>
                                             <td className="px-4 py-3 font-mono text-sm" style={{ color: '#c8a960' }} colSpan={5}>
                                                 Balloon Payment at Maturity
                                             </td>

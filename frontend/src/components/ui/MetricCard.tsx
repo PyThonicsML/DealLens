@@ -81,18 +81,17 @@ export function MetricCard({
       animate={isInView ? "visible" : "hidden"}
       className={`
         group relative overflow-hidden rounded-xl p-5
-        border border-[rgba(255,255,255,0.06)]
+        border border-[#E5E2DC]
         transition-all duration-300
-        hover:border-[rgba(255,255,255,0.12)] hover:-translate-y-0.5
+        hover:border-[#D5D2CC] hover:-translate-y-0.5
         ${className}
       `}
       style={{
-        background: 'rgba(255,255,255,0.03)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
+        background: '#FFFFFF',
+        boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
       }}
       whileHover={{
-        boxShadow: `0 0 24px ${GOLD}0.15), 0 8px 32px rgba(0,0,0,0.3)`,
+        boxShadow: `0 0 24px ${GOLD}0.15), 0 8px 32px rgba(0,0,0,0.08)`,
       }}
     >
       {/* Top edge glow */}
@@ -118,17 +117,17 @@ export function MetricCard({
       <div className="flex items-center justify-between mb-2">
         <span
           className="text-xs uppercase tracking-wider font-body"
-          style={{ color: 'rgba(255,255,255,0.45)' }}
+          style={{ color: '#6B6B6B' }}
         >
           {label}
         </span>
         {icon && (
-          <span style={{ color: 'rgba(255,255,255,0.3)' }}>{icon}</span>
+          <span style={{ color: '#8A8A8A' }}>{icon}</span>
         )}
       </div>
       <div
         className="font-mono text-2xl font-medium tracking-tight"
-        style={{ color: 'rgba(255,255,255,0.92)' }}
+        style={{ color: '#1A1A1A' }}
       >
         {prefix}
         {formatted}

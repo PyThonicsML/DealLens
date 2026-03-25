@@ -223,18 +223,16 @@ function FormSection({
             variants={sectionVariants}
             className="relative overflow-hidden rounded-xl border p-6 mb-6 transition-all duration-300"
             style={{
-                background: hasErrors ? 'rgba(248,81,73,0.03)' : 'rgba(255,255,255,0.03)',
-                borderColor: hasErrors ? 'rgba(248,81,73,0.25)' : 'rgba(255,255,255,0.06)',
-                backdropFilter: 'blur(12px)',
-                WebkitBackdropFilter: 'blur(12px)',
-                boxShadow: hasErrors ? '0 0 20px rgba(248,81,73,0.08)' : 'none',
+                background: hasErrors ? 'rgba(198,40,40,0.03)' : '#FFFFFF',
+                borderColor: hasErrors ? 'rgba(198,40,40,0.15)' : '#E5E2DC',
+                boxShadow: hasErrors ? '0 0 20px rgba(198,40,40,0.06)' : '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
             }}
         >
             <div
                 className="absolute top-0 left-0 right-0 h-px pointer-events-none"
                 style={{
                     background: hasErrors
-                        ? 'linear-gradient(90deg, transparent 10%, rgba(248,81,73,0.4), transparent 90%)'
+                        ? 'linear-gradient(90deg, transparent 10%, rgba(198,40,40,0.3), transparent 90%)'
                         : `linear-gradient(90deg, transparent 10%, ${GOLD}0.25), transparent 90%)`,
                 }}
             />
@@ -242,17 +240,17 @@ function FormSection({
                 <div
                     className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-mono font-medium shrink-0"
                     style={{
-                        background: hasErrors ? 'rgba(248,81,73,0.15)' : `${GOLD}0.1)`,
-                        color: hasErrors ? '#f85149' : '#c8a960',
-                        border: `1px solid ${hasErrors ? 'rgba(248,81,73,0.3)' : `${GOLD}0.2)`}`,
-                        boxShadow: hasErrors ? '0 0 12px rgba(248,81,73,0.15)' : `0 0 12px ${GOLD}0.1)`,
+                        background: hasErrors ? 'rgba(198,40,40,0.1)' : `${GOLD}0.1)`,
+                        color: hasErrors ? '#C62828' : '#c8a960',
+                        border: `1px solid ${hasErrors ? 'rgba(198,40,40,0.2)' : `${GOLD}0.2)`}`,
+                        boxShadow: hasErrors ? '0 0 12px rgba(198,40,40,0.1)' : `0 0 12px ${GOLD}0.1)`,
                     }}
                 >
                     {number}
                 </div>
                 <h2
                     className="font-display text-xl tracking-wide"
-                    style={{ color: 'rgba(255,255,255,0.92)' }}
+                    style={{ color: '#1A1A1A' }}
                 >
                     {title}
                 </h2>
@@ -260,9 +258,9 @@ function FormSection({
                     <span
                         className="text-[10px] font-mono px-2 py-0.5 rounded-full"
                         style={{
-                            background: 'rgba(248,81,73,0.12)',
-                            color: '#f85149',
-                            border: '1px solid rgba(248,81,73,0.2)',
+                            background: 'rgba(198,40,40,0.08)',
+                            color: '#C62828',
+                            border: '1px solid rgba(198,40,40,0.15)',
                         }}
                     >
                         {errorCount} {errorCount === 1 ? 'issue' : 'issues'}
@@ -280,13 +278,13 @@ function SubLabel({ children }: { children: React.ReactNode }) {
             <div className="w-1 h-1 rounded-full" style={{ background: '#c8a960' }} />
             <h3
                 className="text-xs font-medium uppercase tracking-wider"
-                style={{ color: 'rgba(255,255,255,0.5)' }}
+                style={{ color: '#6B6B6B' }}
             >
                 {children}
             </h3>
             <div
                 className="flex-1 h-px"
-                style={{ background: `linear-gradient(90deg, rgba(255,255,255,0.06), transparent)` }}
+                style={{ background: 'linear-gradient(90deg, #E5E2DC, transparent)' }}
             />
         </div>
     )
@@ -306,7 +304,7 @@ function GlassToggle({
             {label && (
                 <span
                     className="text-sm font-medium"
-                    style={{ color: 'rgba(255,255,255,0.7)' }}
+                    style={{ color: '#6B6B6B' }}
                 >
                     {label}
                 </span>
@@ -318,7 +316,7 @@ function GlassToggle({
                 onClick={() => onChange(!checked)}
                 className="relative inline-flex items-center w-11 h-6 rounded-full transition-all duration-300 cursor-pointer"
                 style={{
-                    background: checked ? 'rgba(200,169,96,0.6)' : 'rgba(255,255,255,0.1)',
+                    background: checked ? 'rgba(200,169,96,0.6)' : '#E5E2DC',
                     boxShadow: checked ? '0 0 12px rgba(200,169,96,0.3)' : 'none',
                 }}
             >
@@ -342,10 +340,9 @@ function ProgressDots({ activeSection, total }: { activeSection: number; total: 
                         <div
                             className="absolute right-5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap px-2 py-1 rounded text-[10px] font-body"
                             style={{
-                                background: 'rgba(17,17,20,0.9)',
-                                border: '1px solid rgba(255,255,255,0.08)',
-                                color: isActive ? '#c8a960' : 'rgba(255,255,255,0.6)',
-                                backdropFilter: 'blur(8px)',
+                                background: '#FFFFFF',
+                                border: '1px solid #E5E2DC',
+                                color: isActive ? '#c8a960' : '#6B6B6B',
                             }}
                         >
                             {SECTION_NAMES[i] || `Section ${i + 1}`}
@@ -357,7 +354,7 @@ function ProgressDots({ activeSection, total }: { activeSection: number; total: 
                                     ? '#c8a960'
                                     : isPast
                                     ? `${GOLD}0.5)`
-                                    : 'rgba(255,255,255,0.12)',
+                                    : '#E5E2DC',
                                 boxShadow: isActive
                                     ? `0 0 8px ${GOLD}0.5)`
                                     : 'none',
@@ -520,14 +517,13 @@ export default function RefinanceForm({ editData, editDealId }: { editData?: any
                     className="font-display text-4xl tracking-wide"
                     style={{
                         color: '#c8a960',
-                        textShadow: `0 0 40px ${GOLD}0.15)`,
                     }}
                 >
                     New Refinance Deal
                 </h1>
                 <p
                     className="font-body mt-1 text-sm"
-                    style={{ color: 'rgba(255,255,255,0.45)' }}
+                    style={{ color: '#8A8A8A' }}
                 >
                     Stabilized property underwriting — rent roll, expenses, and loan sizing.
                 </p>
@@ -543,9 +539,9 @@ export default function RefinanceForm({ editData, editDealId }: { editData?: any
                         exit={{ opacity: 0, y: -10 }}
                         className="p-4 rounded-xl mb-6 font-body text-sm border"
                         style={{
-                            background: 'rgba(248,81,73,0.08)',
-                            borderColor: 'rgba(248,81,73,0.2)',
-                            color: '#f85149',
+                            background: 'rgba(198,40,40,0.06)',
+                            borderColor: 'rgba(198,40,40,0.15)',
+                            color: '#C62828',
                         }}
                     >
                         {globalError}
@@ -580,7 +576,7 @@ export default function RefinanceForm({ editData, editDealId }: { editData?: any
 
                 {/* ── 2. RESIDENTIAL RENT ROLL ── */}
                 <FormSection number={2} title="Residential Rent Roll" onVisible={handleSectionVisible} errorCount={sectionErrors[2] || 0}>
-                    <p className="text-xs font-body mb-4" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                    <p className="text-xs font-body mb-4" style={{ color: '#8A8A8A' }}>
                         Enter each residential unit. Utility, parking, and bike storage fees are per-unit monthly amounts.
                     </p>
 
@@ -642,7 +638,7 @@ export default function RefinanceForm({ editData, editDealId }: { editData?: any
                                         type="button"
                                         onClick={() => removeRes(idx)}
                                         className="p-1.5 rounded-lg transition-colors hover:bg-red-500/10"
-                                        style={{ color: 'rgba(248,81,73,0.6)' }}
+                                        style={{ color: 'rgba(198,40,40,0.5)' }}
                                     >
                                         <Trash2 size={16} />
                                     </button>
@@ -681,7 +677,7 @@ export default function RefinanceForm({ editData, editDealId }: { editData?: any
 
                 {/* ── 3. COMMERCIAL RENT ROLL ── */}
                 <FormSection number={3} title="Commercial Rent Roll" onVisible={handleSectionVisible} errorCount={sectionErrors[3] || 0}>
-                    <p className="text-xs font-body mb-4" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                    <p className="text-xs font-body mb-4" style={{ color: '#8A8A8A' }}>
                         Enter commercial tenants. CAM and NNN are per-tenant monthly amounts. Leave empty for residential-only properties.
                     </p>
 
@@ -703,12 +699,12 @@ export default function RefinanceForm({ editData, editDealId }: { editData?: any
                                 {...register(`commercial_tenants.${idx}.sf` as const)}
                             />
                             <div className="flex flex-col">
-                                <label className="text-xs mb-1.5 font-body" style={{ color: 'rgba(255,255,255,0.35)' }}>$/SF/Yr</label>
+                                <label className="text-xs mb-1.5 font-body" style={{ color: '#8A8A8A' }}>$/SF/Yr</label>
                                 <input
                                     type="number"
                                     step="any"
                                     className="bg-transparent outline-none py-2.5 font-mono text-[15px] text-right w-full"
-                                    style={{ color: 'rgba(200,169,96,0.8)', borderBottom: '1px dashed rgba(200,169,96,0.2)', colorScheme: 'dark' }}
+                                    style={{ color: '#A88B3D', borderBottom: '1px dashed rgba(200,169,96,0.4)',  }}
                                     value={(() => {
                                         const sf = Number(watch(`commercial_tenants.${idx}.sf` as const)) || 0
                                         const mo = Number(watch(`commercial_tenants.${idx}.monthly_rent` as const)) || 0
@@ -747,7 +743,7 @@ export default function RefinanceForm({ editData, editDealId }: { editData?: any
                                     type="button"
                                     onClick={() => removeComm(idx)}
                                     className="p-1.5 rounded-lg transition-colors hover:bg-red-500/10"
-                                    style={{ color: 'rgba(248,81,73,0.6)' }}
+                                    style={{ color: 'rgba(198,40,40,0.5)' }}
                                 >
                                     <Trash2 size={16} />
                                 </button>
@@ -789,7 +785,7 @@ export default function RefinanceForm({ editData, editDealId }: { editData?: any
 
                 {/* ── 4. OTHER INCOME ── */}
                 <FormSection number={4} title="Other Income" onVisible={handleSectionVisible} errorCount={sectionErrors[4] || 0}>
-                    <p className="text-xs font-body mb-4" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                    <p className="text-xs font-body mb-4" style={{ color: '#8A8A8A' }}>
                         Property-level ancillary income (annual amounts).
                     </p>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
@@ -847,8 +843,8 @@ export default function RefinanceForm({ editData, editDealId }: { editData?: any
                     <div
                         className="flex items-center justify-between p-4 rounded-lg border mb-4"
                         style={{
-                            background: 'rgba(255,255,255,0.02)',
-                            borderColor: 'rgba(255,255,255,0.06)',
+                            background: '#FFFFFF',
+                            borderColor: '#E5E2DC',
                         }}
                     >
                         <GlassToggle label="Interest Only Period" checked={!!ioToggle} onChange={(v) => setValue('loan_interest_only', v)} />
@@ -883,10 +879,8 @@ export default function RefinanceForm({ editData, editDealId }: { editData?: any
                     transition={{ delay: 0.6, duration: 0.4 }}
                     className="fixed bottom-0 left-0 right-0 md:left-64 z-40 py-3.5 px-8 flex items-center justify-between"
                     style={{
-                        background: 'rgba(10,10,12,0.92)',
-                        backdropFilter: 'blur(20px)',
-                        WebkitBackdropFilter: 'blur(20px)',
-                        boxShadow: '0 -10px 30px rgba(0,0,0,0.5)',
+                        background: 'rgba(255,255,255,0.95)',
+                        boxShadow: '0 -4px 20px rgba(0,0,0,0.06)',
                     }}
                 >
                     <div
@@ -897,7 +891,7 @@ export default function RefinanceForm({ editData, editDealId }: { editData?: any
                     />
                     <span
                         className="text-[11px] font-mono hidden md:block"
-                        style={{ color: 'rgba(255,255,255,0.25)' }}
+                        style={{ color: '#999999' }}
                     >
                         Section {activeSection} of {SECTION_COUNT}
                     </span>

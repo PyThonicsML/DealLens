@@ -40,15 +40,15 @@ export function GoldButton({
         disabled={disabled || loading}
         className={`
           relative font-medium rounded-lg overflow-hidden
-          border border-[rgba(255,255,255,0.1)]
+          border border-[#E5E2DC]
           transition-all duration-300
-          hover:border-[rgba(200,169,96,0.3)]
+          hover:border-[#C8A960]
           disabled:opacity-40 disabled:pointer-events-none
           ${sizeClasses[size]} ${className}
         `}
         style={{
           color: '#c8a960',
-          background: 'transparent',
+          background: '#FFFFFF',
         }}
         whileHover={{
           boxShadow: `0 0 20px ${GOLD}0.12)`,
@@ -73,12 +73,12 @@ export function GoldButton({
       `}
       style={{
         background: 'linear-gradient(135deg, #c8a960 0%, #a88a3d 50%, #c8a960 100%)',
-        color: '#09090b',
-        boxShadow: `0 0 20px ${GOLD}0.2), 0 4px 15px rgba(0,0,0,0.3)`,
+        color: '#FFFFFF',
+        boxShadow: `0 0 20px ${GOLD}0.2), 0 4px 15px rgba(0,0,0,0.08)`,
       }}
       whileHover={{
         scale: 1.02,
-        boxShadow: `0 0 30px ${GOLD}0.35), 0 4px 20px rgba(0,0,0,0.4)`,
+        boxShadow: `0 0 30px ${GOLD}0.35), 0 4px 20px rgba(0,0,0,0.1)`,
       }}
       whileTap={{ scale: 0.98 }}
     >
@@ -104,7 +104,7 @@ function Spinner({ dark = false }: { dark?: boolean }) {
   return (
     <svg
       className="animate-spin h-5 w-5"
-      style={{ color: dark ? '#09090b' : '#c8a960' }}
+      style={{ color: dark ? '#FFFFFF' : '#c8a960' }}
       xmlns="http://www.w3.org/2000/svg"
       fill="none"
       viewBox="0 0 24 24"

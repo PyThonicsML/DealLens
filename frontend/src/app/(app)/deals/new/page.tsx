@@ -244,37 +244,35 @@ function DealTypeCard({
         group relative text-left overflow-hidden rounded-2xl
         border transition-all duration-500
         ${type.comingSoon
-          ? 'opacity-40 cursor-not-allowed border-[rgba(255,255,255,0.04)]'
-          : 'hover:border-[rgba(200,169,96,0.3)] border-[rgba(255,255,255,0.06)] cursor-pointer'
+          ? 'opacity-40 cursor-not-allowed border-[#E5E2DC]'
+          : 'border-[#E5E2DC] cursor-pointer'
         }
       `}
       style={{
-        background: 'rgba(255,255,255,0.03)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
+        background: '#FFFFFF',
+        boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
       }}
       whileHover={
         type.comingSoon
           ? undefined
           : {
               y: -6,
-              boxShadow: `0 0 50px ${GOLD}0.12), 0 25px 60px rgba(0,0,0,0.5)`,
+              boxShadow: '0 4px 12px rgba(0,0,0,0.08), 0 16px 40px rgba(0,0,0,0.06)',
             }
       }
       whileTap={type.comingSoon ? undefined : { scale: 0.97 }}
     >
       {/* Inner padding wrapper — keeps content away from corner brackets */}
       <div className="relative z-10 p-8 pb-10">
-        {/* Icon container with gold ring */}
+        {/* Icon container */}
         <div className="mb-6 relative">
           <div
             className="w-16 h-16 rounded-xl flex items-center justify-center transition-all duration-500"
             style={{
               background: hovered && isActive
                 ? `linear-gradient(135deg, ${GOLD}0.1), ${GOLD}0.04))`
-                : 'rgba(255,255,255,0.03)',
-              border: `1px solid ${hovered && isActive ? `${GOLD}0.25)` : 'rgba(255,255,255,0.06)'}`,
-              boxShadow: hovered && isActive ? `0 0 20px ${GOLD}0.1)` : 'none',
+                : '#F8F7F4',
+              border: `1px solid ${hovered && isActive ? `${GOLD}0.25)` : '#E5E2DC'}`,
             }}
           >
             <Icon hovered={hovered && isActive} />
@@ -285,7 +283,7 @@ function DealTypeCard({
         <h3
           className="font-display text-xl mb-2 transition-colors duration-300"
           style={{
-            color: hovered && isActive ? '#c8a960' : 'rgba(255,255,255,0.92)',
+            color: hovered && isActive ? '#c8a960' : '#1A1A1A',
           }}
         >
           {type.title}
@@ -294,7 +292,7 @@ function DealTypeCard({
         {/* Description */}
         <p
           className="text-sm font-body leading-relaxed max-w-[280px]"
-          style={{ color: 'rgba(255,255,255,0.45)' }}
+          style={{ color: '#6B6B6B' }}
         >
           {type.description}
         </p>
@@ -303,45 +301,14 @@ function DealTypeCard({
       {/* Gold corner brackets — appear on hover */}
       <GoldCorners visible={hovered && isActive} />
 
-      {/* Gradient border glow */}
-      <div
-        className="absolute inset-0 rounded-2xl pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-        style={{
-          padding: '1px',
-          background: `linear-gradient(135deg, ${GOLD}0.4), transparent 40%, transparent 60%, ${GOLD}0.4))`,
-          WebkitMask:
-            'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-          WebkitMaskComposite: 'xor',
-          maskComposite: 'exclude',
-        }}
-      />
-
-      {/* Top edge glow line */}
-      <div
-        className="absolute top-0 left-[10%] right-[10%] h-px pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-        style={{
-          background: `linear-gradient(90deg, transparent, ${GOLD}0.5), transparent)`,
-        }}
-      />
-
-      {/* Hover glow radial */}
-      <motion.div
-        className="absolute inset-0 pointer-events-none"
-        animate={{ opacity: hovered && isActive ? 1 : 0 }}
-        transition={{ duration: 0.4 }}
-        style={{
-          background: `radial-gradient(ellipse at 30% 20%, ${GOLD}0.06), transparent 60%)`,
-        }}
-      />
-
       {/* Coming Soon badge */}
       {type.comingSoon && (
         <div
           className="absolute top-5 right-5 text-[10px] uppercase tracking-[0.2em] font-body px-3 py-1.5 rounded-full"
           style={{
-            color: 'rgba(255,255,255,0.35)',
-            border: '1px solid rgba(255,255,255,0.06)',
-            background: 'rgba(255,255,255,0.02)',
+            color: '#999999',
+            border: '1px solid #E5E2DC',
+            background: '#F8F7F4',
           }}
         >
           Coming Soon
@@ -385,23 +352,6 @@ export default function DealTypePicker() {
 
   return (
     <div className="relative min-h-[calc(100vh-2rem)] flex flex-col items-center justify-center px-6 py-16">
-      {/* Background: subtle radial gold gradient */}
-      <div
-        className="fixed inset-0 pointer-events-none"
-        style={{
-          background: `radial-gradient(ellipse at 50% 30%, ${GOLD}0.03), transparent 60%)`,
-        }}
-      />
-      {/* Faint grid pattern */}
-      <div
-        className="fixed inset-0 pointer-events-none opacity-[0.02]"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(200,169,96,0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(200,169,96,0.3) 1px, transparent 1px)',
-          backgroundSize: '60px 60px',
-        }}
-      />
-
       {/* Content */}
       <motion.div
         variants={staggerContainer(0.1, 0.2)}
@@ -415,7 +365,6 @@ export default function DealTypePicker() {
             className="font-display text-4xl md:text-5xl tracking-wide"
             style={{
               color: '#c8a960',
-              textShadow: `0 0 40px ${GOLD}0.2), 0 0 80px ${GOLD}0.08)`,
             }}
           >
             What are you building?
@@ -425,7 +374,7 @@ export default function DealTypePicker() {
         <motion.div variants={fadeInUp('expressive')} className="text-center mb-3">
           <p
             className="text-sm tracking-[0.15em] uppercase font-body"
-            style={{ color: 'rgba(255,255,255,0.4)' }}
+            style={{ color: '#999999' }}
           >
             Select your deal type to begin underwriting
           </p>
@@ -451,7 +400,7 @@ export default function DealTypePicker() {
         <motion.p
           variants={fadeInUp('expressive')}
           className="text-center mt-10 text-xs font-body"
-          style={{ color: 'rgba(255,255,255,0.2)' }}
+          style={{ color: '#999999' }}
         >
           Each analysis type has its own tailored engine and output format.
         </motion.p>

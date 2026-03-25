@@ -24,14 +24,14 @@ export function SectionHeader({
     >
       <h2
         className="font-display text-2xl tracking-wide"
-        style={{ color: 'rgba(255,255,255,0.92)' }}
+        style={{ color: '#1A1A1A' }}
       >
         {title}
       </h2>
       {subtitle && (
         <p
           className="mt-1 text-sm font-body"
-          style={{ color: 'rgba(255,255,255,0.45)' }}
+          style={{ color: '#6B6B6B' }}
         >
           {subtitle}
         </p>

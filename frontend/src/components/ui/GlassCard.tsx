@@ -32,20 +32,19 @@ export function GlassCard({
       variants={variants}
       className={`
         relative overflow-hidden rounded-xl ${padding}
-        border border-[rgba(255,255,255,0.06)]
+        border border-[#E5E2DC]
         transition-all duration-300
-        ${hover ? 'hover:border-[rgba(255,255,255,0.12)] hover:-translate-y-0.5' : ''}
+        ${hover ? 'hover:border-[#D5D2CC] hover:-translate-y-0.5' : ''}
         ${className}
       `}
       style={{
-        background: 'rgba(255,255,255,0.03)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
+        background: '#FFFFFF',
+        boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
       }}
       whileHover={
         hover
           ? {
-              boxShadow: `0 0 20px ${GOLD}0.1), 0 8px 32px rgba(0,0,0,0.3)`,
+              boxShadow: `0 0 20px ${GOLD}0.1), 0 8px 32px rgba(0,0,0,0.08)`,
             }
           : undefined
       }

@@ -145,7 +145,7 @@ export default function LandingPage() {
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-lg focus:text-sm focus:font-body"
-        style={{ background: '#c8a960', color: '#0a0a0c' }}
+        style={{ background: '#c8a960', color: '#1A1A1A' }}
       >
         Skip to content
       </a>
@@ -194,10 +194,8 @@ export default function LandingPage() {
       <nav
         className="fixed top-0 left-0 right-0 z-50 transition-all duration-500"
         style={{
-          background: scrolled ? 'rgba(9,9,11,0.85)' : 'transparent',
-          backdropFilter: scrolled ? 'blur(24px) saturate(1.2)' : 'none',
-          WebkitBackdropFilter: scrolled ? 'blur(24px) saturate(1.2)' : 'none',
-          borderBottom: scrolled ? '1px solid rgba(255,255,255,0.06)' : '1px solid transparent',
+          background: scrolled ? 'rgba(244,242,237,0.95)' : 'transparent',
+          borderBottom: scrolled ? '1px solid #E5E2DC' : '1px solid transparent',
         }}
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between px-6 py-4">
@@ -245,8 +243,8 @@ export default function LandingPage() {
           className="absolute inset-0 pointer-events-none"
           style={{
             backgroundImage: `
-              linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px)
+              linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px)
             `,
             backgroundSize: '80px 80px',
             maskImage: 'radial-gradient(ellipse 70% 60% at 50% 50%, black 20%, transparent 80%)',
@@ -273,7 +271,6 @@ export default function LandingPage() {
                 style={{
                   background: `linear-gradient(135deg, ${GOLD}0.08), ${GOLD}0.03))`,
                   border: `1px solid ${GOLD}0.2)`,
-                  backdropFilter: 'blur(8px)',
                 }}
               >
                 <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#c8a960', boxShadow: `0 0 6px ${GOLD}0.6)` }} />
@@ -289,7 +286,7 @@ export default function LandingPage() {
               className="font-display font-normal leading-[1.05] mb-6"
               style={{
                 fontSize: 'clamp(2.8rem, 5.5vw, 5rem)',
-                background: `linear-gradient(135deg, #ffffff 0%, ${GOLD}1) 40%, #ffffff 70%, ${GOLD}0.8) 100%)`,
+                background: `linear-gradient(135deg, #1A1A1A 0%, ${GOLD}1) 40%, #1A1A1A 70%, ${GOLD}0.8) 100%)`,
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
                 backgroundClip: 'text',
@@ -360,11 +357,9 @@ export default function LandingPage() {
             <motion.div
               className="rounded-2xl border overflow-hidden"
               style={{
-                background: 'rgba(255,255,255,0.03)',
-                backdropFilter: 'blur(20px)',
-                WebkitBackdropFilter: 'blur(20px)',
-                borderColor: 'rgba(255,255,255,0.08)',
-                boxShadow: `0 15px 40px rgba(0,0,0,0.4), 0 0 30px ${GOLD}0.04)`,
+                background: '#FFFFFF',
+                borderColor: '#E5E2DC',
+                boxShadow: `0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03), 0 0 30px ${GOLD}0.04)`,
               }}
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -398,7 +393,7 @@ export default function LandingPage() {
                 </div>
                 <div className="flex gap-1.5 mt-1.5">
                   {['Y1', 'Y2', 'Y3', 'Y4', 'Y5', 'Y6', 'Y7', 'Y8', 'Y9', 'Y10'].map((yr) => (
-                    <span key={yr} className="flex-1 text-center font-mono text-[7px]" style={{ color: 'rgba(255,255,255,0.15)' }}>{yr}</span>
+                    <span key={yr} className="flex-1 text-center font-mono text-[7px]" style={{ color: '#D9D5CD' }}>{yr}</span>
                   ))}
                 </div>
               </div>
@@ -408,11 +403,9 @@ export default function LandingPage() {
             <motion.div
               className="rounded-2xl border overflow-hidden"
               style={{
-                background: 'rgba(255,255,255,0.035)',
-                backdropFilter: 'blur(20px)',
-                WebkitBackdropFilter: 'blur(20px)',
-                borderColor: 'rgba(255,255,255,0.1)',
-                boxShadow: `0 20px 50px rgba(0,0,0,0.45), 0 0 40px ${GOLD}0.05)`,
+                background: '#FFFFFF',
+                borderColor: '#E5E2DC',
+                boxShadow: `0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03), 0 0 40px ${GOLD}0.05)`,
               }}
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -426,9 +419,9 @@ export default function LandingPage() {
                 <span
                   className="font-mono text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full"
                   style={{
-                    color: '#3fb950',
-                    background: 'rgba(63,185,80,0.08)',
-                    border: '1px solid rgba(63,185,80,0.15)',
+                    color: '#2E7D32',
+                    background: 'rgba(46,125,50,0.08)',
+                    border: '1px solid rgba(46,125,50,0.15)',
                   }}
                 >
                   Viable
@@ -446,7 +439,7 @@ export default function LandingPage() {
                       <span className="text-xs font-body" style={{ color: 'var(--text-secondary)' }}>{item.label}</span>
                       <span className="text-xs font-mono font-medium" style={{ color: '#c8a960' }}>{item.value}</span>
                     </div>
-                    <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.05)' }}>
+                    <div className="h-1.5 rounded-full overflow-hidden" style={{ background: '#F8F7F4' }}>
                       <motion.div
                         className="h-full rounded-full"
                         style={{
@@ -467,11 +460,9 @@ export default function LandingPage() {
             <motion.div
               className="rounded-2xl border overflow-hidden"
               style={{
-                background: 'rgba(255,255,255,0.025)',
-                backdropFilter: 'blur(20px)',
-                WebkitBackdropFilter: 'blur(20px)',
-                borderColor: 'rgba(255,255,255,0.07)',
-                boxShadow: `0 15px 40px rgba(0,0,0,0.35), 0 0 20px ${GOLD}0.03)`,
+                background: '#FFFFFF',
+                borderColor: '#E5E2DC',
+                boxShadow: `0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03), 0 0 20px ${GOLD}0.03)`,
               }}
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -549,13 +540,12 @@ export default function LandingPage() {
               className="relative inline-block"
               style={{
                 color: 'var(--accent-danger)',
-                textShadow: '0 0 30px rgba(248,81,73,0.3)',
               }}
             >
               broken spreadsheets
               <span
                 className="absolute bottom-0 left-0 right-0 h-px"
-                style={{ background: 'linear-gradient(90deg, transparent, rgba(248,81,73,0.4), transparent)' }}
+                style={{ background: 'linear-gradient(90deg, transparent, rgba(198,40,40,0.3), transparent)' }}
               />
             </span>{' '}
             with hardcoded formulas, no version control, and zero auditability.
@@ -790,10 +780,8 @@ export default function LandingPage() {
             variants={fadeInUp('expressive')}
             className="relative rounded-xl overflow-hidden border"
             style={{
-              background: 'rgba(255,255,255,0.02)',
-              backdropFilter: 'blur(12px)',
-              WebkitBackdropFilter: 'blur(12px)',
-              borderColor: 'rgba(255,255,255,0.06)',
+              background: '#FFFFFF',
+              borderColor: '#E5E2DC',
             }}
           >
             {/* Top glow line */}
@@ -803,7 +791,7 @@ export default function LandingPage() {
                 background: `linear-gradient(90deg, transparent, ${GOLD}0.25), transparent)`,
               }}
             />
-            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x" style={{ borderColor: '#E5E2DC' }}>
               {[
                 { label: 'Calibration Tolerance', pre: '<', val: bps, suf: ' bps' },
                 { label: 'Monthly Cash Flow Points', pre: '', val: points, suf: '' },
@@ -812,7 +800,7 @@ export default function LandingPage() {
                 <div key={s.label} className="flex flex-col items-center py-7 px-4">
                   <span
                     className="text-xs uppercase tracking-wider font-body mb-3"
-                    style={{ color: 'rgba(255,255,255,0.4)' }}
+                    style={{ color: '#8A8A8A' }}
                   >
                     {s.label}
                   </span>
@@ -820,7 +808,6 @@ export default function LandingPage() {
                     className="font-mono text-3xl font-medium"
                     style={{
                       color: '#c8a960',
-                      textShadow: `0 0 20px ${GOLD}0.3)`,
                     }}
                   >
                     {s.pre}{s.val}{s.suf}
@@ -903,7 +890,7 @@ export default function LandingPage() {
             variants={fadeInUp('expressive')}
             className="font-display text-3xl sm:text-4xl md:text-5xl mb-6 relative z-10"
             style={{
-              background: `linear-gradient(135deg, #ffffff 0%, ${GOLD}1) 50%, #ffffff 100%)`,
+              background: `linear-gradient(135deg, #1A1A1A 0%, ${GOLD}1) 50%, #1A1A1A 100%)`,
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',
@@ -936,7 +923,7 @@ export default function LandingPage() {
         <div
           className="absolute top-0 left-0 right-0 h-px"
           style={{
-            background: 'linear-gradient(90deg, transparent 10%, rgba(255,255,255,0.06) 50%, transparent 90%)',
+            background: 'linear-gradient(90deg, transparent 10%, #E5E2DC 50%, transparent 90%)',
           }}
         />
         <div className="max-w-5xl mx-auto">
@@ -959,7 +946,7 @@ export default function LandingPage() {
               </Link>
             </div>
           </div>
-          <div className="mt-8 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4" style={{ borderTop: '1px solid rgba(255,255,255,0.04)' }}>
+          <div className="mt-8 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4" style={{ borderTop: '1px solid #E5E2DC' }}>
             <span className="text-xs font-body" style={{ color: 'var(--text-muted)' }}>
               &copy; {new Date().getFullYear()} DealLens by PythonicLabs. All rights reserved.
             </span>

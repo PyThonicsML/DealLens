@@ -108,7 +108,7 @@ export default function SettingsPage() {
             <div>
                 <p
                     className="text-[11px] uppercase tracking-[0.2em] font-body mb-2"
-                    style={{ color: 'rgba(255,255,255,0.3)' }}
+                    style={{ color: '#999999' }}
                 >
                     Account
                 </p>
@@ -116,13 +116,12 @@ export default function SettingsPage() {
                     className="font-display text-4xl tracking-wide"
                     style={{
                         color: '#c8a960',
-                        textShadow: `0 0 40px ${GOLD}0.15)`,
                     }}
                 >
                     Company Profile
                 </h1>
                 <GoldDivider width="60px" delay={0.3} className="mt-3 !mx-0" />
-                <p className="text-sm font-body mt-3" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                <p className="text-sm font-body mt-3" style={{ color: '#6B6B6B' }}>
                     This information appears on your exported PDF proformas.
                 </p>
             </div>
@@ -131,20 +130,20 @@ export default function SettingsPage() {
             <div
                 className="rounded-2xl border p-6"
                 style={{
-                    background: 'rgba(255,255,255,0.02)',
-                    borderColor: 'rgba(255,255,255,0.06)',
-                    backdropFilter: 'blur(12px)',
+                    background: '#FFFFFF',
+                    borderColor: '#E5E2DC',
+                    boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
                 }}
             >
-                <h2 className="font-display text-lg mb-4" style={{ color: 'rgba(255,255,255,0.85)' }}>
+                <h2 className="font-display text-lg mb-4" style={{ color: '#1A1A1A' }}>
                     Company Logo
                 </h2>
                 <div className="flex items-center gap-6">
                     <div
                         className="w-24 h-24 rounded-xl border flex items-center justify-center overflow-hidden flex-shrink-0"
                         style={{
-                            borderColor: 'rgba(255,255,255,0.08)',
-                            background: 'rgba(255,255,255,0.03)',
+                            borderColor: '#E5E2DC',
+                            background: '#F8F7F4',
                         }}
                     >
                         {profile.logo_url ? (
@@ -154,7 +153,7 @@ export default function SettingsPage() {
                                 className="w-full h-full object-contain"
                             />
                         ) : (
-                            <Building2 size={32} style={{ color: 'rgba(255,255,255,0.15)' }} />
+                            <Building2 size={32} style={{ color: '#D9D5CD' }} />
                         )}
                     </div>
                     <div className="flex flex-col gap-2">
@@ -173,22 +172,22 @@ export default function SettingsPage() {
                             disabled={uploading}
                             className="flex items-center gap-2 text-sm px-4 py-2 rounded-lg border transition-all duration-200"
                             style={{
-                                color: uploading ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.85)',
-                                background: 'rgba(255,255,255,0.04)',
-                                borderColor: 'rgba(255,255,255,0.08)',
+                                color: uploading ? '#999999' : '#1A1A1A',
+                                background: '#FFFFFF',
+                                borderColor: '#E5E2DC',
                                 cursor: uploading ? 'wait' : 'pointer',
                             }}
                             onMouseEnter={(e) => {
-                                if (!uploading) (e.currentTarget as HTMLElement).style.borderColor = `${GOLD}0.3)`
+                                if (!uploading) (e.currentTarget as HTMLElement).style.borderColor = '#C8A960'
                             }}
                             onMouseLeave={(e) => {
-                                (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.08)'
+                                (e.currentTarget as HTMLElement).style.borderColor = '#E5E2DC'
                             }}
                         >
                             {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
                             {uploading ? 'Uploading...' : 'Upload Logo'}
                         </button>
-                        <p className="text-[11px] font-body" style={{ color: 'rgba(255,255,255,0.3)' }}>
+                        <p className="text-[11px] font-body" style={{ color: '#999999' }}>
                             PNG, JPG, or SVG. Recommended 200x200px.
                         </p>
                     </div>
@@ -199,12 +198,12 @@ export default function SettingsPage() {
             <div
                 className="rounded-2xl border p-6"
                 style={{
-                    background: 'rgba(255,255,255,0.02)',
-                    borderColor: 'rgba(255,255,255,0.06)',
-                    backdropFilter: 'blur(12px)',
+                    background: '#FFFFFF',
+                    borderColor: '#E5E2DC',
+                    boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
                 }}
             >
-                <h2 className="font-display text-lg mb-6" style={{ color: 'rgba(255,255,255,0.85)' }}>
+                <h2 className="font-display text-lg mb-6" style={{ color: '#1A1A1A' }}>
                     Company Details
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">

@@ -34,17 +34,17 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${dmSerif.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}>
-      <body className="antialiased bg-bg-base text-text-primary font-body">
+      <body className="antialiased font-body" style={{ background: '#F4F2ED', color: '#1A1A1A' }}>
         <Providers>
           {children}
           <Toaster
-            theme="dark"
+            theme="light"
             toastOptions={{
               style: {
-                background: 'rgba(20,20,24,0.95)',
-                border: '1px solid rgba(200,169,96,0.2)',
-                color: 'rgba(255,255,255,0.9)',
-                backdropFilter: 'blur(12px)',
+                background: '#FFFFFF',
+                border: '1px solid #E5E2DC',
+                color: '#1A1A1A',
+                boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
               },
             }}
           />

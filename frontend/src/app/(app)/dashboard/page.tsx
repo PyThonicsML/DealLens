@@ -107,7 +107,7 @@ export default function DashboardPage() {
                 className={`px-6 py-4 font-body text-[11px] font-semibold uppercase tracking-[0.12em] cursor-pointer transition-colors duration-200 select-none ${
                     align === 'right' ? 'text-right' : 'text-left'
                 }`}
-                style={{ color: isActive ? '#c8a960' : 'rgba(255,255,255,0.35)' }}
+                style={{ color: isActive ? '#c8a960' : '#999999' }}
                 onClick={() => handleSort(field)}
             >
                 <div className={`flex items-center gap-1.5 ${align === 'right' ? 'justify-end' : ''}`}>
@@ -118,7 +118,7 @@ export default function DashboardPage() {
                             className="transition-opacity duration-150"
                             style={{
                                 opacity: isActive && sortDirection === 'asc' ? 1 : 0.2,
-                                color: isActive && sortDirection === 'asc' ? '#c8a960' : 'rgba(255,255,255,0.3)',
+                                color: isActive && sortDirection === 'asc' ? '#c8a960' : '#999999',
                             }}
                         />
                         <ChevronDown
@@ -126,7 +126,7 @@ export default function DashboardPage() {
                             className="transition-opacity duration-150"
                             style={{
                                 opacity: isActive && sortDirection === 'desc' ? 1 : 0.2,
-                                color: isActive && sortDirection === 'desc' ? '#c8a960' : 'rgba(255,255,255,0.3)',
+                                color: isActive && sortDirection === 'desc' ? '#c8a960' : '#999999',
                             }}
                         />
                     </div>
@@ -143,16 +143,15 @@ export default function DashboardPage() {
                 animate={{ opacity: 1, scale: 1 }}
                 className="flex flex-col items-center justify-center p-12 rounded-2xl border"
                 style={{
-                    background: 'rgba(255,255,255,0.03)',
-                    borderColor: 'rgba(248,81,73,0.2)',
-                    backdropFilter: 'blur(12px)',
+                    background: '#FFFFFF',
+                    borderColor: 'rgba(198,40,40,0.2)',
                 }}
             >
-                <AlertCircle className="w-12 h-12 mb-4 animate-pulse" style={{ color: '#f85149' }} />
-                <h2 className="text-xl font-display mb-2" style={{ color: 'rgba(255,255,255,0.92)' }}>
+                <AlertCircle className="w-12 h-12 mb-4 animate-pulse" style={{ color: '#C62828' }} />
+                <h2 className="text-xl font-display mb-2" style={{ color: '#1A1A1A' }}>
                     Failed to load deals
                 </h2>
-                <p className="text-sm mb-6 font-body" style={{ color: 'rgba(255,255,255,0.38)' }}>
+                <p className="text-sm mb-6 font-body" style={{ color: '#6B6B6B' }}>
                     There was an error communicating with the calculation engine.
                 </p>
                 <GoldButton variant="ghost" onClick={() => refetch()}>
@@ -165,9 +164,9 @@ export default function DashboardPage() {
 
     // ─── Status Badge Styles ─────────────────────────────────
     const statusStyles: Record<string, { bg: string; text: string; border: string; dot: string }> = {
-        active: { bg: 'rgba(63,185,80,0.08)', text: '#3fb950', border: 'rgba(63,185,80,0.2)', dot: '#3fb950' },
-        draft: { bg: 'rgba(210,153,34,0.08)', text: '#d29922', border: 'rgba(210,153,34,0.2)', dot: '#d29922' },
-        deleted: { bg: 'rgba(255,255,255,0.02)', text: 'rgba(255,255,255,0.38)', border: 'rgba(255,255,255,0.08)', dot: 'rgba(255,255,255,0.25)' },
+        active: { bg: 'rgba(46,125,50,0.08)', text: '#2E7D32', border: 'rgba(46,125,50,0.2)', dot: '#2E7D32' },
+        draft: { bg: 'rgba(249,168,37,0.08)', text: '#F9A825', border: 'rgba(249,168,37,0.2)', dot: '#F9A825' },
+        deleted: { bg: '#F8F7F4', text: '#999999', border: '#E5E2DC', dot: '#999999' },
     }
 
     return (
@@ -185,7 +184,7 @@ export default function DashboardPage() {
                 <div>
                     <p
                         className="text-[11px] uppercase tracking-[0.2em] font-body mb-2"
-                        style={{ color: 'rgba(255,255,255,0.3)' }}
+                        style={{ color: '#999999' }}
                     >
                         Portfolio Overview
                     </p>
@@ -193,7 +192,6 @@ export default function DashboardPage() {
                         className="font-display text-4xl tracking-wide"
                         style={{
                             color: '#c8a960',
-                            textShadow: `0 0 40px ${GOLD}0.15)`,
                         }}
                     >
                         Dashboard
@@ -216,8 +214,8 @@ export default function DashboardPage() {
                             key={i}
                             className="h-28 rounded-xl border animate-pulse"
                             style={{
-                                background: 'rgba(255,255,255,0.03)',
-                                borderColor: 'rgba(255,255,255,0.06)',
+                                background: '#E5E2DC',
+                                borderColor: '#E5E2DC',
                             }}
                         />
                     ))
@@ -249,29 +247,20 @@ export default function DashboardPage() {
                 variants={fadeInUp('restrained')}
                 className="relative overflow-hidden rounded-2xl border"
                 style={{
-                    background: 'rgba(255,255,255,0.02)',
-                    borderColor: 'rgba(255,255,255,0.06)',
-                    backdropFilter: 'blur(12px)',
-                    WebkitBackdropFilter: 'blur(12px)',
+                    background: '#FFFFFF',
+                    borderColor: '#E5E2DC',
+                    boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
                 }}
             >
-                {/* Top edge glow */}
-                <div
-                    className="absolute top-0 left-[10%] right-[10%] h-px pointer-events-none"
-                    style={{
-                        background: `linear-gradient(90deg, transparent, ${GOLD}0.2), transparent)`,
-                    }}
-                />
-
                 {/* Table header label */}
                 <div
                     className="flex items-center justify-between px-6 py-4 border-b"
-                    style={{ borderColor: 'rgba(255,255,255,0.06)' }}
+                    style={{ borderColor: '#E5E2DC' }}
                 >
                     <div className="flex items-center gap-3">
                         <h2
                             className="font-display text-lg"
-                            style={{ color: 'rgba(255,255,255,0.92)' }}
+                            style={{ color: '#1A1A1A' }}
                         >
                             Deal Pipeline
                         </h2>
@@ -295,8 +284,8 @@ export default function DashboardPage() {
                         <thead
                             className="border-b"
                             style={{
-                                background: 'rgba(255,255,255,0.015)',
-                                borderColor: 'rgba(255,255,255,0.06)',
+                                background: '#F5EFE0',
+                                borderColor: '#E5E2DC',
                             }}
                         >
                             <tr>
@@ -314,13 +303,13 @@ export default function DashboardPage() {
                                       <tr
                                           key={i}
                                           className="border-b"
-                                          style={{ borderColor: 'rgba(255,255,255,0.04)' }}
+                                          style={{ borderColor: '#E8E5DF' }}
                                       >
                                           <td colSpan={6} className="px-6 py-4">
                                               <div
                                                   className="h-5 rounded animate-pulse"
                                                   style={{
-                                                      background: 'rgba(255,255,255,0.04)',
+                                                      background: '#E5E2DC',
                                                       width: `${w}%`,
                                                   }}
                                               />
@@ -358,13 +347,13 @@ export default function DashboardPage() {
                                                   </svg>
                                                   <p
                                                       className="font-display text-2xl mb-2"
-                                                      style={{ color: 'rgba(255,255,255,0.92)' }}
+                                                      style={{ color: '#1A1A1A' }}
                                                   >
                                                       No deals yet
                                                   </p>
                                                   <p
                                                       className="font-body mb-6 text-sm"
-                                                      style={{ color: 'rgba(255,255,255,0.38)' }}
+                                                      style={{ color: '#6B6B6B' }}
                                                   >
                                                       Create your first deal to start building your pipeline.
                                                   </p>
@@ -394,14 +383,14 @@ export default function DashboardPage() {
                                               onClick={() => router.push(`/deals/${deal.id}/results`)}
                                               className="group cursor-pointer border-b relative transition-all duration-200"
                                               style={{
-                                                  borderColor: 'rgba(255,255,255,0.04)',
+                                                  borderColor: '#E8E5DF',
+                                                  background: i % 2 === 1 ? '#FAFAF8' : 'transparent',
                                               }}
                                               onMouseEnter={(e) => {
-                                                  const el = e.currentTarget as HTMLElement
-                                                  el.style.background = `linear-gradient(90deg, ${GOLD}0.03), transparent)`
+                                                  ;(e.currentTarget as HTMLElement).style.background = '#FAFAF8'
                                               }}
                                               onMouseLeave={(e) => {
-                                                  ;(e.currentTarget as HTMLElement).style.background = 'transparent'
+                                                  ;(e.currentTarget as HTMLElement).style.background = i % 2 === 1 ? '#FAFAF8' : 'transparent'
                                               }}
                                           >
                                               {/* Deal Name */}
@@ -409,7 +398,7 @@ export default function DashboardPage() {
                                                   <div className="flex items-center gap-2">
                                                       <span
                                                           className="font-body font-medium transition-colors duration-200 group-hover:text-[#c8a960]"
-                                                          style={{ color: 'rgba(255,255,255,0.92)' }}
+                                                          style={{ color: '#1A1A1A' }}
                                                       >
                                                           {deal.name}
                                                       </span>
@@ -424,7 +413,7 @@ export default function DashboardPage() {
                                               {/* Location */}
                                               <td
                                                   className="px-6 py-4 font-body whitespace-nowrap"
-                                                  style={{ color: 'rgba(255,255,255,0.5)' }}
+                                                  style={{ color: '#6B6B6B' }}
                                               >
                                                   {dashboard.address || '—'}
                                               </td>
@@ -432,7 +421,7 @@ export default function DashboardPage() {
                                               {/* Total Budget */}
                                               <td
                                                   className="px-6 py-4 font-mono text-right whitespace-nowrap"
-                                                  style={{ color: 'rgba(255,255,255,0.85)' }}
+                                                  style={{ color: '#1A1A1A' }}
                                               >
                                                   {budget > 0 ? formatCurrency(budget) : '—'}
                                               </td>
@@ -440,7 +429,7 @@ export default function DashboardPage() {
                                               {/* NOI */}
                                               <td
                                                   className="px-6 py-4 font-mono text-right whitespace-nowrap"
-                                                  style={{ color: noi ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.2)' }}
+                                                  style={{ color: noi ? '#1A1A1A' : '#999999' }}
                                               >
                                                   {noi ? formatCurrency(noi) : '—'}
                                               </td>
@@ -466,7 +455,7 @@ export default function DashboardPage() {
                                               {/* Updated */}
                                               <td
                                                   className="px-6 py-4 font-mono text-xs whitespace-nowrap"
-                                                  style={{ color: 'rgba(255,255,255,0.3)' }}
+                                                  style={{ color: '#999999' }}
                                               >
                                                   {formatDate(deal.updated_at)}
                                               </td>

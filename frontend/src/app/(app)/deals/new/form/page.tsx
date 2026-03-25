@@ -56,11 +56,10 @@ function FormSection({
             variants={sectionVariants}
             className="relative overflow-hidden rounded-xl border p-6 mb-6 transition-all duration-300"
             style={{
-                background: hasErrors ? 'rgba(248,81,73,0.03)' : 'rgba(255,255,255,0.03)',
-                borderColor: hasErrors ? 'rgba(248,81,73,0.25)' : 'rgba(255,255,255,0.06)',
-                backdropFilter: 'blur(12px)',
-                WebkitBackdropFilter: 'blur(12px)',
-                boxShadow: hasErrors ? '0 0 20px rgba(248,81,73,0.08)' : 'none',
+                background: hasErrors ? 'rgba(198,40,40,0.03)' : '#FFFFFF',
+                borderColor: hasErrors ? 'rgba(198,40,40,0.25)' : '#E5E2DC',
+                boxShadow: hasErrors ? '0 0 20px rgba(198,40,40,0.08)' : '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
+                borderRadius: 12,
             }}
         >
             {/* Top edge glow */}
@@ -68,26 +67,26 @@ function FormSection({
                 className="absolute top-0 left-0 right-0 h-px pointer-events-none"
                 style={{
                     background: hasErrors
-                        ? 'linear-gradient(90deg, transparent 10%, rgba(248,81,73,0.4), transparent 90%)'
-                        : `linear-gradient(90deg, transparent 10%, ${GOLD}0.25), transparent 90%)`,
+                        ? 'linear-gradient(90deg, transparent 10%, rgba(198,40,40,0.4), transparent 90%)'
+                        : 'linear-gradient(90deg, transparent 10%, rgba(200,169,96,0.2), transparent 90%)',
                 }}
             />
             {/* Section header */}
             <div className="flex items-center gap-3 mb-6">
                 <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-mono font-medium shrink-0"
+                    className="rounded-full flex items-center justify-center text-sm font-mono font-medium shrink-0"
                     style={{
-                        background: hasErrors ? 'rgba(248,81,73,0.15)' : `${GOLD}0.1)`,
-                        color: hasErrors ? '#f85149' : '#c8a960',
-                        border: `1px solid ${hasErrors ? 'rgba(248,81,73,0.3)' : `${GOLD}0.2)`}`,
-                        boxShadow: hasErrors ? '0 0 12px rgba(248,81,73,0.15)' : `0 0 12px ${GOLD}0.1)`,
+                        width: 30,
+                        height: 30,
+                        background: hasErrors ? 'rgba(198,40,40,0.12)' : '#C8A960',
+                        color: hasErrors ? '#C62828' : '#FFFFFF',
                     }}
                 >
                     {number}
                 </div>
                 <h2
                     className="font-display text-xl tracking-wide"
-                    style={{ color: 'rgba(255,255,255,0.92)' }}
+                    style={{ color: '#1A1A1A' }}
                 >
                     {title}
                 </h2>
@@ -95,9 +94,9 @@ function FormSection({
                     <span
                         className="text-[10px] font-mono px-2 py-0.5 rounded-full"
                         style={{
-                            background: 'rgba(248,81,73,0.12)',
-                            color: '#f85149',
-                            border: '1px solid rgba(248,81,73,0.2)',
+                            background: 'rgba(198,40,40,0.12)',
+                            color: '#C62828',
+                            border: '1px solid rgba(198,40,40,0.2)',
                         }}
                     >
                         {errorCount} {errorCount === 1 ? 'issue' : 'issues'}
@@ -115,13 +114,13 @@ function SubLabel({ children }: { children: React.ReactNode }) {
             <div className="w-1 h-1 rounded-full" style={{ background: '#c8a960' }} />
             <h3
                 className="text-xs font-medium uppercase tracking-wider"
-                style={{ color: 'rgba(255,255,255,0.5)' }}
+                style={{ color: '#8A8A8A' }}
             >
                 {children}
             </h3>
             <div
                 className="flex-1 h-px"
-                style={{ background: `linear-gradient(90deg, rgba(255,255,255,0.06), transparent)` }}
+                style={{ background: 'linear-gradient(90deg, #E5E2DC, transparent)' }}
             />
         </div>
     )
@@ -141,7 +140,7 @@ function GlassToggle({
             {label && (
                 <span
                     className="text-sm font-medium"
-                    style={{ color: 'rgba(255,255,255,0.7)' }}
+                    style={{ color: '#1A1A1A' }}
                 >
                     {label}
                 </span>
@@ -153,7 +152,7 @@ function GlassToggle({
                 onClick={() => onChange(!checked)}
                 className="relative inline-flex items-center w-11 h-6 rounded-full transition-all duration-300 cursor-pointer"
                 style={{
-                    background: checked ? 'rgba(200,169,96,0.6)' : 'rgba(255,255,255,0.1)',
+                    background: checked ? 'rgba(200,169,96,0.6)' : '#E5E2DC',
                     boxShadow: checked ? '0 0 12px rgba(200,169,96,0.3)' : 'none',
                 }}
             >
@@ -190,10 +189,10 @@ function ProgressDots({ activeSection, total }: { activeSection: number; total: 
                         <div
                             className="absolute right-5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap px-2 py-1 rounded text-[10px] font-body"
                             style={{
-                                background: 'rgba(17,17,20,0.9)',
-                                border: '1px solid rgba(255,255,255,0.08)',
-                                color: isActive ? '#c8a960' : 'rgba(255,255,255,0.6)',
-                                backdropFilter: 'blur(8px)',
+                                background: '#FFFFFF',
+                                border: '1px solid #E5E2DC',
+                                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                                color: isActive ? '#C8A960' : '#6B6B6B',
                             }}
                         >
                             {SECTION_NAMES[i] || `Section ${i + 1}`}
@@ -205,7 +204,7 @@ function ProgressDots({ activeSection, total }: { activeSection: number; total: 
                                     ? '#c8a960'
                                     : isPast
                                     ? `${GOLD}0.5)`
-                                    : 'rgba(255,255,255,0.12)',
+                                    : '#D9D5CD',
                                 boxShadow: isActive
                                     ? `0 0 8px ${GOLD}0.5)`
                                     : 'none',
@@ -478,14 +477,13 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                     className="font-display text-4xl tracking-wide"
                     style={{
                         color: '#c8a960',
-                        textShadow: `0 0 40px ${GOLD}0.15)`,
                     }}
                 >
                     {dealTypeLabels[dealType] || 'New Deal'}
                 </h1>
                 <p
                     className="font-body mt-1 text-sm"
-                    style={{ color: 'rgba(255,255,255,0.45)' }}
+                    style={{ color: '#6B6B6B' }}
                 >
                     Configure underwriting assumptions below.
                 </p>
@@ -501,9 +499,9 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                         exit={{ opacity: 0, y: -10 }}
                         className="p-4 rounded-xl mb-6 font-body text-sm border"
                         style={{
-                            background: 'rgba(248,81,73,0.08)',
-                            borderColor: 'rgba(248,81,73,0.2)',
-                            color: '#f85149',
+                            background: 'rgba(198,40,40,0.06)',
+                            borderColor: 'rgba(198,40,40,0.2)',
+                            color: '#C62828',
                         }}
                     >
                         {globalError}
@@ -520,16 +518,16 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                         <div
                             className="rounded-xl flex flex-col items-center justify-center p-4 cursor-pointer group transition-all duration-300"
                             style={{
-                                border: '2px dashed rgba(255,255,255,0.1)',
-                                color: 'rgba(255,255,255,0.35)',
+                                border: '2px dashed #D9D5CD',
+                                color: '#999999',
                             }}
                             onMouseEnter={(e) => {
-                                ;(e.currentTarget as HTMLElement).style.borderColor = `${GOLD}0.4)`
-                                ;(e.currentTarget as HTMLElement).style.color = '#c8a960'
+                                ;(e.currentTarget as HTMLElement).style.borderColor = 'rgba(200,169,96,0.4)'
+                                ;(e.currentTarget as HTMLElement).style.color = '#C8A960'
                             }}
                             onMouseLeave={(e) => {
-                                ;(e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.1)'
-                                ;(e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.35)'
+                                ;(e.currentTarget as HTMLElement).style.borderColor = '#D9D5CD'
+                                ;(e.currentTarget as HTMLElement).style.color = '#999999'
                             }}
                         >
                             <UploadCloud size={24} className="mb-2 group-hover:scale-110 transition-transform" />
@@ -563,7 +561,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                         <div className="flex flex-col">
                             <label
                                 className="text-[11px] mb-1.5 font-body uppercase tracking-wider"
-                                style={{ color: 'rgba(255,255,255,0.35)' }}
+                                style={{ color: '#8A8A8A' }}
                             >
                                 Acquisition Date
                             </label>
@@ -571,14 +569,13 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                                 type="date"
                                 className="bg-transparent outline-none py-2.5 font-body text-[15px] transition-all duration-300 w-full focus:border-[#c8a960]"
                                 style={{
-                                    color: 'rgba(255,255,255,0.9)',
-                                    borderBottom: `1px solid ${errors.acquisition_date ? '#f85149' : 'rgba(255,255,255,0.1)'}`,
-                                    colorScheme: 'dark',
+                                    color: '#1A1A1A',
+                                    borderBottom: `1px solid ${errors.acquisition_date ? '#C62828' : '#E5E2DC'}`,
                                 }}
                                 {...register('acquisition_date')}
                             />
                             {errors.acquisition_date && (
-                                <span className="text-xs mt-1 font-body" style={{ color: '#f85149' }}>
+                                <span className="text-xs mt-1 font-body" style={{ color: '#C62828' }}>
                                     {errors.acquisition_date.message}
                                 </span>
                             )}
@@ -586,7 +583,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                         <div className="flex flex-col">
                             <label
                                 className="text-[11px] mb-1.5 font-body uppercase tracking-wider"
-                                style={{ color: 'rgba(255,255,255,0.35)' }}
+                                style={{ color: '#8A8A8A' }}
                             >
                                 Expected Sale Date
                             </label>
@@ -594,14 +591,13 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                                 type="date"
                                 className="bg-transparent outline-none py-2.5 font-body text-[15px] transition-all duration-300 w-full focus:border-[#c8a960]"
                                 style={{
-                                    color: 'rgba(255,255,255,0.9)',
-                                    borderBottom: `1px solid ${errors.sale_date ? '#f85149' : 'rgba(255,255,255,0.1)'}`,
-                                    colorScheme: 'dark',
+                                    color: '#1A1A1A',
+                                    borderBottom: `1px solid ${errors.sale_date ? '#C62828' : '#E5E2DC'}`,
                                 }}
                                 {...register('sale_date')}
                             />
                             {errors.sale_date && (
-                                <span className="text-xs mt-1 font-body" style={{ color: '#f85149' }}>
+                                <span className="text-xs mt-1 font-body" style={{ color: '#C62828' }}>
                                     {errors.sale_date.message}
                                 </span>
                             )}
@@ -627,10 +623,10 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                     </div>
                     <div
                         className="flex items-center justify-between mt-3 px-3 py-2 rounded-lg"
-                        style={{ background: 'rgba(200,169,96,0.04)', border: '1px dashed rgba(200,169,96,0.15)' }}
+                        style={{ background: '#FAF8F3', border: '1px solid #E8E0C8' }}
                     >
-                        <span className="text-xs font-body" style={{ color: 'rgba(255,255,255,0.4)' }}>Total Residential OpEx / Yr</span>
-                        <span className="font-mono text-sm" style={{ color: '#c8a960' }}>
+                        <span className="text-xs font-body" style={{ color: '#8A8A8A' }}>Total Residential OpEx / Yr</span>
+                        <span className="font-mono text-sm" style={{ color: '#C8A960' }}>
                             ${resOpexTotal.toLocaleString()}
                         </span>
                     </div>
@@ -650,8 +646,8 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                                 key={field.id}
                                 className="rounded-lg p-4 border transition-all duration-200"
                                 style={{
-                                    background: 'rgba(255,255,255,0.02)',
-                                    borderColor: 'rgba(255,255,255,0.06)',
+                                    background: '#F8F7F4',
+                                    borderColor: '#E5E2DC',
                                 }}
                             >
                                 <GlassInput
@@ -661,7 +657,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                                 />
                                 <div
                                     className="text-right text-[10px] mt-2 font-mono"
-                                    style={{ color: 'rgba(255,255,255,0.3)' }}
+                                    style={{ color: '#999999' }}
                                 >
                                     M{cascadedPhases[index].start + 1} – M{cascadedPhases[index].end}
                                 </div>
@@ -685,8 +681,8 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                                         transition={{ duration: 0.25 }}
                                         className="grid grid-cols-12 gap-4 items-end p-4 rounded-lg border"
                                         style={{
-                                            background: 'rgba(255,255,255,0.02)',
-                                            borderColor: 'rgba(255,255,255,0.06)',
+                                            background: '#F8F7F4',
+                                            borderColor: '#E5E2DC',
                                         }}
                                     >
                                         <div className="col-span-3">
@@ -695,20 +691,20 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                                         <div className="col-span-2">
                                             <label
                                                 className="text-xs mb-1.5 font-body block"
-                                                style={{ color: 'rgba(255,255,255,0.35)' }}
+                                                style={{ color: '#8A8A8A' }}
                                             >
                                                 Type
                                             </label>
                                             <select
                                                 className="w-full bg-transparent py-2.5 outline-none font-body text-[15px]"
                                                 style={{
-                                                    color: 'rgba(255,255,255,0.9)',
-                                                    borderBottom: '1px solid rgba(255,255,255,0.1)',
+                                                    color: '#1A1A1A',
+                                                    borderBottom: '1px solid #E5E2DC',
                                                 }}
                                                 {...register(`units.${index}.type` as const)}
                                             >
-                                                <option value="residential" style={{ background: '#111114', color: 'rgba(255,255,255,0.9)' }}>Res</option>
-                                                <option value="commercial" style={{ background: '#111114', color: 'rgba(255,255,255,0.9)' }}>Com</option>
+                                                <option value="residential" style={{ background: '#FFFFFF', color: '#1A1A1A' }}>Res</option>
+                                                <option value="commercial" style={{ background: '#FFFFFF', color: '#1A1A1A' }}>Com</option>
                                             </select>
                                         </div>
                                         <div className="col-span-2">
@@ -724,7 +720,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                                                         <GlassInput type="number" label="Rent $/SF/Yr" {...register(`units.${index}.rent_per_sf_per_year` as const)} prefix="$" />
                                                     </div>
                                                     <div className="flex flex-col pb-1">
-                                                        <span className="text-[10px] font-body" style={{ color: 'rgba(255,255,255,0.3)' }}>Mo Rent</span>
+                                                        <span className="text-[10px] font-body" style={{ color: '#999999' }}>Mo Rent</span>
                                                         <span className="font-mono text-xs" style={{ color: 'rgba(200,169,96,0.7)' }}>
                                                             ${(() => {
                                                                 const sf = Number(watch(`units.${index}.sf_per_unit` as const)) || 0
@@ -744,14 +740,12 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                                                 type="button"
                                                 onClick={() => removeUnit(index)}
                                                 className="transition-all duration-200"
-                                                style={{ color: 'rgba(248,81,73,0.4)' }}
+                                                style={{ color: 'rgba(198,40,40,0.3)' }}
                                                 onMouseEnter={(e) => {
-                                                    ;(e.currentTarget as HTMLElement).style.color = '#f85149'
-                                                    ;(e.currentTarget as HTMLElement).style.filter = 'drop-shadow(0 0 6px rgba(248,81,73,0.3))'
+                                                    ;(e.currentTarget as HTMLElement).style.color = '#C62828'
                                                 }}
                                                 onMouseLeave={(e) => {
-                                                    ;(e.currentTarget as HTMLElement).style.color = 'rgba(248,81,73,0.4)'
-                                                    ;(e.currentTarget as HTMLElement).style.filter = 'none'
+                                                    ;(e.currentTarget as HTMLElement).style.color = 'rgba(198,40,40,0.3)'
                                                 }}
                                             >
                                                 <Trash2 size={18} />
@@ -881,9 +875,9 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                             <span
                                 className="px-3 py-1.5 rounded-lg font-mono text-xs"
                                 style={{
-                                    background: 'rgba(255,255,255,0.03)',
-                                    border: '1px solid rgba(255,255,255,0.08)',
-                                    color: 'rgba(255,255,255,0.5)',
+                                    background: '#F8F7F4',
+                                    border: '1px solid #E5E2DC',
+                                    color: '#6B6B6B',
                                 }}
                             >
                                 GP Split: {watch('gp_ownership')}%
@@ -891,9 +885,9 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                             <span
                                 className="px-3 py-1.5 rounded-lg font-mono text-xs"
                                 style={{
-                                    background: 'rgba(255,255,255,0.03)',
-                                    border: '1px solid rgba(255,255,255,0.08)',
-                                    color: 'rgba(255,255,255,0.5)',
+                                    background: '#F8F7F4',
+                                    border: '1px solid #E5E2DC',
+                                    color: '#6B6B6B',
                                 }}
                             >
                                 LP Split: {watch('lp_ownership')}%
@@ -911,15 +905,15 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                                     key={field.id}
                                     className="rounded-lg p-4 flex flex-col gap-4 border transition-all duration-300"
                                     style={{
-                                        background: isActive ? 'rgba(200,169,96,0.03)' : 'rgba(255,255,255,0.02)',
-                                        borderColor: isActive ? `${GOLD}0.15)` : 'rgba(255,255,255,0.06)',
-                                        boxShadow: isActive ? `0 0 20px ${GOLD}0.05)` : 'none',
+                                        background: isActive ? 'rgba(200,169,96,0.04)' : '#F8F7F4',
+                                        borderColor: isActive ? 'rgba(200,169,96,0.2)' : '#E5E2DC',
+                                        boxShadow: isActive ? '0 0 20px rgba(200,169,96,0.05)' : 'none',
                                     }}
                                 >
                                     <div className="flex items-center justify-between">
                                         <span
                                             className="font-display text-xl"
-                                            style={{ color: isActive ? '#c8a960' : 'rgba(255,255,255,0.5)' }}
+                                            style={{ color: isActive ? '#C8A960' : '#999999' }}
                                         >
                                             Hurdle {index + 1}
                                         </span>
@@ -951,8 +945,8 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                         <div
                             className="flex items-center justify-between p-4 rounded-lg border"
                             style={{
-                                background: 'rgba(255,255,255,0.02)',
-                                borderColor: 'rgba(255,255,255,0.06)',
+                                background: '#F8F7F4',
+                                borderColor: '#E5E2DC',
                             }}
                         >
                             <GlassToggle label="Catch-Up Provision" checked={!!watch('catch_up_active')} onChange={(v) => setValue('catch_up_active', v)} />
@@ -967,10 +961,8 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                     transition={{ delay: 0.6, duration: 0.4 }}
                     className="fixed bottom-0 left-0 right-0 md:left-64 z-40 py-3.5 px-8 flex items-center justify-between"
                     style={{
-                        background: 'rgba(10,10,12,0.92)',
-                        backdropFilter: 'blur(20px)',
-                        WebkitBackdropFilter: 'blur(20px)',
-                        boxShadow: '0 -10px 30px rgba(0,0,0,0.5)',
+                        background: 'rgba(255,255,255,0.95)',
+                        boxShadow: '0 -4px 20px rgba(0,0,0,0.08)',
                     }}
                 >
                     {/* Top gold gradient line */}
@@ -984,7 +976,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                     {/* Section indicator */}
                     <span
                         className="text-[11px] font-mono hidden md:block"
-                        style={{ color: 'rgba(255,255,255,0.25)' }}
+                        style={{ color: '#999999' }}
                     >
                         Section {activeSection} of {SECTION_COUNT}
                     </span>
