@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, Suspense } from 'rea
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm, useFieldArray, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PlusCircle, Trash2, Loader2, UploadCloud } from 'lucide-react'
+import { PlusCircle, Trash2, Loader2, UploadCloud, ImagePlus, X } from 'lucide-react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
 
 import { dealFormSchema, defaultFormValues, type DealFormValues } from '@/lib/schemas/proforma'
@@ -250,6 +250,8 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
     const queryClient = useQueryClient()
     const [globalError, setGlobalError] = useState<string | null>(null)
     const [activeSection, setActiveSection] = useState(1)
+    const [propertyImages, setPropertyImages] = useState<{ file?: File; preview: string; url?: string }[]>([])
+    const imageInputRef = useRef<HTMLInputElement>(null)
 
     const { register, control, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<DealFormValues>({
         resolver: zodResolver(dealFormSchema) as any,
@@ -426,6 +428,16 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 })
                 dealId = dealResponse.id
             }
+            // Upload any pending property images
+            for (const img of propertyImages) {
+                if (img.file) {
+                    try {
+                        await api.uploadFile(`/api/v1/deals/${dealId}/photos`, img.file)
+                    } catch (e) {
+                        console.warn('Failed to upload image:', e)
+                    }
+                }
+            }
             await api.post(`/api/v1/deals/${dealId}/calculate`, {})
             queryClient.invalidateQueries({ queryKey: ['deals'] })
             router.push(`/deals/${dealId}/results`)
@@ -517,23 +529,80 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 <FormSection number={1} title="Project Info" onVisible={handleSectionVisible} errorCount={sectionErrors[1] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                         <GlassInput label="Project Name" {...register('project_title')} error={errors.project_title?.message} />
-                        <div
-                            className="rounded-xl flex flex-col items-center justify-center p-4 cursor-pointer group transition-all duration-300"
-                            style={{
-                                border: '2px dashed #D9D5CD',
-                                color: '#999999',
-                            }}
-                            onMouseEnter={(e) => {
-                                ;(e.currentTarget as HTMLElement).style.borderColor = 'rgba(200,169,96,0.4)'
-                                ;(e.currentTarget as HTMLElement).style.color = '#C8A960'
-                            }}
-                            onMouseLeave={(e) => {
-                                ;(e.currentTarget as HTMLElement).style.borderColor = '#D9D5CD'
-                                ;(e.currentTarget as HTMLElement).style.color = '#999999'
-                            }}
-                        >
-                            <UploadCloud size={24} className="mb-2 group-hover:scale-110 transition-transform" />
-                            <span className="text-xs">Drag & drop property image</span>
+                        <div>
+                            <SubLabel>Property Photos</SubLabel>
+                            <div className="flex flex-wrap gap-3 mb-3">
+                                {propertyImages.map((img, idx) => (
+                                    <div
+                                        key={idx}
+                                        className="relative w-24 h-24 rounded-lg overflow-hidden border group"
+                                        style={{ borderColor: '#E5E2DC' }}
+                                    >
+                                        <img
+                                            src={img.preview}
+                                            alt={`Property ${idx + 1}`}
+                                            className="w-full h-full object-cover"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={async () => {
+                                                if (img.file) {
+                                                    URL.revokeObjectURL(img.preview)
+                                                }
+                                                setPropertyImages(prev => prev.filter((_, i) => i !== idx))
+                                            }}
+                                            className="absolute top-1 right-1 w-5 h-5 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-150 cursor-pointer"
+                                            style={{ background: 'rgba(0,0,0,0.6)', color: '#FFFFFF' }}
+                                        >
+                                            <X size={12} />
+                                        </button>
+                                    </div>
+                                ))}
+                                {propertyImages.length < 10 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => imageInputRef.current?.click()}
+                                        className="w-24 h-24 rounded-lg border-2 border-dashed flex flex-col items-center justify-center gap-1 transition-all duration-200 cursor-pointer"
+                                        style={{ borderColor: '#D9D5CD', color: '#999999' }}
+                                        onMouseEnter={(e) => {
+                                            ;(e.currentTarget as HTMLElement).style.borderColor = '#C8A960'
+                                            ;(e.currentTarget as HTMLElement).style.color = '#C8A960'
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            ;(e.currentTarget as HTMLElement).style.borderColor = '#D9D5CD'
+                                            ;(e.currentTarget as HTMLElement).style.color = '#999999'
+                                        }}
+                                    >
+                                        <ImagePlus size={20} />
+                                        <span className="text-[10px] font-body">Add Photo</span>
+                                    </button>
+                                )}
+                            </div>
+                            <input
+                                ref={imageInputRef}
+                                type="file"
+                                accept="image/*"
+                                multiple
+                                className="hidden"
+                                onChange={(e) => {
+                                    const files = Array.from(e.target.files || [])
+                                    const remaining = 10 - propertyImages.length
+                                    const newImages = files.slice(0, remaining).map(file => ({
+                                        file,
+                                        preview: URL.createObjectURL(file),
+                                    }))
+                                    setPropertyImages(prev => [...prev, ...newImages])
+                                    e.target.value = ''
+                                }}
+                            />
+                            <p className="text-[11px] font-body" style={{ color: '#999999' }}>
+                                Upload property photos. JPG, PNG, or HEIC. Max 10 images per deal.
+                            </p>
+                            {propertyImages.length >= 10 && (
+                                <p className="text-[11px] font-body mt-1" style={{ color: '#c8a960' }}>
+                                    Maximum 10 images reached. Remove an image to upload a new one.
+                                </p>
+                            )}
                         </div>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">

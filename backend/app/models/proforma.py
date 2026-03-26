@@ -327,6 +327,7 @@ class ProformaModel(BaseModel):
     rent_roll: Optional[RentRollInput] = None
     refinance: Optional[RefinanceInputs] = None
     fix_and_flip: Optional[FixAndFlipInputs] = None
+    property_images: Optional[List[str]] = None
 
     @model_validator(mode='before')
     @classmethod

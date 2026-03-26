@@ -1,7 +1,7 @@
 import logging
 import uuid
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
 from typing import List, Dict, Any
 
 logger = logging.getLogger(__name__)
@@ -235,3 +235,72 @@ async def delete_deal(
         logger.warning(f"Audit log insert failed for deal {deal_id}: {e}")
 
     return None
+
+
+@router.post("/{deal_id}/photos")
+async def upload_deal_photo(
+    deal_id: str,
+    file: UploadFile = File(...),
+    user: User = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """Upload a property photo for a deal. Stores in Supabase storage and appends URL to proforma_data.property_images."""
+    # Verify deal belongs to user (RLS enforces ownership)
+    deal = supabase.table("deals").select("deal_id").eq("deal_id", deal_id).eq("status", "active").execute()
+    if not deal.data:
+        raise HTTPException(status_code=404, detail="Deal not found")
+
+    # Validate image
+    if not file.content_type or not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="File must be an image")
+
+    # Enforce 10-image limit
+    deal_check = supabase.table("deals").select("proforma_data").eq("deal_id", deal_id).execute()
+    existing_images = (deal_check.data[0]["proforma_data"] or {}).get("property_images", []) if deal_check.data else []
+    if len(existing_images) >= 10:
+        raise HTTPException(status_code=400, detail="Maximum 10 images per deal. Delete an existing image to upload a new one.")
+
+    # Upload to Supabase storage
+    ext = file.filename.split(".")[-1] if file.filename and "." in file.filename else "jpg"
+    path = f"{user.id}/{deal_id}/{uuid.uuid4().hex}.{ext}"
+    contents = await file.read()
+
+    supabase.storage.from_("property-photos").upload(
+        path, contents,
+        file_options={"content-type": file.content_type, "upsert": "true"},
+    )
+
+    public_url = supabase.storage.from_("property-photos").get_public_url(path)
+
+    # Store URL in deal's proforma_data.property_images array
+    deal_data = supabase.table("deals").select("proforma_data").eq("deal_id", deal_id).execute()
+    proforma = deal_data.data[0]["proforma_data"] or {}
+    images = proforma.get("property_images", [])
+    images.append(public_url)
+    proforma["property_images"] = images
+
+    supabase.table("deals").update({"proforma_data": proforma}).eq("deal_id", deal_id).execute()
+
+    return {"url": public_url, "total_images": len(images)}
+
+
+@router.delete("/{deal_id}/photos")
+async def delete_deal_photo(
+    deal_id: str,
+    url: str,
+    user: User = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """Remove a photo URL from a deal's proforma_data.property_images array."""
+    deal_data = supabase.table("deals").select("proforma_data").eq("deal_id", deal_id).eq("status", "active").execute()
+    if not deal_data.data:
+        raise HTTPException(status_code=404, detail="Deal not found")
+
+    proforma = deal_data.data[0]["proforma_data"] or {}
+    images = proforma.get("property_images", [])
+    images = [img for img in images if img != url]
+    proforma["property_images"] = images
+
+    supabase.table("deals").update({"proforma_data": proforma}).eq("deal_id", deal_id).execute()
+
+    return {"deleted": True, "remaining": len(images)}

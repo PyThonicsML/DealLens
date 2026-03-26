@@ -1,6 +1,6 @@
 'use client'
 
-import { use } from 'react'
+import { use, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, AlertCircle, CheckCircle2, RefreshCw, Pencil, Download, Building2, TrendingUp, TrendingDown } from 'lucide-react'
@@ -16,6 +16,7 @@ import { api } from '@/lib/api'
 import { formatCurrency, formatPercent, formatMultiple } from '@/lib/formatters'
 import RefinanceResults from './refinance-results'
 import FixFlipResults from './fix-flip-results'
+import { ImageLightbox } from '@/components/ui/ImageLightbox'
 
 export default function DealResultsPage({ params }: { params: Promise<{ dealId: string }> }) {
     const router = useRouter()
@@ -38,6 +39,8 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
         refetchOnWindowFocus: false,
         staleTime: Infinity,
     })
+
+    const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
     // Route to refinance results if deal type is refinance
     const dealType = deal?.proforma_data?.deal_type
@@ -261,7 +264,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                             <Pencil size={13} /> Edit
                         </Link>
                         <a
-                            href={`/deals/${dealId}/print`}
+                            href={`/print/${dealId}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border transition-all duration-200"
@@ -306,6 +309,26 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                     </p>
                 </div>
             </motion.div>
+
+            {/* PROPERTY IMAGES */}
+            {(deal?.proforma_data?.property_images?.length > 0) && (
+                <motion.div variants={fadeInUp('restrained')} className="flex gap-3 overflow-x-auto pb-1">
+                    {deal.proforma_data.property_images.map((url: string, idx: number) => (
+                        <button
+                            key={idx}
+                            onClick={() => setLightboxIndex(idx)}
+                            className="relative flex-shrink-0 w-32 h-24 rounded-xl overflow-hidden border cursor-pointer transition-all duration-200 hover:border-[#c8a960] hover:shadow-md"
+                            style={{ borderColor: '#E5E2DC' }}
+                        >
+                            <img
+                                src={url}
+                                alt={`Property photo ${idx + 1}`}
+                                className="w-full h-full object-cover"
+                            />
+                        </button>
+                    ))}
+                </motion.div>
+            )}
 
             {/* VIABILITY BANNER */}
             <motion.div
@@ -921,6 +944,15 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                         })()}
                     </div>
                 </motion.div>
+            )}
+
+            {/* Image Lightbox */}
+            {lightboxIndex !== null && (deal?.proforma_data?.property_images?.length > 0) && (
+                <ImageLightbox
+                    images={deal.proforma_data.property_images}
+                    initialIndex={lightboxIndex}
+                    onClose={() => setLightboxIndex(null)}
+                />
             )}
 
         </motion.div>

@@ -1,7 +1,9 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 import { ArrowLeft, AlertCircle, RefreshCw, DollarSign, Landmark, TrendingUp, Users, BarChart3, Download, Pencil } from 'lucide-react'
+import { ImageLightbox } from '@/components/ui/ImageLightbox'
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { staggerContainer, fadeInUp, GOLD } from '@/lib/motion'
@@ -105,6 +107,7 @@ function ChartTooltip({ active, payload, label }: any) {
 
 export default function FixFlipResults({ dealId }: { dealId: string }) {
     const router = useRouter()
+    const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
     const { data: deal, isLoading: isDealLoading, isError: isDealError } = useQuery({
         queryKey: ['deal', dealId],
@@ -191,6 +194,7 @@ export default function FixFlipResults({ dealId }: { dealId: string }) {
     const lp = partnership.lp || {}
     const monthlyCosts = cf.monthly_costs || []
     const equityCashFlow = cf.equity_cash_flow || []
+    const propertyImages: string[] = deal?.proforma_data?.property_images || []
 
     // Build chart data
     const holdMonths = timing.hold_months || monthlyCosts.length || 12
@@ -249,7 +253,7 @@ export default function FixFlipResults({ dealId }: { dealId: string }) {
                             <Pencil size={13} /> Edit
                         </button>
                         <a
-                            href={`/deals/${dealId}/print`}
+                            href={`/print/${dealId}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border transition-all duration-200"
@@ -282,6 +286,26 @@ export default function FixFlipResults({ dealId }: { dealId: string }) {
                             {timing.hold_months || 0} Month Hold
                         </span>
                     </div>
+
+                    {/* Property Images Gallery */}
+                    {propertyImages.length > 0 && (
+                        <div className="flex gap-3 mt-5 overflow-x-auto pb-1">
+                            {propertyImages.map((url, idx) => (
+                                <button
+                                    key={idx}
+                                    onClick={() => setLightboxIndex(idx)}
+                                    className="relative flex-shrink-0 w-32 h-24 rounded-xl overflow-hidden border cursor-pointer transition-all duration-200 hover:border-[#c8a960] hover:shadow-md"
+                                    style={{ borderColor: '#E5E2DC' }}
+                                >
+                                    <img
+                                        src={url}
+                                        alt={`Property photo ${idx + 1}`}
+                                        className="w-full h-full object-cover"
+                                    />
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </div>
             </motion.div>
 
@@ -468,6 +492,15 @@ export default function FixFlipResults({ dealId }: { dealId: string }) {
                     </div>
                 </div>
             </motion.div>
+
+            {/* Image Lightbox */}
+            {lightboxIndex !== null && propertyImages.length > 0 && (
+                <ImageLightbox
+                    images={propertyImages}
+                    initialIndex={lightboxIndex}
+                    onClose={() => setLightboxIndex(null)}
+                />
+            )}
         </motion.div>
     )
 }

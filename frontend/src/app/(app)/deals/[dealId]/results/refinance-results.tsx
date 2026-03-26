@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, AlertCircle, RefreshCw, Building2, TrendingUp, DollarSign, Landmark, BarChart3, Download } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -9,6 +10,7 @@ import { MetricCard } from '@/components/ui/MetricCard'
 import { GoldButton } from '@/components/ui/GoldButton'
 import { GoldDivider } from '@/components/ui/GoldDivider'
 import { SectionHeader } from '@/components/ui/SectionHeader'
+import { ImageLightbox } from '@/components/ui/ImageLightbox'
 import { api } from '@/lib/api'
 import { formatCurrency, formatPercent } from '@/lib/formatters'
 
@@ -60,6 +62,7 @@ function StatRow({ label, value, highlight }: { label: string; value: string; hi
 
 export default function RefinanceResults({ dealId }: { dealId: string }) {
     const router = useRouter()
+    const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
     const { data: deal, isLoading: isDealLoading, isError: isDealError } = useQuery({
         queryKey: ['deal', dealId],
@@ -169,7 +172,7 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                         <ArrowLeft size={14} /> Back to Dashboard
                     </button>
                     <a
-                        href={`/deals/${dealId}/print`}
+                        href={`/print/${dealId}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border transition-all duration-200 mb-4"
@@ -201,6 +204,26 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                             {loan.constraining_factor} Constrained
                         </span>
                     </div>
+
+                    {/* Property Images */}
+                    {(deal?.proforma_data?.property_images?.length > 0) && (
+                        <div className="flex gap-3 mt-5 overflow-x-auto pb-1">
+                            {deal.proforma_data.property_images.map((url: string, idx: number) => (
+                                <button
+                                    key={idx}
+                                    onClick={() => setLightboxIndex(idx)}
+                                    className="relative flex-shrink-0 w-32 h-24 rounded-xl overflow-hidden border cursor-pointer transition-all duration-200 hover:border-[#c8a960] hover:shadow-md"
+                                    style={{ borderColor: '#E5E2DC' }}
+                                >
+                                    <img
+                                        src={url}
+                                        alt={`Property photo ${idx + 1}`}
+                                        className="w-full h-full object-cover"
+                                    />
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </div>
             </motion.div>
 
@@ -348,6 +371,14 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                 </motion.div>
             )}
 
+            {/* Image Lightbox */}
+            {lightboxIndex !== null && (deal?.proforma_data?.property_images?.length > 0) && (
+                <ImageLightbox
+                    images={deal.proforma_data.property_images}
+                    initialIndex={lightboxIndex}
+                    onClose={() => setLightboxIndex(null)}
+                />
+            )}
         </motion.div>
     )
 }
