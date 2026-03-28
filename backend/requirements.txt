@@ -8,3 +8,5 @@ slowapi
 supabase
 pyxirr
 cryptography
+httpx
+pdfplumber

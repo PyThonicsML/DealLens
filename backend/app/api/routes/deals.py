@@ -1,7 +1,7 @@
 import logging
 import uuid
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, Form
 from typing import List, Dict, Any
 
 logger = logging.getLogger(__name__)
@@ -10,14 +10,42 @@ from app.api.dependencies import get_current_user, get_supabase, User
 from supabase import Client
 from app.models.deal import DealCreate, DealResponse
 from app.core.rate_limit import limiter
+from app.core.config import settings
 from app.services.cash_flow import calculate_cash_flow_statement
 from app.services.viability import viability_flags
+from app.services.om_extractor import extract_from_om
 
 router = APIRouter(
     prefix="/api/v1/deals",
     tags=["deals"],
     dependencies=[Depends(get_current_user)]
 )
+
+@router.post("/extract-om")
+async def extract_om(
+    file: UploadFile = File(...),
+    deal_type: str = Form("ground_up"),
+    user: User = Depends(get_current_user),
+):
+    """Extract data from an Offering Memorandum PDF using AI."""
+    if not file.content_type or file.content_type != "application/pdf":
+        raise HTTPException(status_code=400, detail="File must be a PDF")
+
+    api_key = settings.OPENROUTER_API_KEY
+    if not api_key:
+        raise HTTPException(status_code=500, detail="AI extraction not configured")
+
+    pdf_bytes = await file.read()
+
+    try:
+        result = await extract_from_om(pdf_bytes, deal_type, api_key)
+        return result
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"OM extraction failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Extraction failed: {str(e)}")
+
 
 @router.post("", response_model=DealResponse, status_code=201)
 async def create_deal(

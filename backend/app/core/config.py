@@ -1,6 +1,6 @@
 import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import List
+from typing import List, Optional
 import json
 
 class Settings(BaseSettings):
@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     
     # Dev bypass (local only — NEVER enable in production)
     DEV_BYPASS_AUTH: bool = False
+
+    # OpenRouter (for OM extraction)
+    OPENROUTER_API_KEY: Optional[str] = None
 
     # CORS
     BACKEND_CORS_ORIGINS: List[str] = [

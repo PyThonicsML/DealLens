@@ -79,6 +79,27 @@ export const api = {
         return res.json()
     },
 
+    async extractOM(file: File, dealType: string) {
+        const headers = await getAuthHeaders()
+        delete headers['Content-Type']
+        const formData = new FormData()
+        formData.append('file', file)
+        formData.append('deal_type', dealType)
+
+        const res = await fetch(`${API_BASE}/api/v1/deals/extract-om`, {
+            method: 'POST',
+            headers,
+            body: formData,
+        })
+
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({ detail: 'Extraction failed' }))
+            throw new Error(err.detail || 'Extraction failed')
+        }
+
+        return res.json()
+    },
+
     async delete(endpoint: string) {
         const headers = await getAuthHeaders()
         const res = await fetch(`${API_BASE}${endpoint}`, {

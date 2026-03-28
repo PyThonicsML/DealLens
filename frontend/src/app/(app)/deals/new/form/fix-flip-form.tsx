@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useForm, useFieldArray, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { PlusCircle, Trash2, ImagePlus, X } from 'lucide-react'
+import { PlusCircle, Trash2, ImagePlus, X, FileText } from 'lucide-react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
 import { useQueryClient } from '@tanstack/react-query'
 
@@ -384,6 +384,9 @@ export default function FixFlipForm() {
     const [activeSection, setActiveSection] = useState(1)
     const [propertyImages, setPropertyImages] = useState<{ file?: File; preview: string; url?: string }[]>([])
     const imageInputRef = useRef<HTMLInputElement>(null)
+    const [isExtracting, setIsExtracting] = useState(false)
+    const [extractionStats, setExtractionStats] = useState<{ total: number; filled: number } | null>(null)
+    const omInputRef = useRef<HTMLInputElement>(null)
 
     const { register, control, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<FixFlipFormValues>({
         resolver: zodResolver(fixFlipFormSchema) as any,
@@ -463,6 +466,61 @@ export default function FixFlipForm() {
         }
         setGlobalError(null)
     }, [FIELD_SECTION_MAP])
+
+    const populateFormFromOM = (data: any) => {
+        if (data.project_name) setValue('project_name', data.project_name)
+        if (data.address) setValue('address', data.address)
+        if (data.city) setValue('city', data.city)
+        if (data.state) setValue('state', data.state)
+        if (data.zip_code) setValue('zip_code', data.zip_code)
+        if (data.year_built) setValue('year_built', data.year_built)
+        if (data.home_sf) setValue('home_sf', data.home_sf)
+        if (data.lot_size) setValue('lot_size', data.lot_size)
+        if (data.beds) setValue('beds', data.beds)
+        if (data.baths) setValue('baths', data.baths)
+        if (data.purchase_price) setValue('purchase_price', data.purchase_price)
+        if (data.arv_per_sf) setValue('arv_per_sf', data.arv_per_sf)
+        if (data.hold_months) setValue('hold_months', data.hold_months)
+        if (data.interest_rate) setValue('interest_rate', data.interest_rate)
+        if (data.ltc_percent) setValue('ltc_percent', data.ltc_percent)
+        if (data.ltv_percent) setValue('ltv_percent', data.ltv_percent)
+        if (data.budget_items?.length) {
+            const items = data.budget_items.map((item: any) => ({
+                name: item.name || '',
+                total: item.total || 0,
+                start_month: 0,
+                end_month: 0,
+            }))
+            setValue('budget_items', items)
+        }
+    }
+
+    const handleOMUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0]
+        if (!file) return
+        e.target.value = ''
+
+        setIsExtracting(true)
+        setExtractionStats(null)
+
+        try {
+            const result = await api.extractOM(file, 'fix_and_flip')
+
+            if (result.extracted_data) {
+                populateFormFromOM(result.extracted_data)
+                setExtractionStats({ total: result.stats.total_fields, filled: result.stats.filled_fields })
+                if (result.warning) {
+                    toast.warning(result.warning, { duration: 8000 })
+                } else {
+                    toast.success(`Extracted ${result.stats.filled_fields} of ${result.stats.total_fields} fields from your OM`)
+                }
+            }
+        } catch (err: any) {
+            toast.error(err.message || 'Failed to extract data from PDF')
+        } finally {
+            setIsExtracting(false)
+        }
+    }
 
     const onSubmit = async (data: FixFlipFormValues) => {
         setGlobalError(null)
@@ -553,6 +611,42 @@ export default function FixFlipForm() {
                     Residential rehab underwriting — purchase, renovate, and sell.
                 </p>
                 <GoldDivider width="60px" delay={0.3} className="mt-3 !mx-0" />
+
+                {/* Upload OM */}
+                <div className="flex items-center gap-3 mt-4">
+                    <button
+                        type="button"
+                        onClick={() => omInputRef.current?.click()}
+                        disabled={isExtracting}
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all duration-200 cursor-pointer"
+                        style={{
+                            color: isExtracting ? '#999999' : '#c8a960',
+                            borderColor: isExtracting ? '#E5E2DC' : '#c8a960',
+                            background: isExtracting ? '#F8F7F4' : 'rgba(200,169,96,0.06)',
+                        }}
+                    >
+                        <FileText size={16} />
+                        {isExtracting ? 'Analyzing document...' : 'Upload OM'}
+                    </button>
+                    {isExtracting && (
+                        <div className="w-4 h-4 border-2 border-t-transparent rounded-full animate-spin" style={{ borderColor: '#c8a960', borderTopColor: 'transparent' }} />
+                    )}
+                    {extractionStats && !isExtracting && (
+                        <span className="text-xs font-mono" style={{ color: '#8A8A8A' }}>
+                            Extracted {extractionStats.filled} of {extractionStats.total} fields
+                        </span>
+                    )}
+                </div>
+                <input
+                    ref={omInputRef}
+                    type="file"
+                    accept="application/pdf"
+                    className="hidden"
+                    onChange={handleOMUpload}
+                />
+                <p className="text-[11px] font-body mt-2" style={{ color: '#999999' }}>
+                    * AI-extracted data is approximate. Always review all fields before calculating.
+                </p>
             </motion.div>
 
             {/* Global Error */}

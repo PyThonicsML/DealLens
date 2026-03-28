@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useForm, useFieldArray, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { PlusCircle, Trash2, ImagePlus, X } from 'lucide-react'
+import { PlusCircle, Trash2, ImagePlus, X, FileText } from 'lucide-react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
 import { useQueryClient } from '@tanstack/react-query'
 
@@ -415,6 +415,9 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
 
     const [propertyImages, setPropertyImages] = useState<{ file?: File; preview: string; url?: string }[]>([])
     const imageInputRef = useRef<HTMLInputElement>(null)
+    const [isExtracting, setIsExtracting] = useState(false)
+    const [extractionStats, setExtractionStats] = useState<{ total: number; filled: number } | null>(null)
+    const omInputRef = useRef<HTMLInputElement>(null)
 
     const ioToggle = watch('loan_interest_only')
     const dispositionMode = watch('disposition_mode')
@@ -481,6 +484,104 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
         }
         setGlobalError(null)
     }, [FIELD_SECTION_MAP])
+
+    const populateFormFromOM = (data: any) => {
+        if (data.project_name) setValue('property_name', data.project_name)
+        if (data.address) setValue('address', data.address)
+        if (data.city) setValue('city', data.city)
+        if (data.state) setValue('state', data.state)
+        if (data.zip_code) setValue('zip_code', data.zip_code)
+        if (data.residential_units?.length) {
+            setValue('residential_units', data.residential_units.map((u: any, i: number) => ({
+                unit_id: u.unit_id || `R-${i + 1}`,
+                beds: u.beds || 1,
+                baths: u.baths || 1,
+                sf: u.sf || 0,
+                monthly_rent: u.monthly_rent || 0,
+                monthly_utility_fee: u.monthly_utility_fee || 0,
+                monthly_parking: u.monthly_parking || 0,
+                monthly_bike_parking: u.monthly_bike_parking || 0,
+            })))
+        }
+        if (data.commercial_units?.length) {
+            setValue('commercial_tenants', data.commercial_units.map((u: any, i: number) => ({
+                unit_id: u.unit_id || `C-${i + 1}`,
+                tenant_name: u.tenant_name || '',
+                sf: u.sf || 0,
+                monthly_rent: u.monthly_rent || 0,
+                monthly_cam: u.monthly_cam || 0,
+                monthly_nnn: u.monthly_nnn || 0,
+            })))
+        }
+        if (data.other_income) {
+            const oi = data.other_income
+            if (oi.internet != null) setValue('oi_internet', oi.internet)
+            if (oi.rubs != null) setValue('oi_rubs', oi.rubs)
+            if (oi.storage != null) setValue('oi_storage', oi.storage)
+            if (oi.late_fees != null) setValue('oi_late_fees', oi.late_fees)
+            if (oi.pet_fees != null) setValue('oi_pet_fees', oi.pet_fees)
+            if (oi.other != null) setValue('oi_other', oi.other)
+        }
+        if (data.operating_expenses) {
+            const ox = data.operating_expenses
+            if (ox.real_estate_taxes != null) setValue('exp_real_estate_taxes', ox.real_estate_taxes)
+            if (ox.insurance != null) setValue('exp_insurance', ox.insurance)
+            if (ox.utilities != null) setValue('exp_utilities', ox.utilities)
+            if (ox.repairs_maintenance != null) setValue('exp_repairs_maintenance', ox.repairs_maintenance)
+            if (ox.management_fee_percent != null) setValue('exp_management_fee_percent', ox.management_fee_percent)
+            if (ox.reserves != null) setValue('exp_reserves', ox.reserves)
+        }
+        if (data.loan_assumptions) {
+            const la = data.loan_assumptions
+            if (la.interest_rate != null) setValue('loan_interest_rate', la.interest_rate)
+            if (la.amortization_years != null) setValue('loan_amortization_years', la.amortization_years)
+            if (la.loan_term_years != null) setValue('loan_term_years', la.loan_term_years)
+            if (la.cap_rate != null) setValue('loan_cap_rate', la.cap_rate)
+            if (la.ltv_percent != null) setValue('loan_ltv', la.ltv_percent)
+            if (la.dscr != null) setValue('loan_dscr', la.dscr)
+            if (la.debt_yield != null) setValue('loan_debt_yield', la.debt_yield)
+        }
+        // Disposition fields
+        if (data.disposition) {
+            const d = data.disposition
+            if (d.unreturned_capital != null) setValue('disp_unreturned_capital', d.unreturned_capital)
+            if (d.current_loan_balance != null) setValue('disp_current_loan_balance', d.current_loan_balance)
+            if (d.broker_fee != null) setValue('disp_broker_fee', d.broker_fee)
+            if (d.lender_fee != null) setValue('disp_lender_fee', d.lender_fee)
+            if (d.closing_fees != null) setValue('disp_closing_fees', d.closing_fees)
+            if (d.title_fees != null) setValue('disp_title_fees', d.title_fees)
+            if (d.unreturned_capital != null || d.current_loan_balance != null) {
+                setValue('disposition_mode', true)
+            }
+        }
+    }
+
+    const handleOMUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0]
+        if (!file) return
+        e.target.value = ''
+
+        setIsExtracting(true)
+        setExtractionStats(null)
+
+        try {
+            const result = await api.extractOM(file, 'acquisition')
+
+            if (result.extracted_data) {
+                populateFormFromOM(result.extracted_data)
+                setExtractionStats({ total: result.stats.total_fields, filled: result.stats.filled_fields })
+                if (result.warning) {
+                    toast.warning(result.warning, { duration: 8000 })
+                } else {
+                    toast.success(`Extracted ${result.stats.filled_fields} of ${result.stats.total_fields} fields from your OM`)
+                }
+            }
+        } catch (err: any) {
+            toast.error(err.message || 'Failed to extract data from PDF')
+        } finally {
+            setIsExtracting(false)
+        }
+    }
 
     const onSubmit = async (data: AcquisitionFormValues) => {
         setGlobalError(null)
@@ -565,7 +666,7 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
                         color: '#c8a960',
                     }}
                 >
-                    New Acquisition Deal
+                    Acquisition Deal
                 </h1>
                 <p
                     className="font-body mt-1 text-sm"
@@ -574,6 +675,42 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
                     Stabilized property acquisition — rent roll, expenses, loan sizing, and optional disposition analysis.
                 </p>
                 <GoldDivider width="60px" delay={0.3} className="mt-3 !mx-0" />
+
+                {/* Upload OM */}
+                <div className="flex items-center gap-3 mt-4">
+                    <button
+                        type="button"
+                        onClick={() => omInputRef.current?.click()}
+                        disabled={isExtracting}
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all duration-200 cursor-pointer"
+                        style={{
+                            color: isExtracting ? '#999999' : '#c8a960',
+                            borderColor: isExtracting ? '#E5E2DC' : '#c8a960',
+                            background: isExtracting ? '#F8F7F4' : 'rgba(200,169,96,0.06)',
+                        }}
+                    >
+                        <FileText size={16} />
+                        {isExtracting ? 'Analyzing document...' : 'Upload OM'}
+                    </button>
+                    {isExtracting && (
+                        <div className="w-4 h-4 border-2 border-t-transparent rounded-full animate-spin" style={{ borderColor: '#c8a960', borderTopColor: 'transparent' }} />
+                    )}
+                    {extractionStats && !isExtracting && (
+                        <span className="text-xs font-mono" style={{ color: '#8A8A8A' }}>
+                            Extracted {extractionStats.filled} of {extractionStats.total} fields
+                        </span>
+                    )}
+                </div>
+                <input
+                    ref={omInputRef}
+                    type="file"
+                    accept="application/pdf"
+                    className="hidden"
+                    onChange={handleOMUpload}
+                />
+                <p className="text-[11px] font-body mt-2" style={{ color: '#999999' }}>
+                    * AI-extracted data is approximate. Always review all fields before calculating.
+                </p>
             </motion.div>
 
             {/* Acquisition / Disposition Mode Toggle */}

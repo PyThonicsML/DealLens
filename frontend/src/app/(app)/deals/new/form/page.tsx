@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, Suspense } from 'rea
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm, useFieldArray, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PlusCircle, Trash2, Loader2, UploadCloud, ImagePlus, X } from 'lucide-react'
+import { PlusCircle, Trash2, Loader2, UploadCloud, ImagePlus, X, FileText } from 'lucide-react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
 
 import { dealFormSchema, defaultFormValues, type DealFormValues } from '@/lib/schemas/proforma'
@@ -242,16 +242,19 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
     const dealType = editData ? (editData._dealType || 'ground_up') : (searchParams.get('type') || 'ground_up')
     const isValueAdd = dealType === 'value_add'
     const dealTypeLabels: Record<string, string> = {
-        ground_up: 'New Ground-Up Deal',
-        value_add: 'New Value-Add Deal',
-        refinance: 'New Refinance Deal',
-        acquisition: 'New Acquisition Deal',
+        ground_up: 'Ground-Up Development',
+        value_add: 'Value-Add Deal',
+        refinance: 'Stabilized Refinance',
+        acquisition: 'Acquisition Deal',
     }
     const queryClient = useQueryClient()
     const [globalError, setGlobalError] = useState<string | null>(null)
     const [activeSection, setActiveSection] = useState(1)
     const [propertyImages, setPropertyImages] = useState<{ file?: File; preview: string; url?: string }[]>([])
     const imageInputRef = useRef<HTMLInputElement>(null)
+    const [isExtracting, setIsExtracting] = useState(false)
+    const [extractionStats, setExtractionStats] = useState<{ total: number; filled: number } | null>(null)
+    const omInputRef = useRef<HTMLInputElement>(null)
 
     const { register, control, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<DealFormValues>({
         resolver: zodResolver(dealFormSchema) as any,
@@ -384,6 +387,110 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
         setGlobalError(null) // Don't show generic error for validation — inline messages are enough
     }, [FIELD_SECTION_MAP])
 
+    const populateFormFromOM = (data: any) => {
+        // Section 1 — Project Info
+        if (data.project_name) setValue('project_title', data.project_name)
+        if (data.address) setValue('address', data.address)
+        if (data.city) setValue('city', data.city)
+        if (data.state) setValue('state', data.state)
+        if (data.zip_code) setValue('zip', data.zip_code)
+        if (data.site_area_sf) setValue('site_area_sf', data.site_area_sf)
+        if (data.gross_building_area_sf) setValue('gross_building_area_sf', data.gross_building_area_sf)
+        if (data.sponsor_name) setValue('sponsor_name', data.sponsor_name)
+        // Section 2 — Timeline & Assumptions
+        if (data.exit_cap_rate) setValue('exit_cap_rate', data.exit_cap_rate)
+        if (data.vacancy_rate) setValue('vacancy_rate', data.vacancy_rate)
+        if (data.rent_growth_rate) setValue('rent_growth_rate', data.rent_growth_rate)
+        // Section 3 — OpEx
+        if (data.operating_expenses) {
+            const ox = data.operating_expenses
+            if (ox.real_estate_taxes != null) setValue('res_opex_taxes', ox.real_estate_taxes)
+            if (ox.insurance != null) setValue('res_opex_insurance', ox.insurance)
+            if (ox.utilities != null) setValue('res_opex_utilities', ox.utilities)
+            if (ox.payroll != null) setValue('res_opex_payroll', ox.payroll)
+            if (ox.repairs_maintenance != null) setValue('res_opex_repairs', ox.repairs_maintenance)
+            if (ox.commercial_opex != null) setValue('commercial_opex_annual', ox.commercial_opex)
+            if (ox.opex_growth_rate != null) setValue('opex_growth_rate', ox.opex_growth_rate)
+            if (ox.capex_reserve != null) setValue('capex_reserve_per_unit_per_month', ox.capex_reserve)
+        }
+        // Rent roll units
+        if (data.units?.length) {
+            setValue('units', data.units.map((u: any) => ({
+                unit_type: u.unit_type || '',
+                units: u.units || 0,
+                sf_per_unit: u.sf_per_unit || 0,
+                base_rent: u.base_rent || 0,
+            })))
+        }
+        // Other Income
+        if (data.other_income) {
+            const oi = data.other_income
+            if (oi.application_fees != null) setValue('application_fees', oi.application_fees)
+            if (oi.rubs != null) setValue('rubs', oi.rubs)
+            if (oi.additional_income != null) setValue('additional_income', oi.additional_income)
+        }
+        // Budget — Land
+        if (data.land_purchase) setValue('land_purchase', data.land_purchase)
+        if (data.carry_costs) setValue('carry_costs', data.carry_costs)
+        if (data.broker_commission) setValue('broker_commission', data.broker_commission)
+        // Budget — Soft Costs
+        if (data.soft_costs) {
+            const sc = data.soft_costs
+            if (sc.architecture != null) setValue('architecture', sc.architecture)
+            if (sc.engineering != null) setValue('engineering', sc.engineering)
+            if (sc.permits != null) setValue('permits', sc.permits)
+            if (sc.legal != null) setValue('legal', sc.legal)
+            if (sc.accounting != null) setValue('accounting', sc.accounting)
+        }
+        // Budget — Hard Costs
+        if (data.construction_base) setValue('construction_base', data.construction_base)
+        if (data.demolition) setValue('demolition', data.demolition)
+        if (data.site_clearing) setValue('site_clearing', data.site_clearing)
+        // Financing
+        if (data.construction_loan) {
+            const cl = data.construction_loan
+            if (cl.max_ltv != null) setValue('const_max_ltv', cl.max_ltv)
+            if (cl.max_ltc != null) setValue('const_max_ltc', cl.max_ltc)
+            if (cl.interest_rate != null) setValue('const_interest_rate', cl.interest_rate)
+            if (cl.min_dscr != null) setValue('const_min_dscr', cl.min_dscr)
+            if (cl.min_debt_yield != null) setValue('const_min_debt_yield', cl.min_debt_yield)
+        }
+        if (data.permanent_loan) {
+            const pl = data.permanent_loan
+            if (pl.interest_rate != null) setValue('perm_interest_rate', pl.interest_rate)
+            if (pl.max_ltv != null) setValue('perm_max_ltv', pl.max_ltv)
+            if (pl.amortization_years != null) setValue('perm_amortization_years', pl.amortization_years)
+            if (pl.io_period_months != null) setValue('perm_io_period_months', pl.io_period_months)
+        }
+    }
+
+    const handleOMUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0]
+        if (!file) return
+        e.target.value = ''
+
+        setIsExtracting(true)
+        setExtractionStats(null)
+
+        try {
+            const result = await api.extractOM(file, dealType === 'value_add' ? 'value_add' : 'ground_up')
+
+            if (result.extracted_data) {
+                populateFormFromOM(result.extracted_data)
+                setExtractionStats({ total: result.stats.total_fields, filled: result.stats.filled_fields })
+                if (result.warning) {
+                    toast.warning(result.warning, { duration: 8000 })
+                } else {
+                    toast.success(`Extracted ${result.stats.filled_fields} of ${result.stats.total_fields} fields from your OM`)
+                }
+            }
+        } catch (err: any) {
+            toast.error(err.message || 'Failed to extract data from PDF')
+        } finally {
+            setIsExtracting(false)
+        }
+    }
+
     const onSubmit = async (data: DealFormValues) => {
         setGlobalError(null)
 
@@ -502,6 +609,42 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                     Configure underwriting assumptions below.
                 </p>
                 <GoldDivider width="60px" delay={0.3} className="mt-3 !mx-0" />
+
+                {/* Upload OM */}
+                <div className="flex items-center gap-3 mt-4">
+                    <button
+                        type="button"
+                        onClick={() => omInputRef.current?.click()}
+                        disabled={isExtracting}
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all duration-200 cursor-pointer"
+                        style={{
+                            color: isExtracting ? '#999999' : '#c8a960',
+                            borderColor: isExtracting ? '#E5E2DC' : '#c8a960',
+                            background: isExtracting ? '#F8F7F4' : 'rgba(200,169,96,0.06)',
+                        }}
+                    >
+                        <FileText size={16} />
+                        {isExtracting ? 'Analyzing document...' : 'Upload OM'}
+                    </button>
+                    {isExtracting && (
+                        <div className="w-4 h-4 border-2 border-t-transparent rounded-full animate-spin" style={{ borderColor: '#c8a960', borderTopColor: 'transparent' }} />
+                    )}
+                    {extractionStats && !isExtracting && (
+                        <span className="text-xs font-mono" style={{ color: '#8A8A8A' }}>
+                            Extracted {extractionStats.filled} of {extractionStats.total} fields
+                        </span>
+                    )}
+                </div>
+                <input
+                    ref={omInputRef}
+                    type="file"
+                    accept="application/pdf"
+                    className="hidden"
+                    onChange={handleOMUpload}
+                />
+                <p className="text-[11px] font-body mt-2" style={{ color: '#999999' }}>
+                    * AI-extracted data is approximate. Always review all fields before calculating.
+                </p>
             </motion.div>
 
             {/* Global Error */}
