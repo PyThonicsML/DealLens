@@ -416,6 +416,7 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
     const [propertyImages, setPropertyImages] = useState<{ file?: File; preview: string; url?: string }[]>([])
     const imageInputRef = useRef<HTMLInputElement>(null)
     const [isExtracting, setIsExtracting] = useState(false)
+    const [omFile, setOmFile] = useState<File | null>(null)
     const [extractionStats, setExtractionStats] = useState<{ total: number; filled: number } | null>(null)
     const omInputRef = useRef<HTMLInputElement>(null)
 
@@ -569,6 +570,7 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
 
             if (result.extracted_data) {
                 populateFormFromOM(result.extracted_data)
+                setOmFile(file)
                 setExtractionStats({ total: result.stats.total_fields, filled: result.stats.filled_fields })
                 if (result.warning) {
                     toast.warning(result.warning, { duration: 8000 })
@@ -614,6 +616,14 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
                     } catch (e) {
                         console.warn('Failed to upload image:', e)
                     }
+                }
+            }
+            // Auto-save OM to deal documents
+            if (omFile) {
+                try {
+                    await api.uploadFile(`/api/v1/deals/${dealId}/documents`, omFile)
+                } catch (e) {
+                    console.warn('Failed to auto-save OM to documents:', e)
                 }
             }
             await api.post(`/api/v1/deals/${dealId}/calculate`, {})

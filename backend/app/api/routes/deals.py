@@ -9,6 +9,7 @@ logger = logging.getLogger(__name__)
 from app.api.dependencies import get_current_user, get_supabase, User
 from supabase import Client
 from app.models.deal import DealCreate, DealResponse
+from app.models.workspace import DealDocumentResponse, DealNoteCreate, DealNoteResponse
 from app.core.rate_limit import limiter
 from app.core.config import settings
 from app.services.cash_flow import calculate_cash_flow_statement
@@ -87,18 +88,22 @@ async def list_deals(
     # The JWT auth context inherently filters deals because RLS ONLY allows picking rows with matching user_id
     result = supabase.table("deals").select("*").neq("status", "deleted").execute()
 
-    return [
-        DealResponse(
-            id=row["deal_id"],
-            user_id=row["user_id"],
-            status=row.get("status", "active"),
-            created_at=row["created_at"],
-            updated_at=row["updated_at"],
-            name=row["title"],
-            description=None,
-            proforma_data=row["proforma_data"]
-        ) for row in result.data
-    ]
+    deals = []
+    for row in result.data:
+        try:
+            deals.append(DealResponse(
+                id=row["deal_id"],
+                user_id=row["user_id"],
+                status=row.get("status", "active"),
+                created_at=row["created_at"],
+                updated_at=row["updated_at"],
+                name=row["title"],
+                description=None,
+                proforma_data=row["proforma_data"]
+            ))
+        except Exception as e:
+            logger.warning(f"Skipping deal {row.get('deal_id')}: invalid proforma_data — {e}")
+    return deals
 
 @router.get("/{deal_id}", response_model=DealResponse)
 async def get_deal(
@@ -332,3 +337,211 @@ async def delete_deal_photo(
     supabase.table("deals").update({"proforma_data": proforma}).eq("deal_id", deal_id).execute()
 
     return {"deleted": True, "remaining": len(images)}
+
+
+# --- DOCUMENTS ---
+
+ALLOWED_DOCUMENT_TYPES = {
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.ms-excel",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "image/jpeg",
+    "image/png",
+}
+MAX_DOCUMENT_SIZE = 25 * 1024 * 1024  # 25 MB
+
+
+@router.post("/{deal_id}/documents", response_model=DealDocumentResponse, status_code=201)
+async def upload_deal_document(
+    deal_id: str,
+    file: UploadFile = File(...),
+    user: User = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """Upload a document for a deal. Stores in deal-documents bucket and records metadata."""
+    deal = supabase.table("deals").select("deal_id").eq("deal_id", deal_id).eq("status", "active").execute()
+    if not deal.data:
+        raise HTTPException(status_code=404, detail="Deal not found")
+
+    if file.content_type not in ALLOWED_DOCUMENT_TYPES:
+        raise HTTPException(status_code=400, detail="File type not allowed. Accepted: PDF, DOC, DOCX, XLS, XLSX, JPG, PNG.")
+
+    contents = await file.read()
+    if len(contents) > MAX_DOCUMENT_SIZE:
+        raise HTTPException(status_code=400, detail="File exceeds 25MB limit")
+
+    ext = file.filename.split(".")[-1] if file.filename and "." in file.filename else "bin"
+    storage_path = f"{user.id}/{deal_id}/{uuid.uuid4().hex}.{ext}"
+
+    supabase.storage.from_("deal-documents").upload(
+        storage_path, contents,
+        file_options={"content-type": file.content_type, "upsert": "true"},
+    )
+
+    row = supabase.table("deal_documents").insert({
+        "deal_id": deal_id,
+        "user_id": user.id,
+        "filename": file.filename or f"document.{ext}",
+        "file_type": file.content_type,
+        "file_size": len(contents),
+        "storage_path": storage_path,
+    }).execute()
+
+    if not row.data:
+        raise HTTPException(status_code=500, detail="Failed to record document metadata")
+
+    d = row.data[0]
+    return DealDocumentResponse(**d)
+
+
+@router.get("/{deal_id}/documents", response_model=List[DealDocumentResponse])
+async def list_deal_documents(
+    deal_id: str,
+    user: User = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """List all documents for a deal, ordered by upload date desc."""
+    result = supabase.table("deal_documents") \
+        .select("*") \
+        .eq("deal_id", deal_id) \
+        .order("uploaded_at", desc=True) \
+        .execute()
+    return [DealDocumentResponse(**r) for r in result.data]
+
+
+@router.get("/{deal_id}/documents/{document_id}/url")
+async def get_document_url(
+    deal_id: str,
+    document_id: str,
+    user: User = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """Returns a short-lived signed URL for document download."""
+    doc = supabase.table("deal_documents") \
+        .select("storage_path") \
+        .eq("id", document_id) \
+        .eq("deal_id", deal_id) \
+        .execute()
+    if not doc.data:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    storage_path = doc.data[0]["storage_path"]
+    try:
+        result = supabase.storage.from_("deal-documents").create_signed_url(
+            storage_path, expires_in=300
+        )
+        return {"url": result["signedURL"]}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not generate download URL: {e}")
+
+
+@router.delete("/{deal_id}/documents/{document_id}", status_code=204)
+async def delete_deal_document(
+    deal_id: str,
+    document_id: str,
+    user: User = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """Delete a document — removes from storage and metadata table."""
+    doc = supabase.table("deal_documents") \
+        .select("storage_path") \
+        .eq("id", document_id) \
+        .eq("deal_id", deal_id) \
+        .execute()
+    if not doc.data:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    storage_path = doc.data[0]["storage_path"]
+    try:
+        supabase.storage.from_("deal-documents").remove([storage_path])
+    except Exception as e:
+        logger.warning(f"Storage delete failed for {storage_path}: {e}")
+
+    supabase.table("deal_documents").delete().eq("id", document_id).eq("deal_id", deal_id).execute()
+    return None
+
+
+# --- NOTES ---
+
+@router.post("/{deal_id}/notes", response_model=DealNoteResponse, status_code=201)
+async def create_deal_note(
+    deal_id: str,
+    payload: DealNoteCreate,
+    user: User = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """Create a plain-text note for a deal."""
+    deal = supabase.table("deals").select("deal_id").eq("deal_id", deal_id).eq("status", "active").execute()
+    if not deal.data:
+        raise HTTPException(status_code=404, detail="Deal not found")
+
+    if not payload.content.strip():
+        raise HTTPException(status_code=400, detail="Note content cannot be empty")
+
+    row = supabase.table("deal_notes").insert({
+        "deal_id": deal_id,
+        "user_id": user.id,
+        "content": payload.content.strip(),
+    }).execute()
+
+    if not row.data:
+        raise HTTPException(status_code=500, detail="Failed to create note")
+
+    return DealNoteResponse(**row.data[0])
+
+
+@router.get("/{deal_id}/notes", response_model=List[DealNoteResponse])
+async def list_deal_notes(
+    deal_id: str,
+    user: User = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """List all notes for a deal, newest first."""
+    result = supabase.table("deal_notes") \
+        .select("*") \
+        .eq("deal_id", deal_id) \
+        .order("created_at", desc=True) \
+        .execute()
+    return [DealNoteResponse(**r) for r in result.data]
+
+
+@router.put("/{deal_id}/notes/{note_id}", response_model=DealNoteResponse)
+async def update_deal_note(
+    deal_id: str,
+    note_id: str,
+    payload: DealNoteCreate,
+    user: User = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """Update a note's content."""
+    if not payload.content.strip():
+        raise HTTPException(status_code=400, detail="Note content cannot be empty")
+
+    result = supabase.table("deal_notes") \
+        .update({"content": payload.content.strip()}) \
+        .eq("id", note_id) \
+        .eq("deal_id", deal_id) \
+        .execute()
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Note not found")
+    return DealNoteResponse(**result.data[0])
+
+
+@router.delete("/{deal_id}/notes/{note_id}", status_code=204)
+async def delete_deal_note(
+    deal_id: str,
+    note_id: str,
+    user: User = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """Delete a note."""
+    result = supabase.table("deal_notes") \
+        .delete() \
+        .eq("id", note_id) \
+        .eq("deal_id", deal_id) \
+        .execute()
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Note not found")
+    return None

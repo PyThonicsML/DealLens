@@ -219,7 +219,7 @@ export default function AppLayout({
                             className="text-[10px] font-body uppercase tracking-[0.15em] font-semibold"
                             style={{ color: '#999999' }}
                         >
-                            Recents
+                            Recent Calculations
                         </span>
                         <div
                             className="flex-1 h-px"
@@ -285,8 +285,11 @@ export default function AppLayout({
                                                         style={{ color: isActive ? '#c8a960' : '#8A8A8A' }}
                                                     />
                                                 )}
-                                                <span className="text-[13px] font-body truncate flex-1">
-                                                    {deal.name}
+                                                <span className="flex flex-col flex-1 min-w-0">
+                                                    <span className="text-[13px] font-body truncate">{deal.name}</span>
+                                                    <span className="text-[10px] font-mono" style={{ color: '#AAAAAA' }}>
+                                                        {new Date(deal.updated_at).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: '2-digit' })}
+                                                    </span>
                                                 </span>
                                             </Link>
                                         )}

@@ -17,6 +17,10 @@ import { formatCurrency, formatPercent, formatMultiple } from '@/lib/formatters'
 import RefinanceResults from './refinance-results'
 import FixFlipResults from './fix-flip-results'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
+import DocumentsTab from './DocumentsTab'
+import NotesTab from './NotesTab'
+
+type WorkspaceTab = 'results' | 'documents' | 'notes'
 
 export default function DealResultsPage({ params }: { params: Promise<{ dealId: string }> }) {
     const router = useRouter()
@@ -41,14 +45,31 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
     })
 
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+    const [activeTab, setActiveTab] = useState<WorkspaceTab>('results')
+    const [docCount, setDocCount] = useState(0)
+    const [noteCount, setNoteCount] = useState(0)
 
     // Route to refinance results if deal type is refinance
     const dealType = deal?.proforma_data?.deal_type
     if (!isDealLoading && !isDealError && dealType === 'refinance') {
-        return <RefinanceResults dealId={dealId} />
+        return (
+            <div>
+                <WorkspaceTabs activeTab={activeTab} onTabChange={setActiveTab} docCount={docCount} noteCount={noteCount} />
+                {activeTab === 'results' && <RefinanceResults dealId={dealId} />}
+                {activeTab === 'documents' && <DocumentsTab dealId={dealId} onCountChange={setDocCount} />}
+                {activeTab === 'notes' && <NotesTab dealId={dealId} onCountChange={setNoteCount} />}
+            </div>
+        )
     }
     if (!isDealLoading && !isDealError && (dealType === 'fix_and_flip' || dealType === 'fix_flip')) {
-        return <FixFlipResults dealId={dealId} />
+        return (
+            <div>
+                <WorkspaceTabs activeTab={activeTab} onTabChange={setActiveTab} docCount={docCount} noteCount={noteCount} />
+                {activeTab === 'results' && <FixFlipResults dealId={dealId} />}
+                {activeTab === 'documents' && <DocumentsTab dealId={dealId} onCountChange={setDocCount} />}
+                {activeTab === 'notes' && <NotesTab dealId={dealId} onCountChange={setNoteCount} />}
+            </div>
+        )
     }
 
     const isLoading = isDealLoading || isCalcLoading
@@ -188,6 +209,11 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
     const isViable = spreadBps >= 100
 
     return (
+        <div>
+        <WorkspaceTabs activeTab={activeTab} onTabChange={setActiveTab} docCount={docCount} noteCount={noteCount} />
+        {activeTab === 'documents' && <DocumentsTab dealId={dealId} onCountChange={setDocCount} />}
+        {activeTab === 'notes' && <NotesTab dealId={dealId} onCountChange={setNoteCount} />}
+        {activeTab === 'results' && (
         <motion.div
             variants={staggerContainer(0.1, 0.05)}
             initial="hidden"
@@ -956,6 +982,71 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
             )}
 
         </motion.div>
+        )}
+        </div>
+    )
+}
+
+// --- Workspace Tab Bar ---
+
+function WorkspaceTabs({
+    activeTab,
+    onTabChange,
+    docCount,
+    noteCount,
+}: {
+    activeTab: WorkspaceTab
+    onTabChange: (tab: WorkspaceTab) => void
+    docCount: number
+    noteCount: number
+}) {
+    const tabs: { key: WorkspaceTab; label: string; count?: number }[] = [
+        { key: 'results', label: 'Results' },
+        { key: 'documents', label: 'Documents', count: docCount },
+        { key: 'notes', label: 'Notes', count: noteCount },
+    ]
+
+    return (
+        <div
+            className="flex items-end gap-0 border-b mb-6"
+            style={{ borderColor: '#E8E0C8' }}
+        >
+            {tabs.map((tab) => {
+                const isActive = activeTab === tab.key
+                return (
+                    <button
+                        key={tab.key}
+                        onClick={() => onTabChange(tab.key)}
+                        className="relative flex items-center gap-2 px-5 py-3 text-sm font-body transition-colors duration-150"
+                        style={{
+                            color: isActive ? '#1A1A1A' : '#8A8A8A',
+                            fontWeight: isActive ? 600 : 400,
+                        }}
+                    >
+                        {tab.label}
+                        {tab.count !== undefined && tab.count > 0 && (
+                            <span
+                                className="text-[11px] font-mono px-1.5 py-0.5 rounded-full"
+                                style={{
+                                    background: isActive ? 'rgba(200,169,96,0.15)' : 'rgba(0,0,0,0.05)',
+                                    color: isActive ? '#C8A960' : '#8A8A8A',
+                                }}
+                            >
+                                {tab.count}
+                            </span>
+                        )}
+                        {isActive && (
+                            <motion.div
+                                layoutId="workspace-tab-indicator"
+                                className="absolute bottom-0 left-0 right-0 h-[2px]"
+                                style={{ background: '#C8A960' }}
+                                transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                            />
+                        )}
+                    </button>
+                )
+            })}
+        </div>
     )
 }
 

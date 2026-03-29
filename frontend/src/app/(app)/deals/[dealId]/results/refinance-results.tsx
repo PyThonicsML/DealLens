@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, AlertCircle, RefreshCw, Building2, TrendingUp, DollarSign, Landmark, BarChart3, Download } from 'lucide-react'
+import { ArrowLeft, AlertCircle, RefreshCw, Building2, TrendingUp, DollarSign, Landmark, BarChart3, Download, Pencil } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { staggerContainer, fadeInUp, GOLD } from '@/lib/motion'
@@ -171,19 +171,32 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                     >
                         <ArrowLeft size={14} /> Back to Dashboard
                     </button>
-                    <a
-                        href={`/print/${dealId}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border transition-all duration-200 mb-4"
-                        style={{
-                            color: '#1A1A1A',
-                            background: 'rgba(255,255,255,0.9)',
-                            borderColor: '#E5E2DC',
-                        }}
-                    >
-                        <Download size={13} /> Export PDF
-                    </a>
+                    <div className="flex items-center gap-2 mb-4">
+                        <button
+                            onClick={() => router.push(`/deals/${dealId}/edit`)}
+                            className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border transition-all duration-200"
+                            style={{
+                                color: '#1A1A1A',
+                                background: 'rgba(255,255,255,0.9)',
+                                borderColor: '#E5E2DC',
+                            }}
+                        >
+                            <Pencil size={13} /> Edit
+                        </button>
+                        <a
+                            href={`/print/${dealId}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border transition-all duration-200"
+                            style={{
+                                color: '#1A1A1A',
+                                background: 'rgba(255,255,255,0.9)',
+                                borderColor: '#E5E2DC',
+                            }}
+                        >
+                            <Download size={13} /> Export PDF
+                        </a>
+                    </div>
                     <h1 className="font-display text-3xl tracking-wide mb-1" style={{ color: '#c8a960' }}>
                         {deal.name || 'Refinance Deal'}
                     </h1>
