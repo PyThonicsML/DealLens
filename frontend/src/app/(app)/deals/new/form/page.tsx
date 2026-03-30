@@ -563,6 +563,18 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
             router.push(`/deals/${dealId}/results`)
         } catch (err: any) {
             const msg = err.message || ''
+            // Check for validation errors (422 response)
+            try {
+                const parsed = JSON.parse(msg.replace('API Error: ', ''))
+                if (parsed.errors && Array.isArray(parsed.errors)) {
+                    const errorMessages = parsed.errors.map((e: any) => e.message).join('\n• ')
+                    const warningMessages = parsed.warnings?.map((w: any) => w.message).join('\n• ') || ''
+                    setGlobalError(`${parsed.errors.length} validation error(s):\n• ${errorMessages}${warningMessages ? `\n\nWarnings:\n• ${warningMessages}` : ''}`)
+                    return
+                }
+            } catch {
+                // Not a validation error JSON — fall through to standard handling
+            }
             // Parse engine errors into user-friendly guidance
             if (msg.includes('stabilization')) {
                 setGlobalError('Missing Stabilization phase. Please add a Stabilization phase in the Project Schedule section.')

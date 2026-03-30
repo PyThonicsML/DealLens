@@ -574,6 +574,18 @@ export default function FixFlipForm() {
             router.push(`/deals/${dealId}/results`)
         } catch (err: any) {
             const msg = err.message || ''
+            // Check for validation errors (422 response)
+            try {
+                const parsed = JSON.parse(msg.replace('API Error: ', ''))
+                if (parsed.errors && Array.isArray(parsed.errors)) {
+                    const errorMessages = parsed.errors.map((e: any) => e.message).join('\n• ')
+                    const warningMessages = parsed.warnings?.map((w: any) => w.message).join('\n• ') || ''
+                    setGlobalError(`${parsed.errors.length} validation error(s):\n• ${errorMessages}${warningMessages ? `\n\nWarnings:\n• ${warningMessages}` : ''}`)
+                    return
+                }
+            } catch {
+                // Not a validation error JSON — fall through
+            }
             if (msg.includes('Calculation engine failed')) {
                 setGlobalError('Engine error. Please check all fields — especially budget items and financing assumptions.')
             } else {

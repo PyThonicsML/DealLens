@@ -161,6 +161,16 @@ async def calculate_deal(
     if model.deal_type == DealType.existing_cashflow:
         raise HTTPException(status_code=501, detail=f"Deal type '{model.deal_type.value}' is not yet implemented")
 
+    # Input validation — block on hard errors, pass warnings through
+    from app.services.input_validator import validate_inputs
+    validation = validate_inputs(model)
+    if validation["errors"]:
+        raise HTTPException(status_code=422, detail={
+            "message": f"{len(validation['errors'])} validation error(s) found",
+            "errors": validation["errors"],
+            "warnings": validation["warnings"],
+        })
+
     try:
         # Thread model_settings from ProformaModel to sub-engine inputs
         if model.model_settings is not None:
@@ -193,10 +203,11 @@ async def calculate_deal(
         logger.warning(f"Audit log insert failed for deal {deal_id}: {e}")
 
     return {
-        "status": "success", 
+        "status": "success",
         "message": "Orchestrator fired securely on DB payload.",
         "deal_id": deal_id,
-        "data": res
+        "data": res,
+        "warnings": validation["warnings"] if validation["warnings"] else None,
     }
 
 @router.get("/{deal_id}/viability", response_model=Dict[str, Any])
