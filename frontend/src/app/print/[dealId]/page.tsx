@@ -6,6 +6,7 @@ import { api } from '@/lib/api'
 import { formatCurrency, formatPercent, formatMultiple } from '@/lib/formatters'
 import { useEffect, useState } from 'react'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
+import { LegalDisclaimer } from '@/components/ui/LegalDisclaimer'
 
 // ─── Static Helpers (no framer motion, no animation) ─────────────────
 
@@ -302,6 +303,8 @@ export default function PrintPage() {
                     </button>
                 </div>
             </div>
+
+            <LegalDisclaimer />
 
             {/* Image Lightbox (screen only) */}
             {lightboxIndex !== null && propertyImages.length > 0 && (

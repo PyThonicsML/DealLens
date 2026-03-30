@@ -17,6 +17,7 @@ import { formatCurrency, formatPercent, formatMultiple } from '@/lib/formatters'
 import RefinanceResults from './refinance-results'
 import FixFlipResults from './fix-flip-results'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
+import { LegalDisclaimer } from '@/components/ui/LegalDisclaimer'
 import DocumentsTab from './DocumentsTab'
 import NotesTab from './NotesTab'
 
@@ -981,6 +982,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                 />
             )}
 
+        <LegalDisclaimer />
         </motion.div>
         )}
         </div>

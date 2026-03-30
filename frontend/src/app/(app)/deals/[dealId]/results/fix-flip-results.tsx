@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { ArrowLeft, AlertCircle, RefreshCw, DollarSign, Landmark, TrendingUp, Users, BarChart3, Download, Pencil } from 'lucide-react'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
+import { LegalDisclaimer } from '@/components/ui/LegalDisclaimer'
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { staggerContainer, fadeInUp, GOLD } from '@/lib/motion'
@@ -501,6 +502,8 @@ export default function FixFlipResults({ dealId }: { dealId: string }) {
                     onClose={() => setLightboxIndex(null)}
                 />
             )}
+
+            <LegalDisclaimer />
         </motion.div>
     )
 }

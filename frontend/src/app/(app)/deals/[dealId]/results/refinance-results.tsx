@@ -11,6 +11,7 @@ import { GoldButton } from '@/components/ui/GoldButton'
 import { GoldDivider } from '@/components/ui/GoldDivider'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
+import { LegalDisclaimer } from '@/components/ui/LegalDisclaimer'
 import { api } from '@/lib/api'
 import { formatCurrency, formatPercent } from '@/lib/formatters'
 
@@ -392,6 +393,8 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                     onClose={() => setLightboxIndex(null)}
                 />
             )}
+
+            <LegalDisclaimer />
         </motion.div>
     )
 }
