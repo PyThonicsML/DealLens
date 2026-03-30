@@ -9,14 +9,20 @@ Handles stabilized-property refinance analysis:
 
 import math
 from typing import Dict, Any, List
-from app.models.proforma import RefinanceInputs
+from app.models.proforma import RefinanceInputs, DebtSizingMethod
 
 
 def build_refinance_proforma(inputs: RefinanceInputs) -> Dict[str, Any]:
     """Main entry point for refinance deal calculation."""
 
+    _dsm = (
+        inputs.model_settings.debt_sizing_method
+        if inputs.model_settings is not None
+        else DebtSizingMethod.dscr
+    )
+
     pnl = _build_pnl(inputs)
-    loan = _size_loan(pnl["noi"], inputs.loan_assumptions)
+    loan = _size_loan(pnl["noi"], inputs.loan_assumptions, debt_sizing_method=_dsm)
     projection = _build_5yr_projection(inputs, pnl, loan)
 
     disposition = None
@@ -102,7 +108,7 @@ def _build_pnl(inputs: RefinanceInputs) -> Dict[str, Any]:
 
 # ─── Loan Sizing ─────────────────────────────────────────────────────
 
-def _size_loan(noi: float, loan: Any) -> Dict[str, Any]:
+def _size_loan(noi: float, loan: Any, debt_sizing_method: DebtSizingMethod = DebtSizingMethod.dscr) -> Dict[str, Any]:
     # Property value from cap rate
     value = noi / loan.cap_rate if loan.cap_rate > 0 else 0.0
 
@@ -125,8 +131,12 @@ def _size_loan(noi: float, loan: Any) -> Dict[str, Any]:
     # Debt yield constraint
     dy_loan = noi / loan.debt_yield if loan.debt_yield > 0 else 0.0
 
-    # Final loan = floor of min(all three) to nearest $10,000
-    raw_min = min(ltv_loan, dscr_loan, dy_loan)
+    # Apply debt sizing method
+    if debt_sizing_method == DebtSizingMethod.ltv:
+        raw_min = ltv_loan
+    else:
+        # dscr / min_both: use min of all three (current behavior)
+        raw_min = min(ltv_loan, dscr_loan, dy_loan)
     final_loan = math.floor(raw_min / 10000) * 10000
 
     # Annual debt service on final loan

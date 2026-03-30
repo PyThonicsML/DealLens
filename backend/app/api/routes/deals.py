@@ -162,6 +162,13 @@ async def calculate_deal(
         raise HTTPException(status_code=501, detail=f"Deal type '{model.deal_type.value}' is not yet implemented")
 
     try:
+        # Thread model_settings from ProformaModel to sub-engine inputs
+        if model.model_settings is not None:
+            if model.refinance is not None and model.refinance.model_settings is None:
+                model.refinance.model_settings = model.model_settings
+            if model.fix_and_flip is not None and model.fix_and_flip.model_settings is None:
+                model.fix_and_flip.model_settings = model.model_settings
+
         if model.deal_type == DealType.refinance:
             res = build_refinance_proforma(model.refinance)
         elif model.deal_type == DealType.fix_and_flip:

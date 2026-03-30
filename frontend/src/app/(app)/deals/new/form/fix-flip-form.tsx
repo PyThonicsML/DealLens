@@ -15,6 +15,7 @@ import { GlassInput } from '@/components/ui/GlassInput'
 import { GoldButton } from '@/components/ui/GoldButton'
 import { GoldDivider } from '@/components/ui/GoldDivider'
 import { toast } from 'sonner'
+import { ModelSettingsSection, MODEL_SETTINGS_DEFAULTS, type ModelSettingsValues } from '@/components/ui/ModelSettingsSection'
 
 // ─── Schema ───────────────────────────────────────────────────────────
 
@@ -130,9 +131,10 @@ const defaultFixFlipValues: Partial<FixFlipFormValues> = {
 
 // ─── Mapper ───────────────────────────────────────────────────────────
 
-function mapFixFlipFormToPayload(data: FixFlipFormValues) {
+function mapFixFlipFormToPayload(data: FixFlipFormValues, modelSettings?: ModelSettingsValues) {
     return {
         deal_type: 'fix_and_flip',
+        ...(modelSettings ? { model_settings: modelSettings } : {}),
         fix_and_flip: {
             property_info: {
                 name: data.project_name,
@@ -186,10 +188,11 @@ function mapFixFlipFormToPayload(data: FixFlipFormValues) {
 
 // ─── Shared Inline Components ─────────────────────────────────────────
 
-const SECTION_COUNT = 6
+const SECTION_COUNT = 7
 const sectionVariants = fadeInUp('precise')
 
 const SECTION_NAMES = [
+    'Calc Method',
     'Property Info',
     'Timing',
     'Purchase & Sale',
@@ -382,6 +385,7 @@ export default function FixFlipForm() {
     const queryClient = useQueryClient()
     const [globalError, setGlobalError] = useState<string | null>(null)
     const [activeSection, setActiveSection] = useState(1)
+    const [modelSettings, setModelSettings] = useState<ModelSettingsValues>({ ...MODEL_SETTINGS_DEFAULTS })
     const [propertyImages, setPropertyImages] = useState<{ file?: File; preview: string; url?: string }[]>([])
     const imageInputRef = useRef<HTMLInputElement>(null)
     const [isExtracting, setIsExtracting] = useState(false)
@@ -414,18 +418,18 @@ export default function FixFlipForm() {
     }, [])
 
     const FIELD_SECTION_MAP: Record<string, number> = useMemo(() => ({
-        project_name: 1, address: 1, city: 1, state: 1, zip_code: 1,
-        year_built: 1, home_sf: 1, lot_size: 1, beds: 1, baths: 1, garage: 1,
-        start_date: 2, hold_months: 2, purchase_month: 2,
-        construction_start_month: 2, construction_end_month: 2,
-        marketing_period_months: 2, sale_month: 2,
-        purchase_price: 3, arv_per_sf: 3, closing_cost_percent: 3,
-        acquisition_fee_percent: 3, selling_cost_percent: 3,
-        budget_items: 4,
-        ltc_percent: 5, ltv_percent: 5, interest_rate: 5,
-        loan_fees_percent: 5, interest_only: 5,
-        sponsor_contribution_percent: 6, sponsor_ownership_percent: 6,
-        lp_contribution_percent: 6, lp_ownership_percent: 6,
+        project_name: 2, address: 2, city: 2, state: 2, zip_code: 2,
+        year_built: 2, home_sf: 2, lot_size: 2, beds: 2, baths: 2, garage: 2,
+        start_date: 3, hold_months: 3, purchase_month: 3,
+        construction_start_month: 3, construction_end_month: 3,
+        marketing_period_months: 3, sale_month: 3,
+        purchase_price: 4, arv_per_sf: 4, closing_cost_percent: 4,
+        acquisition_fee_percent: 4, selling_cost_percent: 4,
+        budget_items: 5,
+        ltc_percent: 6, ltv_percent: 6, interest_rate: 6,
+        loan_fees_percent: 6, interest_only: 6,
+        sponsor_contribution_percent: 7, sponsor_ownership_percent: 7,
+        lp_contribution_percent: 7, lp_ownership_percent: 7,
     }), [])
 
     const sectionErrors = useMemo(() => {
@@ -538,7 +542,7 @@ export default function FixFlipForm() {
         }
 
         try {
-            const payload = mapFixFlipFormToPayload(data)
+            const payload = mapFixFlipFormToPayload(data, modelSettings)
             const dealResponse = await api.post('/api/v1/deals', {
                 name: data.project_name,
                 proforma_data: payload,
@@ -581,7 +585,7 @@ export default function FixFlipForm() {
     const saveDraft = async () => {
         const data = watch()
         try {
-            const payload = mapFixFlipFormToPayload(data)
+            const payload = mapFixFlipFormToPayload(data, modelSettings)
             await api.post('/api/v1/deals', {
                 name: data.project_name || 'Untitled Draft',
                 proforma_data: payload,
@@ -681,8 +685,15 @@ export default function FixFlipForm() {
 
             <form onSubmit={handleSubmit(onSubmit, onInvalid)}>
 
-                {/* ── 1. PROPERTY INFO ── */}
-                <FormSection number={1} title="Property Info" onVisible={handleSectionVisible} errorCount={sectionErrors[1] || 0}>
+                <ModelSettingsSection
+                    dealType="fix_flip"
+                    values={modelSettings}
+                    onChange={setModelSettings}
+                    onVisible={handleSectionVisible}
+                />
+
+                {/* ── 2. PROPERTY INFO ── */}
+                <FormSection number={2} title="Property Info" onVisible={handleSectionVisible} errorCount={sectionErrors[2] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                         <GlassInput label="Project Name" {...register('project_name')} error={errors.project_name?.message} />
                         <GlassInput label="Address" {...register('address')} />
@@ -781,8 +792,8 @@ export default function FixFlipForm() {
                     )}
                 </FormSection>
 
-                {/* ── 2. PROJECT TIMING ── */}
-                <FormSection number={2} title="Project Timing" onVisible={handleSectionVisible} errorCount={sectionErrors[2] || 0}>
+                {/* ── 3. PROJECT TIMING ── */}
+                <FormSection number={3} title="Project Timing" onVisible={handleSectionVisible} errorCount={sectionErrors[3] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                         <GlassInput label="Start Date" type="date" {...register('start_date')} />
                         <GlassInput label="Hold Period" type="number" suffix="mo" hint="Max 36 months" {...register('hold_months')} />
@@ -799,8 +810,8 @@ export default function FixFlipForm() {
                     </div>
                 </FormSection>
 
-                {/* ── 3. PURCHASE & SALE ── */}
-                <FormSection number={3} title="Purchase & Sale" onVisible={handleSectionVisible} errorCount={sectionErrors[3] || 0}>
+                {/* ── 4. PURCHASE & SALE ── */}
+                <FormSection number={4} title="Purchase & Sale" onVisible={handleSectionVisible} errorCount={sectionErrors[4] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                         <GlassInput label="Purchase Price" type="number" prefix="$" {...register('purchase_price')} />
                         <GlassInput label="ARV per SF" type="number" prefix="$" suffix="/SF" {...register('arv_per_sf')} />
@@ -837,8 +848,8 @@ export default function FixFlipForm() {
                     </div>
                 </FormSection>
 
-                {/* ── 4. BUDGET ── */}
-                <FormSection number={4} title="Budget" onVisible={handleSectionVisible} errorCount={sectionErrors[4] || 0}>
+                {/* ── 5. BUDGET ── */}
+                <FormSection number={5} title="Budget" onVisible={handleSectionVisible} errorCount={sectionErrors[5] || 0}>
                     <p className="text-xs font-body mb-4" style={{ color: '#8A8A8A' }}>
                         Enter each budget line item with cost and timing. Start/End months are relative to project start.
                     </p>
@@ -939,8 +950,8 @@ export default function FixFlipForm() {
                     </div>
                 </FormSection>
 
-                {/* ── 5. FINANCING ── */}
-                <FormSection number={5} title="Financing" onVisible={handleSectionVisible} errorCount={sectionErrors[5] || 0}>
+                {/* ── 6. FINANCING ── */}
+                <FormSection number={6} title="Financing" onVisible={handleSectionVisible} errorCount={sectionErrors[6] || 0}>
                     <div className="grid grid-cols-2 md:grid-cols-2 gap-6 mb-6">
                         <GlassInput label="LTC" type="number" suffix="%" {...register('ltc_percent')} />
                         <GlassInput label="LTV" type="number" suffix="%" {...register('ltv_percent')} />
@@ -961,8 +972,8 @@ export default function FixFlipForm() {
                     )}
                 </FormSection>
 
-                {/* ── 6. PARTNERSHIP ── */}
-                <FormSection number={6} title="Partnership" onVisible={handleSectionVisible} errorCount={sectionErrors[6] || 0}>
+                {/* ── 7. PARTNERSHIP ── */}
+                <FormSection number={7} title="Partnership" onVisible={handleSectionVisible} errorCount={sectionErrors[7] || 0}>
                     <SubLabel>Sponsor (GP)</SubLabel>
                     <div className="grid grid-cols-2 gap-6 mb-6">
                         <GlassInput label="Contribution" type="number" suffix="%" {...register('sponsor_contribution_percent')} />

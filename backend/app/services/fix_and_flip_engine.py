@@ -11,7 +11,7 @@ import logging
 import datetime
 from typing import Dict, Any, List
 
-from app.models.proforma import FixAndFlipInputs
+from app.models.proforma import FixAndFlipInputs, DebtSizingMethod, ConstructionDraws
 from app.services.returns import calculate_xirr, calculate_equity_multiple
 
 logger = logging.getLogger(__name__)
@@ -117,9 +117,17 @@ def build_fix_and_flip_proforma(inputs: FixAndFlipInputs) -> Dict[str, Any]:
     # by equity. This avoids the circular reference problem.
     months_count = hold + 1
 
+    _dsm = (
+        inputs.model_settings.debt_sizing_method
+        if inputs.model_settings is not None
+        else DebtSizingMethod.dscr
+    )
     ltc_loan = base_project_costs * fin.ltc_percent
     ltv_loan = arv * fin.ltv_percent
-    loan_amount = min(ltc_loan, ltv_loan)
+    if _dsm == DebtSizingMethod.ltv:
+        loan_amount = ltv_loan
+    else:
+        loan_amount = min(ltc_loan, ltv_loan)
     loan_fees = loan_amount * fin.loan_fees_percent
 
     # ─── Interest via construction-driven S-curve ───────────────
@@ -145,16 +153,32 @@ def build_fix_and_flip_proforma(inputs: FixAndFlipInputs) -> Dict[str, Any]:
     loan_balance = [0.0] * months
     interest_payments = [0.0] * months
 
+    _cd = (
+        inputs.model_settings.construction_draws
+        if inputs.model_settings is not None
+        else ConstructionDraws.s_curve
+    )
+
     for m in range(months):
-        if m <= 0:
-            frac = 0.0
-        elif m >= hold:
-            frac = 1.0
+        if _cd == ConstructionDraws.straight_line:
+            # Straight-line: equal draw each month during construction
+            if const_start <= m <= const_end:
+                frac = (m - const_start + 1) / const_span if const_span > 0 else 1.0
+            elif m < const_start:
+                frac = 0.0
+            else:
+                frac = 1.0
         else:
-            raw = 1.0 / (1.0 + math.exp(-k * (m - draw_midpoint)))
-            raw_0 = 1.0 / (1.0 + math.exp(-k * (0 - draw_midpoint)))
-            raw_end = 1.0 / (1.0 + math.exp(-k * (hold - draw_midpoint)))
-            frac = (raw - raw_0) / (raw_end - raw_0) if raw_end != raw_0 else 0
+            # S-curve (default): logistic draw
+            if m <= 0:
+                frac = 0.0
+            elif m >= hold:
+                frac = 1.0
+            else:
+                raw = 1.0 / (1.0 + math.exp(-k * (m - draw_midpoint)))
+                raw_0 = 1.0 / (1.0 + math.exp(-k * (0 - draw_midpoint)))
+                raw_end = 1.0 / (1.0 + math.exp(-k * (hold - draw_midpoint)))
+                frac = (raw - raw_0) / (raw_end - raw_0) if raw_end != raw_0 else 0
 
         loan_balance[m] = loan_amount * min(max(frac, 0.0), 1.0)
         interest_payments[m] = loan_balance[m] * monthly_rate

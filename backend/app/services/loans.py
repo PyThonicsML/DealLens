@@ -1,4 +1,4 @@
-from app.models.proforma import DebtAssumptions
+from app.models.proforma import DebtAssumptions, DebtSizingMethod
 from typing import Dict, Any, Tuple
 import math
 
@@ -17,7 +17,8 @@ def calculate_construction_loan(
     debt: DebtAssumptions,
     total_budget: float,
     stabilized_noi: float,
-    projected_value: float
+    projected_value: float,
+    debt_sizing_method: DebtSizingMethod = DebtSizingMethod.dscr,
 ) -> Tuple[float, Dict[str, float]]:
     if debt.lender_quoted_amount is not None and debt.lender_quoted_amount > 0:
         return debt.lender_quoted_amount, {"LenderQuote": debt.lender_quoted_amount}
@@ -34,13 +35,20 @@ def calculate_construction_loan(
     if debt.min_debt_yield > 0:
         max_dy_loan = stabilized_noi / debt.min_debt_yield
 
-    constraints = {
-        "LTV": max_ltv_loan,
-        "LTC": max_ltc_loan,
-        "DSCR": max_dscr_loan,
-        "DebtYield": max_dy_loan
-    }
-    
+    if debt_sizing_method == DebtSizingMethod.ltv:
+        constraints = {
+            "LTV": max_ltv_loan,
+            "LTC": max_ltc_loan,
+        }
+    else:
+        # "dscr" and "min_both": all constraints active (current behavior)
+        constraints = {
+            "LTV": max_ltv_loan,
+            "LTC": max_ltc_loan,
+            "DSCR": max_dscr_loan,
+            "DebtYield": max_dy_loan,
+        }
+
     valid_constraints = {k: v for k, v in constraints.items() if v > 0}
     if not valid_constraints:
         return 0.0, constraints
@@ -55,7 +63,8 @@ def calculate_construction_loan(
 def calculate_permanent_loan(
     debt: DebtAssumptions,
     stabilized_noi: float,
-    projected_value: float
+    projected_value: float,
+    debt_sizing_method: DebtSizingMethod = DebtSizingMethod.dscr,
 ) -> Tuple[float, Dict[str, float]]:
     if debt.lender_quoted_amount is not None and debt.lender_quoted_amount > 0:
         return debt.lender_quoted_amount, {"LenderQuote": debt.lender_quoted_amount}
@@ -79,11 +88,17 @@ def calculate_permanent_loan(
     if debt.min_debt_yield > 0:
         max_dy_loan = stabilized_noi / debt.min_debt_yield
 
-    constraints = {
-        "LTV": max_ltv_loan,
-        "DSCR": max_dscr_loan,
-        "DebtYield": max_dy_loan
-    }
+    if debt_sizing_method == DebtSizingMethod.ltv:
+        constraints = {
+            "LTV": max_ltv_loan,
+        }
+    else:
+        # "dscr" and "min_both": all constraints active (current behavior)
+        constraints = {
+            "LTV": max_ltv_loan,
+            "DSCR": max_dscr_loan,
+            "DebtYield": max_dy_loan,
+        }
 
     valid_constraints = {k: v for k, v in constraints.items() if v > 0}
     if not valid_constraints:

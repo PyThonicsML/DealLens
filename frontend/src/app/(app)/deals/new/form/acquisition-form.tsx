@@ -9,6 +9,7 @@ import { PlusCircle, Trash2, ImagePlus, X, FileText } from 'lucide-react'
 import { motion, AnimatePresence, useInView } from 'framer-motion'
 import { useQueryClient } from '@tanstack/react-query'
 
+import { ModelSettingsSection, MODEL_SETTINGS_DEFAULTS, type ModelSettingsValues } from '@/components/ui/ModelSettingsSection'
 import { api } from '@/lib/api'
 import { fadeInUp, GOLD } from '@/lib/motion'
 import { GlassInput } from '@/components/ui/GlassInput'
@@ -124,11 +125,12 @@ const defaultAcqValues: Partial<AcquisitionFormValues> = {
 
 // ─── Mapper ───────────────────────────────────────────────────────────
 
-function mapAcquisitionFormToPayload(data: AcquisitionFormValues) {
+function mapAcquisitionFormToPayload(data: AcquisitionFormValues, modelSettings?: ModelSettingsValues) {
     const isDisposition = data.disposition_mode
 
     const payload: any = {
         deal_type: 'refinance',
+        model_settings: modelSettings ?? MODEL_SETTINGS_DEFAULTS,
         refinance: {
             mode: isDisposition ? 'disposition' : 'acquisition',
             property_info: {
@@ -208,6 +210,7 @@ function mapAcquisitionFormToPayload(data: AcquisitionFormValues) {
 // ─── Shared Inline Components ─────────────────────────────────────────
 
 const SECTION_NAMES = [
+    'Calc Method',
     'Property Info',
     'Residential',
     'Commercial',
@@ -413,6 +416,7 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
     const { fields: resFields, append: appendRes, remove: removeRes } = useFieldArray({ control, name: 'residential_units' })
     const { fields: commFields, append: appendComm, remove: removeComm } = useFieldArray({ control, name: 'commercial_tenants' })
 
+    const [modelSettings, setModelSettings] = useState<ModelSettingsValues>({ ...MODEL_SETTINGS_DEFAULTS })
     const [propertyImages, setPropertyImages] = useState<{ file?: File; preview: string; url?: string }[]>([])
     const imageInputRef = useRef<HTMLInputElement>(null)
     const [isExtracting, setIsExtracting] = useState(false)
@@ -423,7 +427,7 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
     const ioToggle = watch('loan_interest_only')
     const dispositionMode = watch('disposition_mode')
 
-    const sectionCount = dispositionMode ? 7 : 6
+    const sectionCount = dispositionMode ? 8 : 7
     const totalUnits = resFields.length + commFields.length
 
     const handleSectionVisible = useCallback((n: number) => {
@@ -431,19 +435,19 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
     }, [])
 
     const FIELD_SECTION_MAP: Record<string, number> = useMemo(() => ({
-        property_name: 1, address: 1, city: 1, state: 1, zip_code: 1,
-        residential_units: 2, residential_vacancy_rate: 2,
-        commercial_tenants: 3, commercial_vacancy_rate: 3,
-        oi_internet: 4, oi_late_fees: 4, oi_pet_fees: 4, oi_rubs: 4,
-        oi_cleaning_deposits: 4, oi_storage: 4, oi_other: 4, other_income_vacancy_rate: 4,
-        exp_real_estate_taxes: 5, exp_insurance: 5, exp_utilities: 5,
-        exp_repairs_maintenance: 5, exp_management_fee_percent: 5, exp_reserves: 5,
-        loan_interest_rate: 6, loan_amortization_years: 6, loan_term_years: 6,
-        loan_cap_rate: 6, loan_ltv: 6, loan_dscr: 6, loan_debt_yield: 6,
-        loan_interest_only: 6, loan_io_period_months: 6,
-        disp_unreturned_capital: 7, disp_current_loan_balance: 7,
-        disp_broker_fee: 7, disp_lender_fee: 7,
-        disp_closing_fees: 7, disp_title_fees: 7,
+        property_name: 2, address: 2, city: 2, state: 2, zip_code: 2,
+        residential_units: 3, residential_vacancy_rate: 3,
+        commercial_tenants: 4, commercial_vacancy_rate: 4,
+        oi_internet: 5, oi_late_fees: 5, oi_pet_fees: 5, oi_rubs: 5,
+        oi_cleaning_deposits: 5, oi_storage: 5, oi_other: 5, other_income_vacancy_rate: 5,
+        exp_real_estate_taxes: 6, exp_insurance: 6, exp_utilities: 6,
+        exp_repairs_maintenance: 6, exp_management_fee_percent: 6, exp_reserves: 6,
+        loan_interest_rate: 7, loan_amortization_years: 7, loan_term_years: 7,
+        loan_cap_rate: 7, loan_ltv: 7, loan_dscr: 7, loan_debt_yield: 7,
+        loan_interest_only: 7, loan_io_period_months: 7,
+        disp_unreturned_capital: 8, disp_current_loan_balance: 8,
+        disp_broker_fee: 8, disp_lender_fee: 8,
+        disp_closing_fees: 8, disp_title_fees: 8,
     }), [])
 
     const sectionErrors = useMemo(() => {
@@ -602,7 +606,7 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
         }
 
         try {
-            const payload = mapAcquisitionFormToPayload(data)
+            const payload = mapAcquisitionFormToPayload(data, modelSettings)
             const dealResponse = await api.post('/api/v1/deals', {
                 name: data.property_name,
                 proforma_data: payload,
@@ -642,7 +646,7 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
     const saveDraft = async () => {
         const data = watch()
         try {
-            const payload = mapAcquisitionFormToPayload(data)
+            const payload = mapAcquisitionFormToPayload(data, modelSettings)
             await api.post('/api/v1/deals', {
                 name: data.property_name || 'Untitled Draft',
                 proforma_data: payload,
@@ -768,8 +772,15 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
 
             <form onSubmit={handleSubmit(onSubmit, onInvalid)}>
 
-                {/* ── 1. PROJECT INFO ── */}
-                <FormSection number={1} title="Project Info" onVisible={handleSectionVisible} errorCount={sectionErrors[1] || 0}>
+                <ModelSettingsSection
+                    dealType="acquisition"
+                    values={modelSettings}
+                    onChange={setModelSettings}
+                    onVisible={handleSectionVisible}
+                />
+
+                {/* ── 2. PROJECT INFO ── */}
+                <FormSection number={2} title="Project Info" onVisible={handleSectionVisible} errorCount={sectionErrors[2] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                         <GlassInput label="Property Name" {...register('property_name')} error={errors.property_name?.message} />
                         <GlassInput
@@ -865,7 +876,7 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
                 </FormSection>
 
                 {/* ── 2. RESIDENTIAL RENT ROLL ── */}
-                <FormSection number={2} title="Residential Rent Roll" onVisible={handleSectionVisible} errorCount={sectionErrors[2] || 0}>
+                <FormSection number={3} title="Residential Rent Roll" onVisible={handleSectionVisible} errorCount={sectionErrors[3] || 0}>
                     <p className="text-xs font-body mb-4" style={{ color: '#8A8A8A' }}>
                         Enter each residential unit. Utility, parking, and bike storage fees are per-unit monthly amounts.
                     </p>
@@ -966,7 +977,7 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
                 </FormSection>
 
                 {/* ── 3. COMMERCIAL RENT ROLL ── */}
-                <FormSection number={3} title="Commercial Rent Roll" onVisible={handleSectionVisible} errorCount={sectionErrors[3] || 0}>
+                <FormSection number={4} title="Commercial Rent Roll" onVisible={handleSectionVisible} errorCount={sectionErrors[4] || 0}>
                     <p className="text-xs font-body mb-4" style={{ color: '#8A8A8A' }}>
                         Enter commercial tenants. CAM and NNN are per-tenant monthly amounts. Leave empty for residential-only properties.
                     </p>
@@ -1074,7 +1085,7 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
                 </FormSection>
 
                 {/* ── 4. OTHER INCOME ── */}
-                <FormSection number={4} title="Other Income" onVisible={handleSectionVisible} errorCount={sectionErrors[4] || 0}>
+                <FormSection number={5} title="Other Income" onVisible={handleSectionVisible} errorCount={sectionErrors[5] || 0}>
                     <p className="text-xs font-body mb-4" style={{ color: '#8A8A8A' }}>
                         Property-level ancillary income (annual amounts).
                     </p>
@@ -1102,7 +1113,7 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
                 </FormSection>
 
                 {/* ── 5. OPERATING EXPENSES ── */}
-                <FormSection number={5} title="Operating Expenses" onVisible={handleSectionVisible} errorCount={sectionErrors[5] || 0}>
+                <FormSection number={6} title="Operating Expenses" onVisible={handleSectionVisible} errorCount={sectionErrors[6] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
                         <GlassInput label="Real Estate Taxes" type="number" prefix="$" suffix="/yr" {...register('exp_real_estate_taxes')} />
                         <GlassInput label="Insurance" type="number" prefix="$" suffix="/yr" {...register('exp_insurance')} />
@@ -1116,7 +1127,7 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
                 </FormSection>
 
                 {/* ── 6. LOAN ASSUMPTIONS ── */}
-                <FormSection number={6} title="Loan Assumptions" onVisible={handleSectionVisible} errorCount={sectionErrors[6] || 0}>
+                <FormSection number={7} title="Loan Assumptions" onVisible={handleSectionVisible} errorCount={sectionErrors[7] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
                         <GlassInput label="Interest Rate" type="number" suffix="%" {...register('loan_interest_rate')} />
                         <GlassInput label="Amortization" type="number" suffix="Yrs" {...register('loan_amortization_years')} />
@@ -1177,7 +1188,7 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
                             transition={{ duration: 0.4 }}
                             className="overflow-hidden"
                         >
-                            <FormSection number={7} title="Disposition Inputs" onVisible={handleSectionVisible} errorCount={sectionErrors[7] || 0}>
+                            <FormSection number={8} title="Disposition Inputs" onVisible={handleSectionVisible} errorCount={sectionErrors[8] || 0}>
                                 <p className="text-xs font-body mb-4" style={{ color: '#8A8A8A' }}>
                                     Sale proceeds and exit cost assumptions for disposition analysis.
                                 </p>

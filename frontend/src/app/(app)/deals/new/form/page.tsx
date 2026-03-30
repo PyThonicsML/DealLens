@@ -16,11 +16,12 @@ import { GlassInput } from '@/components/ui/GlassInput'
 import { GoldButton } from '@/components/ui/GoldButton'
 import { GoldDivider } from '@/components/ui/GoldDivider'
 import { toast } from 'sonner'
+import { ModelSettingsSection, MODEL_SETTINGS_DEFAULTS, type ModelSettingsValues } from '@/components/ui/ModelSettingsSection'
 import RefinanceForm from './refinance-form'
 import AcquisitionForm from './acquisition-form'
 import FixFlipForm from './fix-flip-form'
 
-const SECTION_COUNT = 9
+const SECTION_COUNT = 10
 
 const sectionVariants = fadeInUp('precise')
 
@@ -167,6 +168,7 @@ function GlassToggle({
 }
 
 const SECTION_NAMES = [
+    'Calc Method',
     'Project Info',
     'Financials',
     'Schedule',
@@ -255,6 +257,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
     const [isExtracting, setIsExtracting] = useState(false)
     const [omFile, setOmFile] = useState<File | null>(null)
     const [extractionStats, setExtractionStats] = useState<{ total: number; filled: number } | null>(null)
+    const [modelSettings, setModelSettings] = useState<ModelSettingsValues>({ ...MODEL_SETTINGS_DEFAULTS })
     const omInputRef = useRef<HTMLInputElement>(null)
 
     const { register, control, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<DealFormValues>({
@@ -521,7 +524,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
         }
 
         try {
-            const payload = mapFormToProformaModel(data, dealType)
+            const payload = mapFormToProformaModel(data, dealType, modelSettings)
             let dealId = editDealId
             if (dealId) {
                 // Update existing deal — create new version (POST creates, engine recalculates)
@@ -576,7 +579,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
     const saveDraft = async () => {
         const data = watch()
         try {
-            const payload = mapFormToProformaModel(data, dealType)
+            const payload = mapFormToProformaModel(data, dealType, modelSettings)
             await api.post('/api/v1/deals', {
                 name: data.project_title || 'Untitled Draft',
                 proforma_data: payload,
@@ -678,8 +681,16 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
 
             <form onSubmit={handleSubmit(onSubmit, onInvalid)}>
 
-                {/* 1. PROJECT INFO */}
-                <FormSection number={1} title="Project Info" onVisible={handleSectionVisible} errorCount={sectionErrors[1] || 0}>
+                {/* 1. MODEL SETTINGS */}
+                <ModelSettingsSection
+                    dealType={dealType}
+                    values={modelSettings}
+                    onChange={setModelSettings}
+                    onVisible={handleSectionVisible}
+                />
+
+                {/* 2. PROJECT INFO */}
+                <FormSection number={2} title="Project Info" onVisible={handleSectionVisible} errorCount={sectionErrors[2] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                         <GlassInput label="Project Name" {...register('project_title')} error={errors.project_title?.message} />
                         <div>
@@ -780,7 +791,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 </FormSection>
 
                 {/* 2. FINANCIAL ASSUMPTIONS */}
-                <FormSection number={2} title="Financial Assumptions" onVisible={handleSectionVisible} errorCount={sectionErrors[2] || 0}>
+                <FormSection number={3} title="Financial Assumptions" onVisible={handleSectionVisible} errorCount={sectionErrors[3] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
                         <div className="flex flex-col">
                             <label
@@ -863,7 +874,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 </FormSection>
 
                 {/* 3. PROJECT SCHEDULE */}
-                <FormSection number={3} title="Project Schedule" onVisible={handleSectionVisible} errorCount={sectionErrors[3] || 0}>
+                <FormSection number={4} title="Project Schedule" onVisible={handleSectionVisible} errorCount={sectionErrors[4] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                         {phaseFields.map((field, index) => (
                             <div
@@ -891,7 +902,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 </FormSection>
 
                 {/* 4. RENT ROLL */}
-                <FormSection number={4} title="Rent Roll" onVisible={handleSectionVisible} errorCount={sectionErrors[4] || 0}>
+                <FormSection number={5} title="Rent Roll" onVisible={handleSectionVisible} errorCount={sectionErrors[5] || 0}>
                     <div className="space-y-4 mb-4">
                         <AnimatePresence>
                             {unitFields.map((field, index) => {
@@ -991,7 +1002,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 </FormSection>
 
                 {/* 5. OTHER INCOME */}
-                <FormSection number={5} title="Other Income" onVisible={handleSectionVisible} errorCount={sectionErrors[5] || 0}>
+                <FormSection number={6} title="Other Income" onVisible={handleSectionVisible} errorCount={sectionErrors[6] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <GlassInput type="number" label="App Fees (Unit/Yr)" {...register('application_fees')} prefix="$" />
                         <GlassInput type="number" label="RUBS (Unit/Mo)" {...register('rubs')} prefix="$" />
@@ -1000,7 +1011,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 </FormSection>
 
                 {/* 6. DEVELOPMENT BUDGET */}
-                <FormSection number={6} title="Development Budget" onVisible={handleSectionVisible} errorCount={sectionErrors[6] || 0}>
+                <FormSection number={7} title="Development Budget" onVisible={handleSectionVisible} errorCount={sectionErrors[7] || 0}>
                     <SubLabel>Land Costs</SubLabel>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                         <GlassInput type="number" label="Purchase Price" {...register('land_purchase')} prefix="$" />
@@ -1037,7 +1048,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 </FormSection>
 
                 {/* 7. DEBT ASSUMPTIONS */}
-                <FormSection number={7} title="Debt Assumptions" onVisible={handleSectionVisible} errorCount={sectionErrors[7] || 0}>
+                <FormSection number={8} title="Debt Assumptions" onVisible={handleSectionVisible} errorCount={sectionErrors[8] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                         <div>
                             <SubLabel>Construction</SubLabel>
@@ -1068,7 +1079,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 </FormSection>
 
                 {/* 8. MEZZANINE DEBT */}
-                <FormSection number={8} title="Mezzanine Debt" onVisible={handleSectionVisible} errorCount={sectionErrors[8] || 0}>
+                <FormSection number={9} title="Mezzanine Debt" onVisible={handleSectionVisible} errorCount={sectionErrors[9] || 0}>
                     <GlassToggle label="Activate Mezzanine Constraint?" checked={!!mezzToggle} onChange={(v) => setValue('mezz_toggle', v)} />
                     {mezzToggle && (
                         <p className="text-[11px] font-body mt-2 ml-1" style={{ color: '#C8A960' }}>
@@ -1096,7 +1107,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 </FormSection>
 
                 {/* 9. EQUITY & PROMOTE */}
-                <FormSection number={9} title="Equity & Promote" onVisible={handleSectionVisible} errorCount={sectionErrors[9] || 0}>
+                <FormSection number={10} title="Equity & Promote" onVisible={handleSectionVisible} errorCount={sectionErrors[10] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
                         <GlassInput type="number" label="GP Capital %" {...register('gp_capital_contribution')} suffix="%" />
                         <GlassInput type="number" label="GP Refi Share %" {...register('refi_proceeds_gp_share')} suffix="%" />

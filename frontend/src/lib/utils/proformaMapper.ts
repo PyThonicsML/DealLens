@@ -7,7 +7,7 @@ function differenceInMonths(date1: Date, date2: Date) {
     return months <= 0 ? 0 : months
 }
 
-export function mapFormToProformaModel(data: DealFormValues, dealType: string = 'ground_up') {
+export function mapFormToProformaModel(data: DealFormValues, dealType: string = 'ground_up', modelSettings?: any) {
     // Compute hold_period_years & sale_month
     const acqDate = new Date(data.acquisition_date)
     const saleDate = new Date(data.sale_date)
@@ -174,6 +174,7 @@ export function mapFormToProformaModel(data: DealFormValues, dealType: string = 
                 rent_per_month: u.type === 'residential' ? u.rent_per_month : undefined,
                 rent_per_sf_per_year: u.type === 'commercial' ? u.rent_per_sf_per_year : undefined
             }))
-        }
+        },
+        ...(modelSettings ? { model_settings: modelSettings } : {}),
     }
 }

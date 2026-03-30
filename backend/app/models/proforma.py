@@ -103,6 +103,7 @@ class RefinanceInputs(BaseModel):
     loan_assumptions: RefinanceLoanAssumptions = Field(default_factory=RefinanceLoanAssumptions)
     growth_rates: RefinanceGrowthRates = Field(default_factory=RefinanceGrowthRates)
     disposition: Optional[DispositionInputs] = Field(default=None)
+    model_settings: Optional["ModelSettings"] = None
 
 # ─── Fix & Flip Models ───────────────────────────────────────────────
 
@@ -167,6 +168,7 @@ class FixAndFlipInputs(BaseModel):
     budget_items: List[FixFlipBudgetItem] = Field(default_factory=list)
     financing: FixFlipFinancing = Field(default_factory=FixFlipFinancing)
     partnership: FixFlipPartnership = Field(default_factory=FixFlipPartnership)
+    model_settings: Optional["ModelSettings"] = None
 
 
 class BudgetInputs(BaseModel):
@@ -252,6 +254,41 @@ class DebtAssumptions(BaseModel):
     loan_fees: Optional[float] = Field(default=None)
     lender_quoted_amount: Optional[float] = Field(default=None, description="Hard override for loan amount, bypassing LTV/DSCR sizing")
 
+class DebtSizingMethod(str, Enum):
+    dscr = "dscr"
+    ltv = "ltv"
+    min_both = "min_both"
+
+class WaterfallStructure(str, Enum):
+    two_tier = "two_tier"
+    one_tier = "one_tier"
+    three_tier = "three_tier"
+    custom = "custom"
+
+class ExitValuation(str, Enum):
+    cap_rate = "cap_rate"
+    price_per_unit = "price_per_unit"
+    price_per_sf = "price_per_sf"
+
+class ConstructionDraws(str, Enum):
+    s_curve = "s_curve"
+    straight_line = "straight_line"
+    custom = "custom"
+
+class RentGrowthModel(str, Enum):
+    blended = "blended"
+    per_unit = "per_unit"
+
+class ModelSettings(BaseModel):
+    debt_sizing_method: DebtSizingMethod = DebtSizingMethod.dscr
+    waterfall_structure: WaterfallStructure = WaterfallStructure.two_tier
+    exit_valuation: ExitValuation = ExitValuation.cap_rate
+    exit_price_per_unit: Optional[float] = None
+    exit_price_per_sf: Optional[float] = None
+    construction_draws: ConstructionDraws = ConstructionDraws.s_curve
+    rent_growth_model: RentGrowthModel = RentGrowthModel.blended
+    hold_period_months: int = 120
+
 class PhaseTimeline(BaseModel):
     phase_name: str = Field(..., description="Acquisition, Design, Construction, Lease-Up, Stabilization, Sale")
     start_month: float
@@ -328,6 +365,7 @@ class ProformaModel(BaseModel):
     refinance: Optional[RefinanceInputs] = None
     fix_and_flip: Optional[FixAndFlipInputs] = None
     property_images: Optional[List[str]] = None
+    model_settings: Optional[ModelSettings] = None
 
     @model_validator(mode='before')
     @classmethod

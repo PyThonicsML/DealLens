@@ -7,7 +7,7 @@ import pyxirr
 
 logger = logging.getLogger(__name__)
 
-from app.models.proforma import ProformaModel
+from app.models.proforma import ProformaModel, DebtSizingMethod, WaterfallStructure, ExitValuation, ConstructionDraws, RentGrowthModel
 from app.services.calculations import calculate_egi, calculate_opex
 from app.services.budget import calculate_budget
 from app.services.loans import calculate_construction_loan, calculate_permanent_loan, calculate_mezzanine_loan
@@ -24,7 +24,11 @@ def get_next_month(dt: datetime.date) -> datetime.date:
 def build_120_month_cash_flow(proforma: ProformaModel) -> Dict[str, Any]:
     # 1. Base Variables
     db = proforma.dashboard
-    total_months = int(db.hold_period_years * 12)
+    # hold_period_months from model_settings overrides dashboard.hold_period_years when explicitly set
+    if proforma.model_settings is not None and proforma.model_settings.hold_period_months != 120:
+        total_months = proforma.model_settings.hold_period_months
+    else:
+        total_months = int(db.hold_period_years * 12)
     sale_month = db.sale_month if db.sale_month > 0 else total_months
     
     # Analyze phases
@@ -81,8 +85,19 @@ def build_120_month_cash_flow(proforma: ProformaModel) -> Dict[str, Any]:
     exit_cap_rate = db.exit_cap_rate if db.exit_cap_rate > 0 else 0.05
     projected_value = stabilized_noi / exit_cap_rate
     
-    const_loan_total, const_c = calculate_construction_loan(db.construction_debt, total_uses, stabilized_noi, projected_value)
-    perm_loan_total, perm_c = calculate_permanent_loan(db.permanent_debt, stabilized_noi, projected_value)
+    _dsm = (
+        proforma.model_settings.debt_sizing_method
+        if proforma.model_settings is not None
+        else DebtSizingMethod.dscr
+    )
+    const_loan_total, const_c = calculate_construction_loan(
+        db.construction_debt, total_uses, stabilized_noi, projected_value,
+        debt_sizing_method=_dsm,
+    )
+    perm_loan_total, perm_c = calculate_permanent_loan(
+        db.permanent_debt, stabilized_noi, projected_value,
+        debt_sizing_method=_dsm,
+    )
 
     perm_loan_fee_percent = db.permanent_debt.loan_fees if db.permanent_debt.loan_fees else 0.01
     mezz_loan_total = 0.0
@@ -152,19 +167,47 @@ def build_120_month_cash_flow(proforma: ProformaModel) -> Dict[str, Any]:
     total_commercial_units = sum(u.units for u in proforma.rent_roll.units if u.type_name.lower() == 'commercial')
     total_units = total_residential_units + total_commercial_units
 
+    # Extract waterfall structure from model settings
+    _wf = (
+        proforma.model_settings.waterfall_structure
+        if proforma.model_settings is not None
+        else WaterfallStructure.two_tier
+    )
+
     # Extract waterfall splits from PromoteStructure
     active_hurdles = [h for h in db.promote_structure.hurdles if h.is_active]
-    if active_hurdles:
-        active_hurdles.sort(key=lambda h: h.irr_threshold)
-        tier1_gp = active_hurdles[0].gp_percent
-        tier1_lp = active_hurdles[0].lp_percent
-        tier2_gp = active_hurdles[-1].gp_percent
-        tier2_lp = active_hurdles[-1].lp_percent
-    else:
+    if _wf == WaterfallStructure.one_tier:
+        # 1-tier: flat split, no return-of-capital gate
         tier1_gp = db.gp_equity_percent
         tier1_lp = db.lp_equity_percent
         tier2_gp = db.gp_equity_percent
         tier2_lp = db.lp_equity_percent
+        tier3_gp = db.gp_equity_percent
+        tier3_lp = db.lp_equity_percent
+    elif _wf == WaterfallStructure.three_tier and len(active_hurdles) >= 2:
+        active_hurdles.sort(key=lambda h: h.irr_threshold)
+        tier1_gp = active_hurdles[0].gp_percent
+        tier1_lp = active_hurdles[0].lp_percent
+        mid = len(active_hurdles) // 2
+        tier2_gp = active_hurdles[mid].gp_percent
+        tier2_lp = active_hurdles[mid].lp_percent
+        tier3_gp = active_hurdles[-1].gp_percent
+        tier3_lp = active_hurdles[-1].lp_percent
+    else:
+        # two_tier (default) and custom — current behavior
+        if active_hurdles:
+            active_hurdles.sort(key=lambda h: h.irr_threshold)
+            tier1_gp = active_hurdles[0].gp_percent
+            tier1_lp = active_hurdles[0].lp_percent
+            tier2_gp = active_hurdles[-1].gp_percent
+            tier2_lp = active_hurdles[-1].lp_percent
+        else:
+            tier1_gp = db.gp_equity_percent
+            tier1_lp = db.lp_equity_percent
+            tier2_gp = db.gp_equity_percent
+            tier2_lp = db.lp_equity_percent
+        tier3_gp = tier2_gp
+        tier3_lp = tier2_lp
 
     # Loop over 120 months
     for m_idx in range(total_months):
@@ -185,11 +228,30 @@ def build_120_month_cash_flow(proforma: ProformaModel) -> Dict[str, Any]:
             opex_ramp = 1.0 # OpEx operates at 100% capacity from day 1 of lease up
             
         if opex_ramp > 0:
-            growth = (1 + db.rent_growth_rate) ** year_idx
-            cur_res = egi_base["residential_pgi"] * growth * ramp
-            cur_com = egi_base["commercial_pgi"] * growth * ramp
-            cur_oth = egi_base["other_income"] * growth
-            
+            _rgm = (
+                proforma.model_settings.rent_growth_model
+                if proforma.model_settings is not None
+                else RentGrowthModel.blended
+            )
+            if _rgm == RentGrowthModel.per_unit:
+                # Per-unit growth: each unit type grows at its own rent_growth_rate
+                cur_res = 0.0
+                cur_com = 0.0
+                for unit in proforma.rent_roll.units:
+                    unit_annual = unit.units * unit.rent_per_month * 12.0
+                    unit_growth = (1 + unit.rent_growth_rate) ** year_idx
+                    if 'commercial' in unit.type_name.lower():
+                        cur_com += unit_annual * unit_growth * ramp
+                    else:
+                        cur_res += unit_annual * unit_growth * ramp
+                cur_oth = egi_base["other_income"] * ((1 + db.rent_growth_rate) ** year_idx)
+            else:
+                # blended (default) — single growth rate for all units (current behavior)
+                growth = (1 + db.rent_growth_rate) ** year_idx
+                cur_res = egi_base["residential_pgi"] * growth * ramp
+                cur_com = egi_base["commercial_pgi"] * growth * ramp
+                cur_oth = egi_base["other_income"] * growth
+
             cur_pgi = cur_res + cur_com + cur_oth
             current_egi = cur_pgi * (1 - db.vacancy_rate)
         else:
@@ -218,18 +280,25 @@ def build_120_month_cash_flow(proforma: ProformaModel) -> Dict[str, Any]:
         
         if const_m_start <= m <= const_m_end:
             const_dur = const_m_end - const_m_start + 1
-            
-            if not db.budget.hard_cost_draws:
-                raise ValueError("Missing 'hard_cost_draws' array in BudgetInputs payload. Dynamic curve generation is strictly prohibited.")
-                
-            raw_weights = db.budget.hard_cost_draws
-            total_raw = sum(raw_weights)
-            
-            c_idx = m - const_m_start
-            if c_idx < len(raw_weights):
-                weight = raw_weights[c_idx] / total_raw if total_raw > 0 else 0.0
+            _cd = (
+                proforma.model_settings.construction_draws
+                if proforma.model_settings is not None
+                else ConstructionDraws.s_curve
+            )
+
+            if _cd == ConstructionDraws.straight_line:
+                weight = 1.0 / const_dur if const_dur > 0 else 0.0
             else:
-                weight = 0.0
+                # s_curve / custom — use payload's hard_cost_draws array (current behavior)
+                if not db.budget.hard_cost_draws:
+                    raise ValueError("Missing 'hard_cost_draws' array in BudgetInputs payload. Dynamic curve generation is strictly prohibited.")
+                raw_weights = db.budget.hard_cost_draws
+                total_raw = sum(raw_weights)
+                c_idx = m - const_m_start
+                if c_idx < len(raw_weights):
+                    weight = raw_weights[c_idx] / total_raw if total_raw > 0 else 0.0
+                else:
+                    weight = 0.0
                 
             m_soft_costs[m_idx] += (soft_costs * 0.90) * weight
             m_soft_costs[m_idx] += (total_fin_costs * (1.0 - db.budget.financing_cost_upfront_ratio)) * weight
@@ -332,9 +401,30 @@ def build_120_month_cash_flow(proforma: ProformaModel) -> Dict[str, Any]:
             
         # --- D. Sale ---
         if m == sale_month:
-            # Excel specifically calculates exit value off the CURRENT year NOI (e.g. Year 10), not Next Yr trailing 12
+            _ev = (
+                proforma.model_settings.exit_valuation
+                if proforma.model_settings is not None
+                else ExitValuation.cap_rate
+            )
             current_yr_noi = egi_base["egi"] * ((1 + db.rent_growth_rate) ** year_idx) - (opex_base["total_opex"] * ((1 + db.opex_growth_rate) ** year_idx))
-            sale_res = calculate_sale_proceeds(current_yr_noi, exit_cap_rate, commission_rate=db.sales_commission_base, closing_costs_rate=db.closing_costs)
+
+            if _ev == ExitValuation.price_per_unit and total_units > 0:
+                exit_price_per_unit = getattr(proforma.model_settings, 'exit_price_per_unit', 0) or 0
+                gross_proceeds = exit_price_per_unit * total_units
+                commission = gross_proceeds * (db.sales_commission_base or 0.05)
+                closing = gross_proceeds * (db.closing_costs or 0.025)
+                sale_res = {"gross_proceeds": gross_proceeds, "net_proceeds": gross_proceeds - commission - closing}
+            elif _ev == ExitValuation.price_per_sf:
+                total_sf = sum(u.sf_per_unit * u.units for u in proforma.rent_roll.units)
+                exit_price_per_sf = getattr(proforma.model_settings, 'exit_price_per_sf', 0) or 0
+                gross_proceeds = exit_price_per_sf * total_sf
+                commission = gross_proceeds * (db.sales_commission_base or 0.05)
+                closing = gross_proceeds * (db.closing_costs or 0.025)
+                sale_res = {"gross_proceeds": gross_proceeds, "net_proceeds": gross_proceeds - commission - closing}
+            else:
+                # cap_rate (default) — current behavior
+                sale_res = calculate_sale_proceeds(current_yr_noi, exit_cap_rate, commission_rate=db.sales_commission_base, closing_costs_rate=db.closing_costs)
+
             exit_value = sale_res["gross_proceeds"]
             exit_net = sale_res["net_proceeds"]
             
@@ -361,12 +451,59 @@ def build_120_month_cash_flow(proforma: ProformaModel) -> Dict[str, Any]:
             m_gp_dist[m_idx] = gp_slice
             m_lp_dist[m_idx] = lp_slice
             cum_lp_contrib += abs(lp_slice)
+        elif _wf == WaterfallStructure.one_tier:
+            # 1-tier: flat split on all positive cash flows, no return-of-capital gate
+            gp_slice = levered * tier1_gp
+            lp_slice = levered * tier1_lp
+            m_gp_dist[m_idx] = gp_slice
+            m_lp_dist[m_idx] = lp_slice
+            cum_lp_dist += lp_slice
+        elif _wf == WaterfallStructure.three_tier:
+            # 3-tier: tier1 until LP return-of-capital, tier2 until LP 2x, tier3 after
+            lp_2x = cum_lp_contrib * 2.0
+            if cum_lp_dist < cum_lp_contrib:
+                # Tier 1 — before LP return-of-capital
+                lp_needs = cum_lp_contrib - cum_lp_dist
+                total_to_make_whole = lp_needs / tier1_lp if tier1_lp > 0 else levered
+                if levered <= total_to_make_whole:
+                    m_gp_dist[m_idx] = levered * tier1_gp
+                    m_lp_dist[m_idx] = levered * tier1_lp
+                    cum_lp_dist += levered * tier1_lp
+                else:
+                    gp_t1 = total_to_make_whole * tier1_gp
+                    lp_t1 = total_to_make_whole * tier1_lp
+                    cum_lp_dist += lp_t1
+                    remainder = levered - total_to_make_whole
+                    m_gp_dist[m_idx] = gp_t1 + remainder * tier2_gp
+                    m_lp_dist[m_idx] = lp_t1 + remainder * tier2_lp
+                    cum_lp_dist += remainder * tier2_lp
+            elif cum_lp_dist < lp_2x:
+                # Tier 2 — after return-of-capital, before 2x
+                lp_needs_2x = lp_2x - cum_lp_dist
+                total_to_2x = lp_needs_2x / tier2_lp if tier2_lp > 0 else levered
+                if levered <= total_to_2x:
+                    m_gp_dist[m_idx] = levered * tier2_gp
+                    m_lp_dist[m_idx] = levered * tier2_lp
+                    cum_lp_dist += levered * tier2_lp
+                else:
+                    gp_t2 = total_to_2x * tier2_gp
+                    lp_t2 = total_to_2x * tier2_lp
+                    cum_lp_dist += lp_t2
+                    remainder = levered - total_to_2x
+                    m_gp_dist[m_idx] = gp_t2 + remainder * tier3_gp
+                    m_lp_dist[m_idx] = lp_t2 + remainder * tier3_lp
+                    cum_lp_dist += remainder * tier3_lp
+            else:
+                # Tier 3 — after 2x
+                m_gp_dist[m_idx] = levered * tier3_gp
+                m_lp_dist[m_idx] = levered * tier3_lp
+                cum_lp_dist += levered * tier3_lp
         else:
-            # Positive cash flows
+            # two_tier / custom — current behavior
             if cum_lp_dist < cum_lp_contrib:
                 # Tier 1 (Before LP return-of-capital met)
                 lp_needs = cum_lp_contrib - cum_lp_dist
-                total_to_make_whole = lp_needs / tier1_lp
+                total_to_make_whole = lp_needs / tier1_lp if tier1_lp > 0 else levered
 
                 if levered <= total_to_make_whole:
                     gp_slice = levered * tier1_gp
@@ -375,7 +512,6 @@ def build_120_month_cash_flow(proforma: ProformaModel) -> Dict[str, Any]:
                     m_lp_dist[m_idx] = lp_slice
                     cum_lp_dist += lp_slice
                 else:
-                    # Distro splits across tiers
                     gp_slice_t1 = total_to_make_whole * tier1_gp
                     lp_slice_t1 = total_to_make_whole * tier1_lp
                     cum_lp_dist += lp_slice_t1
