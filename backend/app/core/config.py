@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     # OpenRouter (for OM extraction)
     OPENROUTER_API_KEY: Optional[str] = None
 
+    # FRED (Federal Reserve Economic Data)
+    FRED_API_KEY: Optional[str] = None
+
     # CORS
     BACKEND_CORS_ORIGINS: List[str] = [
         "http://localhost:3000",

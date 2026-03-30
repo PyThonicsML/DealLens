@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createClient } from '@/lib/supabase/client'
 import { api } from '@/lib/api'
 import { User } from '@supabase/supabase-js'
+import { MarketRates } from '@/components/ui/MarketRates'
 
 const GOLD = 'rgba(200,169,96,'
 
@@ -211,6 +212,9 @@ export default function AppLayout({
                         )
                     })}
                 </nav>
+
+                {/* Market Rates */}
+                <MarketRates />
 
                 {/* Recents — fills space between nav and user section */}
                 <div className="flex-1 min-h-0 flex flex-col px-3 pb-2">

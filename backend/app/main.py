@@ -6,7 +6,7 @@ from slowapi.errors import RateLimitExceeded
 
 from app.core.config import settings
 from app.core.rate_limit import limiter
-from app.api.routes import deals, profile
+from app.api.routes import deals, profile, rates
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -38,6 +38,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 # Register routes
 app.include_router(deals.router)
 app.include_router(profile.router)
+app.include_router(rates.router)
 
 @app.get("/health")
 async def health_check():
