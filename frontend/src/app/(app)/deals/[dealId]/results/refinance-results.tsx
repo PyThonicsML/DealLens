@@ -206,7 +206,7 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                         <p className="text-sm font-body" style={{ color: '#8A8A8A' }}>
                             {propInfo.address && `${propInfo.address}, `}{propInfo.city}{propInfo.state && `, ${propInfo.state}`} {propInfo.zip_code}
                         </p>
-                        <MathVerified crossValidation={calcResponse?.data?.cross_validation} />
+                        <MathVerified crossValidation={calcResponse?.cross_validation} />
                     </div>
                     <div className="flex items-center gap-2 mt-3">
                         <span
