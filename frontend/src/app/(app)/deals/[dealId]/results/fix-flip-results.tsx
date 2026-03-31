@@ -12,6 +12,7 @@ import { MetricCard } from '@/components/ui/MetricCard'
 import { GoldButton } from '@/components/ui/GoldButton'
 import { GoldDivider } from '@/components/ui/GoldDivider'
 import { MathVerified } from '@/components/ui/MathVerified'
+import { OutputFlags } from '@/components/ui/OutputFlags'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { api } from '@/lib/api'
 import { formatCurrency, formatPercent, formatMultiple } from '@/lib/formatters'
@@ -291,6 +292,9 @@ export default function FixFlipResults({ dealId }: { dealId: string }) {
                             {timing.hold_months || 0} Month Hold
                         </span>
                     </div>
+
+                    {/* Output Flags — unusual results */}
+                    <OutputFlags flags={calcResponse?.output_flags} />
 
                     {/* Property Images Gallery */}
                     {propertyImages.length > 0 && (

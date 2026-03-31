@@ -19,6 +19,7 @@ import FixFlipResults from './fix-flip-results'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
 import { LegalDisclaimer } from '@/components/ui/LegalDisclaimer'
 import { MathVerified } from '@/components/ui/MathVerified'
+import { OutputFlags } from '@/components/ui/OutputFlags'
 import DocumentsTab from './DocumentsTab'
 import NotesTab from './NotesTab'
 
@@ -340,6 +341,9 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                     </div>
                 </div>
             </motion.div>
+
+            {/* OUTPUT FLAGS — unusual results that need review */}
+            <OutputFlags flags={calcResponse?.output_flags} />
 
             {/* PROPERTY IMAGES */}
             {(deal?.proforma_data?.property_images?.length > 0) && (

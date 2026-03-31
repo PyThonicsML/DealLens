@@ -1,8 +1,8 @@
 """
-Output Validator — cross-validation checks that prove the engine's math is correct.
+Output Validator — cross-validation checks and output flagging.
 
-These are accounting identity checks that must always be true. If any fails,
-the engine has a bug. Not user warnings — engine integrity proofs.
+Level 3 (cross-validation): accounting identity checks that must always be true.
+Level 2 (output flags): unusual but valid results that users should double-check.
 """
 
 from typing import Dict, Any, List
@@ -175,3 +175,159 @@ def _validate_refinance(res: Dict[str, Any]) -> List[Dict[str, Any]]:
         ))
 
     return checks
+
+
+# ---------------------------------------------------------------------------
+# Level 2 — Output Flags (unusual but valid results)
+# ---------------------------------------------------------------------------
+
+def _flag(name: str, detail: str) -> Dict[str, Any]:
+    return {"name": name, "detail": detail}
+
+
+def flag_unusual_outputs(results: Dict[str, Any], deal_type: str) -> List[Dict[str, Any]]:
+    """
+    Surface output metrics that fall outside typical industry ranges.
+    Purely factual — states the metric, the value, and the benchmark. No advice.
+    Returns a list of flag dicts (empty = all metrics within typical ranges).
+    """
+    if deal_type in ("ground_up", "value_add"):
+        return _flag_ground_up(results)
+    elif deal_type == "fix_and_flip":
+        return _flag_fix_and_flip(results)
+    elif deal_type == "refinance":
+        return _flag_refinance(results)
+    return []
+
+
+def _flag_ground_up(res: Dict[str, Any]) -> List[Dict[str, Any]]:
+    flags: List[Dict[str, Any]] = []
+
+    # IRR outside typical range
+    project_irr = res.get("project_irr", 0)
+    if project_irr > 1.0:
+        flags.append(_flag(
+            "irr_above_range",
+            f"Project IRR is {project_irr*100:.1f}%. Typical CRE development returns range from 8–25%."
+        ))
+    elif project_irr < -0.5:
+        flags.append(_flag(
+            "irr_below_range",
+            f"Project IRR is {project_irr*100:.1f}%. This indicates a projected loss on invested capital."
+        ))
+
+    # Equity multiple outside typical range
+    project_em = res.get("project_em", 0)
+    if project_em > 5.0:
+        flags.append(_flag(
+            "em_above_range",
+            f"Project EM is {project_em:.2f}x. Typical CRE development multiples range from 1.5–3.0x."
+        ))
+    elif 0 < project_em < 0.5:
+        flags.append(_flag(
+            "em_below_range",
+            f"Project EM is {project_em:.2f}x. An EM below 1.0x indicates a loss of invested capital."
+        ))
+
+    # Negative NOI after stabilization
+    a_noi = res.get("noi", [])
+    if len(a_noi) >= 3:
+        # Check years after first 2 (construction period)
+        stabilized_noi = a_noi[2:]
+        neg_years = [i + 3 for i, n in enumerate(stabilized_noi) if n < 0]
+        if neg_years:
+            flags.append(_flag(
+                "negative_noi_post_stabilization",
+                f"NOI is negative in year(s) {', '.join(str(y) for y in neg_years)}. Stabilized properties typically produce positive NOI."
+            ))
+
+    # No positive cash flow in any period
+    levered = res.get("levered_cf", [])
+    if levered and all(cf <= 0 for cf in levered):
+        flags.append(_flag(
+            "no_positive_cf",
+            "Levered cash flow is non-positive in every period. No distributable income is generated at these assumptions."
+        ))
+
+    # DSCR below 1.0x during operating years
+    a_dscr = res.get("dscr", [])
+    if a_dscr:
+        low_dscr_years = [i + 1 for i, d in enumerate(a_dscr) if 0 < d < 1.0]
+        if low_dscr_years:
+            min_dscr = min(a_dscr[y - 1] for y in low_dscr_years)
+            flags.append(_flag(
+                "dscr_below_1",
+                f"DSCR is {min_dscr:.2f}x in year(s) {', '.join(str(y) for y in low_dscr_years)}. Most lenders require a minimum of 1.0–1.25x."
+            ))
+
+    return flags
+
+
+def _flag_refinance(res: Dict[str, Any]) -> List[Dict[str, Any]]:
+    flags: List[Dict[str, Any]] = []
+
+    # DSCR below 1.0x
+    loan = res.get("loan_sizing", {})
+    actual_dscr = loan.get("actual_dscr", 0)
+    if 0 < actual_dscr < 1.0:
+        flags.append(_flag(
+            "dscr_below_1",
+            f"DSCR is {actual_dscr:.2f}x. Most lenders require a minimum of 1.0–1.25x."
+        ))
+
+    # All-negative CFADS in projection
+    projection = res.get("projection", {})
+    proj_years = projection.get("years", []) if isinstance(projection, dict) else projection
+    if proj_years:
+        cfads_values = [yr.get("cfads", 0) for yr in proj_years]
+        if cfads_values and all(cf <= 0 for cf in cfads_values):
+            flags.append(_flag(
+                "all_negative_cfads",
+                "CFADS is negative in every projected year. Positive CFADS is required to service debt obligations."
+            ))
+
+    # Loan exceeds property value
+    final_loan = loan.get("final_loan", 0)
+    pnl = res.get("pnl", {})
+    property_value = pnl.get("property_value", 0)
+    if final_loan > 0 and property_value > 0 and final_loan > property_value:
+        ltv = (final_loan / property_value) * 100
+        flags.append(_flag(
+            "loan_exceeds_value",
+            f"Loan amount ${final_loan:,.0f} is {ltv:.0f}% of property value ${property_value:,.0f}. Typical stabilized LTV ranges from 60–75%."
+        ))
+
+    return flags
+
+
+def _flag_fix_and_flip(res: Dict[str, Any]) -> List[Dict[str, Any]]:
+    flags: List[Dict[str, Any]] = []
+
+    # Negative profit
+    returns = res.get("returns", {})
+    net_profit = returns.get("net_project_profit", 0)
+    if net_profit < 0:
+        flags.append(_flag(
+            "negative_profit",
+            f"Net project profit is ${net_profit:,.0f}. This indicates a projected loss at these assumptions."
+        ))
+
+    # EM below 1.0x
+    em = returns.get("equity_multiple", 0)
+    if 0 < em < 1.0:
+        flags.append(_flag(
+            "em_below_1",
+            f"Equity multiple is {em:.2f}x. An EM below 1.0x indicates a loss of invested capital."
+        ))
+
+    # Margin below typical range (< 5%)
+    total_uses = res.get("uses", {}).get("total", 0)
+    if total_uses > 0 and net_profit > 0:
+        margin = net_profit / total_uses
+        if margin < 0.05:
+            flags.append(_flag(
+                "thin_margin",
+                f"Profit margin is {margin*100:.1f}%. Typical fix-and-flip margins range from 10–20%."
+            ))
+
+    return flags

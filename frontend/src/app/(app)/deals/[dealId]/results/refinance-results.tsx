@@ -13,6 +13,7 @@ import { SectionHeader } from '@/components/ui/SectionHeader'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
 import { LegalDisclaimer } from '@/components/ui/LegalDisclaimer'
 import { MathVerified } from '@/components/ui/MathVerified'
+import { OutputFlags } from '@/components/ui/OutputFlags'
 import { api } from '@/lib/api'
 import { formatCurrency, formatPercent } from '@/lib/formatters'
 
@@ -222,6 +223,9 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                             {loan.constraining_factor} Constrained
                         </span>
                     </div>
+
+                    {/* Output Flags — unusual results */}
+                    <OutputFlags flags={calcResponse?.output_flags} />
 
                     {/* Property Images */}
                     {(deal?.proforma_data?.property_images?.length > 0) && (
