@@ -11,6 +11,7 @@ import { staggerContainer, fadeInUp, GOLD } from '@/lib/motion'
 import { MetricCard } from '@/components/ui/MetricCard'
 import { GoldButton } from '@/components/ui/GoldButton'
 import { GoldDivider } from '@/components/ui/GoldDivider'
+import { MathVerified } from '@/components/ui/MathVerified'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { api } from '@/lib/api'
 import { formatCurrency, formatPercent, formatMultiple } from '@/lib/formatters'
@@ -220,7 +221,7 @@ export default function FixFlipResults({ dealId }: { dealId: string }) {
             {/* ─── HEADER ──────────────────────────────────────────── */}
             <motion.div
                 variants={fadeInUp('restrained')}
-                className="relative rounded-2xl overflow-hidden border"
+                className="relative rounded-2xl overflow-visible border"
                 style={{ borderColor: '#E5E2DC', background: '#FFFFFF', boxShadow: '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)' }}
             >
                 <div
@@ -270,9 +271,12 @@ export default function FixFlipResults({ dealId }: { dealId: string }) {
                     <h1 className="font-display text-3xl tracking-wide mb-1" style={{ color: '#c8a960' }}>
                         {deal.name || 'Fix & Flip Deal'}
                     </h1>
-                    <p className="text-sm font-body" style={{ color: '#8A8A8A' }}>
-                        {propInfo.address && `${propInfo.address}, `}{propInfo.city}{propInfo.state && `, ${propInfo.state}`} {propInfo.zip}
-                    </p>
+                    <div className="flex items-center gap-3">
+                        <p className="text-sm font-body" style={{ color: '#8A8A8A' }}>
+                            {propInfo.address && `${propInfo.address}, `}{propInfo.city}{propInfo.state && `, ${propInfo.state}`} {propInfo.zip}
+                        </p>
+                        <MathVerified crossValidation={calcResponse?.cross_validation} />
+                    </div>
                     <div className="flex items-center gap-2 mt-3">
                         <span
                             className="text-[10px] font-mono px-2 py-0.5 rounded-full uppercase tracking-wider"

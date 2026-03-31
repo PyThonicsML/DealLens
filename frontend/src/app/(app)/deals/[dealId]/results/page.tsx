@@ -18,6 +18,7 @@ import RefinanceResults from './refinance-results'
 import FixFlipResults from './fix-flip-results'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
 import { LegalDisclaimer } from '@/components/ui/LegalDisclaimer'
+import { MathVerified } from '@/components/ui/MathVerified'
 import DocumentsTab from './DocumentsTab'
 import NotesTab from './NotesTab'
 
@@ -224,7 +225,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
             {/* HEADER */}
             <motion.div
                 variants={fadeInUp('restrained')}
-                className="relative rounded-2xl overflow-hidden border"
+                className="relative rounded-2xl overflow-visible border"
                 style={{
                     borderColor: '#E5E2DC',
                     background: '#FFFFFF',
@@ -329,11 +330,14 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                     >
                         {deal.name}
                     </h1>
-                    <p className="text-sm font-body mt-1.5 flex items-center gap-2" style={{ color: '#8A8A8A' }}>
-                        {d.address || 'Address not listed'}
-                        <span style={{ color: '#E5E2DC' }}>|</span>
-                        {d.city_state_zip || 'Location generic'}
-                    </p>
+                    <div className="flex items-center gap-3 mt-1.5">
+                        <p className="text-sm font-body flex items-center gap-2" style={{ color: '#8A8A8A' }}>
+                            {d.address || 'Address not listed'}
+                            <span style={{ color: '#E5E2DC' }}>|</span>
+                            {d.city_state_zip || 'Location generic'}
+                        </p>
+                        <MathVerified crossValidation={calcResponse?.cross_validation} />
+                    </div>
                 </div>
             </motion.div>
 

@@ -202,12 +202,17 @@ async def calculate_deal(
     except Exception as e:
         logger.warning(f"Audit log insert failed for deal {deal_id}: {e}")
 
+    # Cross-validation — prove the engine's math is correct
+    from app.services.output_validator import validate_outputs
+    cross_validation = validate_outputs(res, model.deal_type.value)
+
     return {
         "status": "success",
         "message": "Orchestrator fired securely on DB payload.",
         "deal_id": deal_id,
         "data": res,
         "warnings": validation["warnings"] if validation["warnings"] else None,
+        "cross_validation": cross_validation,
     }
 
 @router.get("/{deal_id}/viability", response_model=Dict[str, Any])
