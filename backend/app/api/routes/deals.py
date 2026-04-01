@@ -46,8 +46,8 @@ async def extract_om(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        logger.error(f"OM extraction failed: {e}")
-        raise HTTPException(status_code=500, detail=f"Extraction failed: {str(e)}")
+        logger.error(f"OM extraction failed: {e}", exc_info=True)
+        raise HTTPException(status_code=503, detail="AI extraction is temporarily unavailable. Please try again or enter deal details manually.")
 
 
 @router.post("", response_model=DealResponse, status_code=201)
