@@ -1,4 +1,4 @@
-from typing import List, Dict, Any
+from typing import List, Dict
 import math
 
 def calculate_pmt(annual_rate: float, amort_years: float, present_value: float) -> float:

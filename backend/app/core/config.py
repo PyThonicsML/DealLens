@@ -1,7 +1,6 @@
 import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import List, Optional
-import json
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "DealLens Engine"
