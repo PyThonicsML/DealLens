@@ -37,6 +37,8 @@ async def extract_om(
         raise HTTPException(status_code=500, detail="AI extraction not configured")
 
     pdf_bytes = await file.read()
+    if len(pdf_bytes) > MAX_UPLOAD_SIZE:
+        raise HTTPException(status_code=413, detail="File exceeds 25MB limit.")
 
     try:
         result = await extract_from_om(pdf_bytes, deal_type, api_key)
@@ -322,6 +324,8 @@ async def upload_deal_photo(
     ext = file.filename.split(".")[-1] if file.filename and "." in file.filename else "jpg"
     path = f"{user.id}/{deal_id}/{uuid.uuid4().hex}.{ext}"
     contents = await file.read()
+    if len(contents) > MAX_UPLOAD_SIZE:
+        raise HTTPException(status_code=413, detail="File exceeds 25MB limit.")
 
     supabase.storage.from_("property-photos").upload(
         path, contents,
@@ -376,6 +380,7 @@ ALLOWED_DOCUMENT_TYPES = {
     "image/png",
 }
 MAX_DOCUMENT_SIZE = 25 * 1024 * 1024  # 25 MB
+MAX_UPLOAD_SIZE = 25 * 1024 * 1024    # 25 MB (shared limit for PDFs, photos)
 
 
 @router.post("/{deal_id}/documents", response_model=DealDocumentResponse, status_code=201)
