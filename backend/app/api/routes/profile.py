@@ -71,6 +71,8 @@ async def upload_logo(
     path = f"{user.id}/{uuid.uuid4().hex}.{ext}"
 
     contents = await file.read()
+    if len(contents) > 25 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="File exceeds 25MB limit.")
 
     supabase.storage.from_("company-logos").upload(
         path,
