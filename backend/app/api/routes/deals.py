@@ -1,7 +1,7 @@
 import logging
 import uuid
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, Form
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile, File, Form
 from typing import List, Dict, Any
 
 logger = logging.getLogger(__name__)
@@ -194,6 +194,7 @@ async def calculate_deal(
         raise HTTPException(status_code=400, detail=f"Calculation engine failed: {str(e)}")
     
     # Optional logic: log to audit_log
+    audit_warning = False
     try:
         audit_payload = {
             "user_id": user.id,
@@ -204,14 +205,15 @@ async def calculate_deal(
         }
         supabase.table("audit_log").insert(audit_payload).execute()
     except Exception as e:
-        logger.warning(f"Audit log insert failed for deal {deal_id}: {e}")
+        audit_warning = True
+        logger.warning(f"Audit log insert failed for deal {deal_id}: {type(e).__name__}: {e}", exc_info=True)
 
     # Cross-validation — prove the engine's math is correct
     from app.services.output_validator import validate_outputs, flag_unusual_outputs
     cross_validation = validate_outputs(res, model.deal_type.value)
     output_flags = flag_unusual_outputs(res, model.deal_type.value)
 
-    return {
+    response = {
         "status": "success",
         "message": "Orchestrator fired securely on DB payload.",
         "deal_id": deal_id,
@@ -220,6 +222,9 @@ async def calculate_deal(
         "cross_validation": cross_validation,
         "output_flags": output_flags if output_flags else None,
     }
+    if audit_warning:
+        response["audit_warning"] = True
+    return response
 
 @router.get("/{deal_id}/viability", response_model=Dict[str, Any])
 async def deal_viability(
@@ -290,7 +295,8 @@ async def delete_deal(
         }
         supabase.table("audit_log").insert(audit_payload).execute()
     except Exception as e:
-        logger.warning(f"Audit log insert failed for deal {deal_id}: {e}")
+        logger.warning(f"Audit log insert failed for deal {deal_id}: {type(e).__name__}: {e}", exc_info=True)
+        return Response(status_code=204, headers={"X-Audit-Warning": "true"})
 
     return None
 
@@ -484,12 +490,16 @@ async def delete_deal_document(
         raise HTTPException(status_code=404, detail="Document not found")
 
     storage_path = doc.data[0]["storage_path"]
+    storage_warning = False
     try:
         supabase.storage.from_("deal-documents").remove([storage_path])
     except Exception as e:
-        logger.warning(f"Storage delete failed for {storage_path}: {e}")
+        storage_warning = True
+        logger.warning(f"Storage delete failed for {storage_path}: {type(e).__name__}: {e}", exc_info=True)
 
     supabase.table("deal_documents").delete().eq("id", document_id).eq("deal_id", deal_id).execute()
+    if storage_warning:
+        return Response(status_code=204, headers={"X-Audit-Warning": "true"})
     return None
 
 
