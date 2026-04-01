@@ -1,3 +1,4 @@
+import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -7,6 +8,8 @@ from slowapi.errors import RateLimitExceeded
 from app.core.config import settings
 from app.core.rate_limit import limiter
 from app.api.routes import deals, profile, rates
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -27,13 +30,15 @@ app.add_middleware(
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-# Global custom Exception handler explicitly enforcing JSON returns instead of raw traces
+# Global custom Exception handler — log full detail server-side, sanitize client response in prod
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    return JSONResponse(
-        status_code=500,
-        content={"detail": "Internal Server Error", "message": str(exc)},
-    )
+    logger.error(f"Unhandled exception on {request.method} {request.url.path}: {exc}", exc_info=True)
+    if settings.ENVIRONMENT == "production":
+        content = {"detail": "An internal error occurred. Please try again."}
+    else:
+        content = {"detail": "Internal Server Error", "message": str(exc)}
+    return JSONResponse(status_code=500, content=content)
 
 # Register routes
 app.include_router(deals.router)

@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     SUPABASE_JWT_SECRET: str
     SUPABASE_SERVICE_ROLE_KEY: str = ""
     
+    # Environment: "development" locally, "production" on Railway
+    ENVIRONMENT: str = "development"
+
     # Dev bypass (local only — NEVER enable in production)
     DEV_BYPASS_AUTH: bool = False
 
