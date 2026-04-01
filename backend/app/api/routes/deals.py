@@ -23,7 +23,9 @@ router = APIRouter(
 )
 
 @router.post("/extract-om")
+@limiter.limit("10/minute")
 async def extract_om(
+    request: Request,
     file: UploadFile = File(...),
     deal_type: str = Form("ground_up"),
     user: User = Depends(get_current_user),
@@ -298,7 +300,9 @@ async def delete_deal(
 
 
 @router.post("/{deal_id}/photos")
+@limiter.limit("10/minute")
 async def upload_deal_photo(
+    request: Request,
     deal_id: str,
     file: UploadFile = File(...),
     user: User = Depends(get_current_user),
@@ -496,7 +500,9 @@ async def delete_deal_document(
 # --- NOTES ---
 
 @router.post("/{deal_id}/notes", response_model=DealNoteResponse, status_code=201)
+@limiter.limit("10/minute")
 async def create_deal_note(
+    request: Request,
     deal_id: str,
     payload: DealNoteCreate,
     user: User = Depends(get_current_user),

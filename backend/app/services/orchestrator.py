@@ -3,8 +3,6 @@ import logging
 import math
 from typing import Dict, Any, List
 
-import pyxirr
-
 logger = logging.getLogger(__name__)
 
 from app.models.proforma import ProformaModel, DebtSizingMethod, WaterfallStructure, ExitValuation, ConstructionDraws, RentGrowthModel
