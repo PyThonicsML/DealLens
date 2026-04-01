@@ -262,12 +262,8 @@ async def deal_viability(
             "message": "Viability computed from engine output."
         }
     except Exception as e:
-        logger.warning(f"Viability calculation failed for deal {deal_id}: {e}")
-        return {
-            "status": "error",
-            "viability_passed": None,
-            "message": f"Viability calculation failed: {str(e)}"
-        }
+        logger.error(f"Viability calculation failed for deal {deal_id}: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Viability calculation failed. Please try again.")
 
 @router.delete("/{deal_id}", status_code=204)
 async def delete_deal(
