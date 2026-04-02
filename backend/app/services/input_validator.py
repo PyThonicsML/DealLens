@@ -55,6 +55,12 @@ def _validate_ground_up(proforma: ProformaModel, errors: list, warnings: list):
     if land <= 0 and construction <= 0:
         errors.append(_err("land_purchase", land, "Land purchase or construction cost must be greater than $0", section=7))
 
+    # Empty or zero hard cost draws → divide-by-zero in S-curve calculation
+    draws = db.budget.hard_cost_draws if db.budget else []
+    if not draws or sum(draws) <= 0:
+        errors.append(_err("hard_cost_draws", len(draws) if draws else 0,
+                          "Construction budget must include at least one draw amount greater than zero", section=7))
+
     # Total units = 0 with rent roll
     if proforma.rent_roll and proforma.rent_roll.units:
         total_units = sum(u.units for u in proforma.rent_roll.units)
