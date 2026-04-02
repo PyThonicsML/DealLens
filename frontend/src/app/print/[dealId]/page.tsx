@@ -193,7 +193,7 @@ export default function PrintPage() {
                     {[
                         { label: 'Net Profit', value: formatCurrency(Math.round(returns.net_project_profit || 0)) },
                         { label: 'Equity Multiple', value: formatMultiple(returns.equity_multiple || 0) },
-                        { label: 'Levered IRR', value: formatPercent((returns.levered_irr || 0) * 100) },
+                        { label: 'Levered IRR', value: returns.levered_irr != null ? formatPercent(returns.levered_irr * 100) : 'N/A' },
                         { label: 'Profit Margin', value: formatPercent((returns.profit_margin || 0) * 100) },
                     ].map((m, i) => (
                         <div

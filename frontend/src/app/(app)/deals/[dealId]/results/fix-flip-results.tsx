@@ -322,7 +322,7 @@ export default function FixFlipResults({ dealId }: { dealId: string }) {
             <motion.div variants={fadeInUp('restrained')} className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <MetricCard label="Net Profit" value={Math.round(returns.net_project_profit || 0)} prefix="$" />
                 <MetricCard label="Equity Multiple" value={returns.equity_multiple || 0} suffix="x" decimals={2} />
-                <MetricCard label="Levered IRR" value={(returns.levered_irr || 0) * 100} suffix="%" decimals={1} />
+                <MetricCard label="Levered IRR" value={returns.levered_irr != null ? returns.levered_irr * 100 : 0} suffix={returns.levered_irr != null ? "%" : " N/A"} decimals={returns.levered_irr != null ? 1 : 0} />
                 <MetricCard label="Profit Margin" value={(returns.profit_margin || 0) * 100} suffix="%" decimals={1} />
             </motion.div>
 

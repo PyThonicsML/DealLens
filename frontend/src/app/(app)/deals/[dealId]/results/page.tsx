@@ -400,9 +400,9 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                 variants={staggerContainer(0.06)}
                 className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3"
             >
-                <MetricCard label="Project IRR" value={(cf.project_irr || 0) * 100} suffix="%" decimals={1} profile="restrained" />
-                <MetricCard label="GP IRR" value={(cf.gp_irr || 0) * 100} suffix="%" decimals={1} profile="restrained" />
-                <MetricCard label="LP IRR" value={(cf.lp_irr || 0) * 100} suffix="%" decimals={1} profile="restrained" />
+                <MetricCard label="Project IRR" value={cf.project_irr != null ? cf.project_irr * 100 : 0} suffix={cf.project_irr != null ? "%" : " N/A"} decimals={cf.project_irr != null ? 1 : 0} profile="restrained" />
+                <MetricCard label="GP IRR" value={cf.gp_irr != null ? cf.gp_irr * 100 : 0} suffix={cf.gp_irr != null ? "%" : " N/A"} decimals={cf.gp_irr != null ? 1 : 0} profile="restrained" />
+                <MetricCard label="LP IRR" value={cf.lp_irr != null ? cf.lp_irr * 100 : 0} suffix={cf.lp_irr != null ? "%" : " N/A"} decimals={cf.lp_irr != null ? 1 : 0} profile="restrained" />
                 <MetricCard label="Proj EM" value={cf.project_em || 0} suffix="x" decimals={2} profile="restrained" />
                 <MetricCard label="GP EM" value={cf.gp_em || 0} suffix="x" decimals={2} profile="restrained" />
                 <MetricCard label="LP EM" value={cf.lp_em || 0} suffix="x" decimals={2} profile="restrained" />
@@ -698,8 +698,8 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                     </div>
 
                     <div className="space-y-3">
-                        <ReturnRow label="LP Return" irr={cf.lp_irr || 0} em={cf.lp_em || 0} />
-                        <ReturnRow label="GP Return" irr={cf.gp_irr || 0} em={cf.gp_em || 0} />
+                        <ReturnRow label="LP Return" irr={cf.lp_irr} em={cf.lp_em || 0} />
+                        <ReturnRow label="GP Return" irr={cf.gp_irr} em={cf.gp_em || 0} />
                         <div
                             className="flex justify-between items-center px-3 py-2 rounded-lg mt-2"
                             style={{ background: '#F8F7F4' }}
@@ -1119,7 +1119,7 @@ function DebtStat({ label, value }: { label: string; value: string }) {
     )
 }
 
-function ReturnRow({ label, irr, em }: { label: string; irr: number; em: number }) {
+function ReturnRow({ label, irr, em }: { label: string; irr: number | null | undefined; em: number }) {
     return (
         <div
             className="flex justify-between items-center p-3 rounded-lg border transition-colors duration-200"
@@ -1139,7 +1139,7 @@ function ReturnRow({ label, irr, em }: { label: string; irr: number; em: number 
             </span>
             <div className="flex items-center gap-4">
                 <span className="font-mono text-sm" style={{ color: '#c8a960' }}>
-                    {formatPercent(irr, true)} IRR
+                    {irr != null ? `${formatPercent(irr, true)} IRR` : 'N/A'}
                 </span>
                 <span className="text-xs font-mono" style={{ color: '#8A8A8A' }}>
                     {formatMultiple(em)}
