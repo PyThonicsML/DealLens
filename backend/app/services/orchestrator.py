@@ -6,6 +6,7 @@ from typing import Dict, Any, List
 logger = logging.getLogger(__name__)
 
 from app.models.proforma import ProformaModel, DebtSizingMethod, WaterfallStructure, ExitValuation, ConstructionDraws, RentGrowthModel
+from app.models.engine_output import GroundUpOutput
 from app.services.calculations import calculate_egi, calculate_opex
 from app.services.budget import calculate_budget
 from app.services.loans import calculate_construction_loan, calculate_permanent_loan, calculate_mezzanine_loan
@@ -19,7 +20,7 @@ def get_next_month(dt: datetime.date) -> datetime.date:
         y += 1
     return datetime.date(y, m, 1)
 
-def build_120_month_cash_flow(proforma: ProformaModel) -> Dict[str, Any]:
+def build_120_month_cash_flow(proforma: ProformaModel) -> GroundUpOutput:
     # 1. Base Variables
     db = proforma.dashboard
     # hold_period_months from model_settings overrides dashboard.hold_period_years when explicitly set

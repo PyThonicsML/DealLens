@@ -10,9 +10,10 @@ Handles stabilized-property refinance analysis:
 import math
 from typing import Dict, Any, List
 from app.models.proforma import RefinanceInputs, DebtSizingMethod
+from app.models.engine_output import RefinanceOutput
 
 
-def build_refinance_proforma(inputs: RefinanceInputs) -> Dict[str, Any]:
+def build_refinance_proforma(inputs: RefinanceInputs) -> RefinanceOutput:
     """Main entry point for refinance deal calculation."""
 
     _dsm = (
