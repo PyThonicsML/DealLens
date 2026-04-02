@@ -12,6 +12,7 @@ import datetime
 from typing import Dict, Any, List
 
 from app.models.proforma import FixAndFlipInputs, DebtSizingMethod, ConstructionDraws
+from app.models.engine_output import FixFlipOutput
 from app.services.returns import calculate_xirr, calculate_equity_multiple
 
 logger = logging.getLogger(__name__)
@@ -69,7 +70,7 @@ def _spread_budget_item(total: float, start_month: int, end_month: int, hold_mon
     return monthly
 
 
-def build_fix_and_flip_proforma(inputs: FixAndFlipInputs) -> Dict[str, Any]:
+def build_fix_and_flip_proforma(inputs: FixAndFlipInputs) -> FixFlipOutput:
     """
     Main entry point for Fix & Flip deal analysis.
     Returns sources/uses, monthly cash flow, returns, and partnership split.
