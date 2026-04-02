@@ -88,9 +88,15 @@ def _validate_ground_up(res: Dict[str, Any]) -> List[Dict[str, Any]]:
         ))
 
     # Check 4: IRR signs are consistent — if project is profitable, EM should be > 1.0
-    project_irr = res.get("project_irr", 0)
+    project_irr = res.get("project_irr")
     project_em = res.get("project_em", 0)
-    if project_em > 0:
+    if project_irr is None:
+        checks.append(_check(
+            "irr_em_consistency",
+            True,
+            "IRR could not be calculated — consistency check skipped"
+        ))
+    elif project_em > 0:
         irr_em_consistent = (project_irr > 0 and project_em > 1.0) or (project_irr <= 0 and project_em <= 1.0) or project_em == 0
         checks.append(_check(
             "irr_em_consistency",
@@ -204,17 +210,18 @@ def _flag_ground_up(res: Dict[str, Any]) -> List[Dict[str, Any]]:
     flags: List[Dict[str, Any]] = []
 
     # IRR outside typical range
-    project_irr = res.get("project_irr", 0)
-    if project_irr > 1.0:
-        flags.append(_flag(
-            "irr_above_range",
-            f"Project IRR is {project_irr*100:.1f}%. Typical CRE development returns range from 8–25%."
-        ))
-    elif project_irr < -0.5:
-        flags.append(_flag(
-            "irr_below_range",
-            f"Project IRR is {project_irr*100:.1f}%. This indicates a projected loss on invested capital."
-        ))
+    project_irr = res.get("project_irr")
+    if project_irr is not None:
+        if project_irr > 1.0:
+            flags.append(_flag(
+                "irr_above_range",
+                f"Project IRR is {project_irr*100:.1f}%. Typical CRE development returns range from 8–25%."
+            ))
+        elif project_irr < -0.5:
+            flags.append(_flag(
+                "irr_below_range",
+                f"Project IRR is {project_irr*100:.1f}%. This indicates a projected loss on invested capital."
+            ))
 
     # Equity multiple outside typical range
     project_em = res.get("project_em", 0)

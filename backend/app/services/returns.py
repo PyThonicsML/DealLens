@@ -49,30 +49,31 @@ def calculate_equity_multiple(cash_flows: List[float]) -> float:
     em = distributions / abs(contributions)
     return em
 
-def calculate_xirr(dates: List[datetime.date], cash_flows: List[float]) -> float:
+def calculate_xirr(dates: List[datetime.date], cash_flows: List[float]) -> Optional[float]:
     """
     Calculates the Internal Rate of Return given irregular cash flows using pyxirr.
-    If XIRR cannot be determined or inputs are invalid, returns 0.0.
+    Returns None if XIRR cannot be determined (invalid inputs, convergence failure, or exception).
+    A None return means "calculation failed" — distinct from a legitimate 0% return.
     """
     if len(dates) != len(cash_flows) or len(dates) < 2:
-        return 0.0
-        
+        return None
+
     # XIRR requires at least one negative and one positive cash flow
     has_positive = any(cf > 0 for cf in cash_flows)
     has_negative = any(cf < 0 for cf in cash_flows)
-    
+
     if not (has_positive and has_negative):
-        return 0.0
-        
+        return None
+
     try:
         result = pyxirr.xirr(dates, cash_flows)
         if result is None:
             logger.warning("XIRR failed to converge — returned None")
-            return 0.0
+            return None
         return result
     except Exception as e:
         logger.warning(f"XIRR calculation error: {e}")
-        return 0.0
+        return None
 
 def generate_annual_dates(start_date: datetime.date, years: int) -> List[datetime.date]:
     """Helper to generate exactly n annual dates starting from a start_date, tracking leap years properly."""
