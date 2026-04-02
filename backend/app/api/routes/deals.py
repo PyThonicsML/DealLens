@@ -9,7 +9,10 @@ logger = logging.getLogger(__name__)
 from app.api.dependencies import get_current_user, get_supabase, User
 from supabase import Client
 from app.models.deal import DealCreate, DealResponse
-from app.models.workspace import DealDocumentResponse, DealNoteCreate, DealNoteResponse
+from app.models.workspace import (
+    DealDocumentResponse, DealNoteCreate, DealNoteResponse,
+    OMExtractionResponse, PhotoUploadResponse, PhotoDeleteResponse, SignedUrlResponse,
+)
 from app.core.rate_limit import limiter
 from app.core.config import settings
 from app.services.cash_flow import calculate_cash_flow_statement
@@ -22,7 +25,7 @@ router = APIRouter(
     dependencies=[Depends(get_current_user)]
 )
 
-@router.post("/extract-om")
+@router.post("/extract-om", response_model=OMExtractionResponse)
 @limiter.limit("10/minute")
 async def extract_om(
     request: Request,
@@ -301,7 +304,7 @@ async def delete_deal(
     return None
 
 
-@router.post("/{deal_id}/photos")
+@router.post("/{deal_id}/photos", response_model=PhotoUploadResponse)
 @limiter.limit("10/minute")
 async def upload_deal_photo(
     request: Request,
@@ -352,7 +355,7 @@ async def upload_deal_photo(
     return {"url": public_url, "total_images": len(images)}
 
 
-@router.delete("/{deal_id}/photos")
+@router.delete("/{deal_id}/photos", response_model=PhotoDeleteResponse)
 async def delete_deal_photo(
     deal_id: str,
     url: str,
@@ -447,7 +450,7 @@ async def list_deal_documents(
     return [DealDocumentResponse(**r) for r in result.data]
 
 
-@router.get("/{deal_id}/documents/{document_id}/url")
+@router.get("/{deal_id}/documents/{document_id}/url", response_model=SignedUrlResponse)
 async def get_document_url(
     deal_id: str,
     document_id: str,

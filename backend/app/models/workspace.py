@@ -1,5 +1,30 @@
 from pydantic import BaseModel
+from typing import Any, Dict, List, Optional
 from datetime import datetime
+
+
+class PhotoUploadResponse(BaseModel):
+    url: str
+    total_images: int
+
+
+class PhotoDeleteResponse(BaseModel):
+    deleted: bool
+    remaining: int
+
+
+class SignedUrlResponse(BaseModel):
+    url: str
+
+
+class LogoUploadResponse(BaseModel):
+    logo_url: str
+
+
+class OMExtractionResponse(BaseModel):
+    extracted_data: Dict[str, Any]
+    stats: Dict[str, int]
+    warning: Optional[str] = None
 
 
 class DealDocumentResponse(BaseModel):
