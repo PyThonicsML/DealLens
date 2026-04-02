@@ -5,16 +5,20 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm, useFieldArray, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { PlusCircle, Trash2, Loader2, UploadCloud, ImagePlus, X, FileText } from 'lucide-react'
-import { motion, AnimatePresence, useInView } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 
 import { dealFormSchema, defaultFormValues, type DealFormValues } from '@/lib/schemas/proforma'
 import { mapFormToProformaModel } from '@/lib/utils/proformaMapper'
 import { useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import { fadeInUp, GOLD } from '@/lib/motion'
+import { GOLD } from '@/lib/motion'
 import { GlassInput } from '@/components/ui/GlassInput'
 import { GoldButton } from '@/components/ui/GoldButton'
 import { GoldDivider } from '@/components/ui/GoldDivider'
+import { FormSection } from '@/components/form/FormSection'
+import { SubLabel } from '@/components/form/SubLabel'
+import { GlassToggle } from '@/components/form/GlassToggle'
+import { ProgressDots } from '@/components/form/ProgressDots'
 import { toast } from 'sonner'
 import { ModelSettingsSection, MODEL_SETTINGS_DEFAULTS, type ModelSettingsValues } from '@/components/ui/ModelSettingsSection'
 import RefinanceForm from './refinance-form'
@@ -22,150 +26,6 @@ import AcquisitionForm from './acquisition-form'
 import FixFlipForm from './fix-flip-form'
 
 const SECTION_COUNT = 10
-
-const sectionVariants = fadeInUp('precise')
-
-function FormSection({
-    number,
-    title,
-    children,
-    onVisible,
-    errorCount = 0,
-}: {
-    number: number
-    title: string
-    children: React.ReactNode
-    onVisible?: (n: number) => void
-    errorCount?: number
-}) {
-    const ref = useRef<HTMLDivElement>(null)
-    const isInView = useInView(ref, { once: false, amount: 0.3 })
-    const hasErrors = errorCount > 0
-
-    useEffect(() => {
-        if (isInView && onVisible) {
-            onVisible(number)
-        }
-    }, [isInView, number, onVisible])
-
-    return (
-        <motion.section
-            ref={ref}
-            id={`form-section-${number}`}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.1 }}
-            variants={sectionVariants}
-            className="relative overflow-hidden rounded-xl border p-6 mb-6 transition-all duration-300"
-            style={{
-                background: hasErrors ? 'rgba(198,40,40,0.03)' : '#FFFFFF',
-                borderColor: hasErrors ? 'rgba(198,40,40,0.25)' : '#E5E2DC',
-                boxShadow: hasErrors ? '0 0 20px rgba(198,40,40,0.08)' : '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
-                borderRadius: 12,
-            }}
-        >
-            {/* Top edge glow */}
-            <div
-                className="absolute top-0 left-0 right-0 h-px pointer-events-none"
-                style={{
-                    background: hasErrors
-                        ? 'linear-gradient(90deg, transparent 10%, rgba(198,40,40,0.4), transparent 90%)'
-                        : 'linear-gradient(90deg, transparent 10%, rgba(200,169,96,0.2), transparent 90%)',
-                }}
-            />
-            {/* Section header */}
-            <div className="flex items-center gap-3 mb-6">
-                <div
-                    className="rounded-full flex items-center justify-center text-sm font-mono font-medium shrink-0"
-                    style={{
-                        width: 30,
-                        height: 30,
-                        background: hasErrors ? 'rgba(198,40,40,0.12)' : '#C8A960',
-                        color: hasErrors ? '#C62828' : '#FFFFFF',
-                    }}
-                >
-                    {number}
-                </div>
-                <h2
-                    className="font-display text-xl tracking-wide"
-                    style={{ color: '#1A1A1A' }}
-                >
-                    {title}
-                </h2>
-                {hasErrors && (
-                    <span
-                        className="text-[10px] font-mono px-2 py-0.5 rounded-full"
-                        style={{
-                            background: 'rgba(198,40,40,0.12)',
-                            color: '#C62828',
-                            border: '1px solid rgba(198,40,40,0.2)',
-                        }}
-                    >
-                        {errorCount} {errorCount === 1 ? 'issue' : 'issues'}
-                    </span>
-                )}
-            </div>
-            {children}
-        </motion.section>
-    )
-}
-
-function SubLabel({ children }: { children: React.ReactNode }) {
-    return (
-        <div className="flex items-center gap-3 mt-2 mb-4">
-            <div className="w-1 h-1 rounded-full" style={{ background: '#c8a960' }} />
-            <h3
-                className="text-xs font-medium uppercase tracking-wider"
-                style={{ color: '#8A8A8A' }}
-            >
-                {children}
-            </h3>
-            <div
-                className="flex-1 h-px"
-                style={{ background: 'linear-gradient(90deg, #E5E2DC, transparent)' }}
-            />
-        </div>
-    )
-}
-
-function GlassToggle({
-    label,
-    checked,
-    onChange,
-}: {
-    label: string
-    checked: boolean
-    onChange: (checked: boolean) => void
-}) {
-    return (
-        <div className="flex items-center justify-between">
-            {label && (
-                <span
-                    className="text-sm font-medium"
-                    style={{ color: '#1A1A1A' }}
-                >
-                    {label}
-                </span>
-            )}
-            <button
-                type="button"
-                role="switch"
-                aria-checked={checked}
-                onClick={() => onChange(!checked)}
-                className="relative inline-flex items-center w-11 h-6 rounded-full transition-all duration-300 cursor-pointer"
-                style={{
-                    background: checked ? 'rgba(200,169,96,0.6)' : '#E5E2DC',
-                    boxShadow: checked ? '0 0 12px rgba(200,169,96,0.3)' : 'none',
-                }}
-            >
-                <span
-                    className="absolute top-[2px] w-5 h-5 rounded-full bg-white transition-transform duration-300"
-                    style={{ transform: checked ? 'translateX(22px)' : 'translateX(2px)' }}
-                />
-            </button>
-        </div>
-    )
-}
 
 const SECTION_NAMES = [
     'Calc Method',
@@ -179,47 +39,6 @@ const SECTION_NAMES = [
     'Mezzanine',
     'Equity',
 ]
-
-function ProgressDots({ activeSection, total }: { activeSection: number; total: number }) {
-    return (
-        <div className="fixed right-6 top-1/2 -translate-y-1/2 z-30 hidden lg:flex flex-col gap-2.5">
-            {Array.from({ length: total }).map((_, i) => {
-                const isActive = i + 1 === activeSection
-                const isPast = i + 1 < activeSection
-                return (
-                    <div key={i} className="relative group flex items-center justify-end">
-                        {/* Tooltip */}
-                        <div
-                            className="absolute right-5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap px-2 py-1 rounded text-[10px] font-body"
-                            style={{
-                                background: '#FFFFFF',
-                                border: '1px solid #E5E2DC',
-                                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                                color: isActive ? '#C8A960' : '#6B6B6B',
-                            }}
-                        >
-                            {SECTION_NAMES[i] || `Section ${i + 1}`}
-                        </div>
-                        <div
-                            className="w-2 h-2 rounded-full transition-all duration-300 cursor-pointer"
-                            style={{
-                                background: isActive
-                                    ? '#c8a960'
-                                    : isPast
-                                    ? `${GOLD}0.5)`
-                                    : '#D9D5CD',
-                                boxShadow: isActive
-                                    ? `0 0 8px ${GOLD}0.5)`
-                                    : 'none',
-                                transform: isActive ? 'scale(1.5)' : 'scale(1)',
-                            }}
-                        />
-                    </div>
-                )
-            })}
-        </div>
-    )
-}
 
 export default function NewDealPage() {
     return (
@@ -610,7 +429,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
             transition={{ duration: 0.4 }}
             className="pb-32"
         >
-            <ProgressDots activeSection={activeSection} total={SECTION_COUNT} />
+            <ProgressDots activeSection={activeSection} total={SECTION_COUNT} sectionNames={SECTION_NAMES} inactiveDotColor="#D9D5CD" tooltipShadow />
 
             {/* Page Header */}
             <motion.div
@@ -702,11 +521,11 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 />
 
                 {/* 2. PROJECT INFO */}
-                <FormSection number={2} title="Project Info" onVisible={handleSectionVisible} errorCount={sectionErrors[2] || 0}>
+                <FormSection number={2} title="Project Info" onVisible={handleSectionVisible} badgeVariant="solid-sm" errorIntensity="high" errorCount={sectionErrors[2] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                         <GlassInput label="Project Name" {...register('project_title')} error={errors.project_title?.message} />
                         <div>
-                            <SubLabel>Property Photos</SubLabel>
+                            <SubLabel color="#8A8A8A">Property Photos</SubLabel>
                             <div className="flex flex-wrap gap-3 mb-3">
                                 {propertyImages.map((img, idx) => (
                                     <div
@@ -803,7 +622,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 </FormSection>
 
                 {/* 2. FINANCIAL ASSUMPTIONS */}
-                <FormSection number={3} title="Financial Assumptions" onVisible={handleSectionVisible} errorCount={sectionErrors[3] || 0}>
+                <FormSection number={3} title="Financial Assumptions" onVisible={handleSectionVisible} badgeVariant="solid-sm" errorIntensity="high" errorCount={sectionErrors[3] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
                         <div className="flex flex-col">
                             <label
@@ -860,7 +679,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                         <GlassInput type="number" label="Rent Growth Rate" {...register('rent_growth_rate')} suffix="%" />
                     </div>
 
-                    <SubLabel>Residential Operating Expenses</SubLabel>
+                    <SubLabel color="#8A8A8A">Residential Operating Expenses</SubLabel>
                     <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
                         <GlassInput type="number" label="RE Taxes / Yr" {...register('res_opex_taxes')} prefix="$" />
                         <GlassInput type="number" label="Insurance / Yr" {...register('res_opex_insurance')} prefix="$" />
@@ -886,7 +705,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 </FormSection>
 
                 {/* 3. PROJECT SCHEDULE */}
-                <FormSection number={4} title="Project Schedule" onVisible={handleSectionVisible} errorCount={sectionErrors[4] || 0}>
+                <FormSection number={4} title="Project Schedule" onVisible={handleSectionVisible} badgeVariant="solid-sm" errorIntensity="high" errorCount={sectionErrors[4] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                         {phaseFields.map((field, index) => (
                             <div
@@ -914,7 +733,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 </FormSection>
 
                 {/* 4. RENT ROLL */}
-                <FormSection number={5} title="Rent Roll" onVisible={handleSectionVisible} errorCount={sectionErrors[5] || 0}>
+                <FormSection number={5} title="Rent Roll" onVisible={handleSectionVisible} badgeVariant="solid-sm" errorIntensity="high" errorCount={sectionErrors[5] || 0}>
                     <div className="space-y-4 mb-4">
                         <AnimatePresence>
                             {unitFields.map((field, index) => {
@@ -1014,7 +833,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 </FormSection>
 
                 {/* 5. OTHER INCOME */}
-                <FormSection number={6} title="Other Income" onVisible={handleSectionVisible} errorCount={sectionErrors[6] || 0}>
+                <FormSection number={6} title="Other Income" onVisible={handleSectionVisible} badgeVariant="solid-sm" errorIntensity="high" errorCount={sectionErrors[6] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <GlassInput type="number" label="App Fees (Unit/Yr)" {...register('application_fees')} prefix="$" />
                         <GlassInput type="number" label="RUBS (Unit/Mo)" {...register('rubs')} prefix="$" />
@@ -1023,15 +842,15 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 </FormSection>
 
                 {/* 6. DEVELOPMENT BUDGET */}
-                <FormSection number={7} title="Development Budget" onVisible={handleSectionVisible} errorCount={sectionErrors[7] || 0}>
-                    <SubLabel>Land Costs</SubLabel>
+                <FormSection number={7} title="Development Budget" onVisible={handleSectionVisible} badgeVariant="solid-sm" errorIntensity="high" errorCount={sectionErrors[7] || 0}>
+                    <SubLabel color="#8A8A8A">Land Costs</SubLabel>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                         <GlassInput type="number" label="Purchase Price" {...register('land_purchase')} prefix="$" />
                         <GlassInput type="number" label="Carry Costs" {...register('carry_costs')} prefix="$" />
                         <GlassInput type="number" label="Broker Commission" {...register('broker_commission')} prefix="$" />
                     </div>
 
-                    <SubLabel>Soft Costs</SubLabel>
+                    <SubLabel color="#8A8A8A">Soft Costs</SubLabel>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
                         <GlassInput type="number" label="Architecture" {...register('architecture')} prefix="$" />
                         <GlassInput type="number" label="Engineering" {...register('engineering')} prefix="$" />
@@ -1042,7 +861,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                         <GlassInput type="number" label="Soft Contingency" {...register('soft_cost_contingency_percent')} suffix="%" />
                     </div>
 
-                    <SubLabel>{isValueAdd ? 'Renovation Costs' : 'Hard Costs'}</SubLabel>
+                    <SubLabel color="#8A8A8A">{isValueAdd ? 'Renovation Costs' : 'Hard Costs'}</SubLabel>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
                         <GlassInput type="number" label="Demolition" {...register('demolition')} prefix="$" />
                         <GlassInput type="number" label="Site Clearing" {...register('site_clearing')} prefix="$" />
@@ -1050,7 +869,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                         <GlassInput type="number" label="Hard Contingency" {...register('hard_cost_contingency_percent')} suffix="%" />
                     </div>
 
-                    <SubLabel>Financing Costs</SubLabel>
+                    <SubLabel color="#8A8A8A">Financing Costs</SubLabel>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <GlassInput type="number" label="Const. Interest Reserve (auto)" {...register('interest_reserve')} prefix="$" readOnly />
                         {mezzToggle && (
@@ -1060,10 +879,10 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 </FormSection>
 
                 {/* 7. DEBT ASSUMPTIONS */}
-                <FormSection number={8} title="Debt Assumptions" onVisible={handleSectionVisible} errorCount={sectionErrors[8] || 0}>
+                <FormSection number={8} title="Debt Assumptions" onVisible={handleSectionVisible} badgeVariant="solid-sm" errorIntensity="high" errorCount={sectionErrors[8] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                         <div>
-                            <SubLabel>Construction</SubLabel>
+                            <SubLabel color="#8A8A8A">Construction</SubLabel>
                             <div className="grid grid-cols-2 gap-4">
                                 <GlassInput type="number" label="Max LTV" {...register('const_max_ltv')} suffix="%" />
                                 <GlassInput type="number" label="Max LTC" {...register('const_max_ltc')} suffix="%" />
@@ -1076,7 +895,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                         </div>
 
                         <div>
-                            <SubLabel>Permanent</SubLabel>
+                            <SubLabel color="#8A8A8A">Permanent</SubLabel>
                             <div className="grid grid-cols-2 gap-4">
                                 <GlassInput type="number" label="Interest Rate" {...register('perm_interest_rate')} suffix="%" />
                                 <GlassInput type="number" label="Max LTV" {...register('perm_max_ltv')} suffix="%" />
@@ -1091,7 +910,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 </FormSection>
 
                 {/* 8. MEZZANINE DEBT */}
-                <FormSection number={9} title="Mezzanine Debt" onVisible={handleSectionVisible} errorCount={sectionErrors[9] || 0}>
+                <FormSection number={9} title="Mezzanine Debt" onVisible={handleSectionVisible} badgeVariant="solid-sm" errorIntensity="high" errorCount={sectionErrors[9] || 0}>
                     <GlassToggle label="Activate Mezzanine Constraint?" checked={!!mezzToggle} onChange={(v) => setValue('mezz_toggle', v)} />
                     {mezzToggle && (
                         <p className="text-[11px] font-body mt-2 ml-1" style={{ color: '#C8A960' }}>
@@ -1119,7 +938,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                 </FormSection>
 
                 {/* 9. EQUITY & PROMOTE */}
-                <FormSection number={10} title="Equity & Promote" onVisible={handleSectionVisible} errorCount={sectionErrors[10] || 0}>
+                <FormSection number={10} title="Equity & Promote" onVisible={handleSectionVisible} badgeVariant="solid-sm" errorIntensity="high" errorCount={sectionErrors[10] || 0}>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
                         <GlassInput type="number" label="GP Capital %" {...register('gp_capital_contribution')} suffix="%" />
                         <GlassInput type="number" label="GP Refi Share %" {...register('refi_proceeds_gp_share')} suffix="%" />
@@ -1147,7 +966,7 @@ export function NewDealForm({ editData, editDealId }: { editData?: any; editDeal
                         </div>
                     </div>
 
-                    <SubLabel>Promote Hurdles</SubLabel>
+                    <SubLabel color="#8A8A8A">Promote Hurdles</SubLabel>
 
                     <div className="space-y-3">
                         {hurdleFields.map((field, index) => {

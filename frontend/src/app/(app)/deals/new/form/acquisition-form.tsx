@@ -6,14 +6,18 @@ import { useForm, useFieldArray, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { PlusCircle, Trash2, ImagePlus, X, FileText } from 'lucide-react'
-import { motion, AnimatePresence, useInView } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { ModelSettingsSection, MODEL_SETTINGS_DEFAULTS, type ModelSettingsValues } from '@/components/ui/ModelSettingsSection'
 import { api } from '@/lib/api'
-import { fadeInUp, GOLD } from '@/lib/motion'
+import { GOLD } from '@/lib/motion'
 import { GlassInput } from '@/components/ui/GlassInput'
 import { GoldButton } from '@/components/ui/GoldButton'
+import { FormSection } from '@/components/form/FormSection'
+import { SubLabel } from '@/components/form/SubLabel'
+import { GlassToggle } from '@/components/form/GlassToggle'
+import { ProgressDots } from '@/components/form/ProgressDots'
 import { toast } from 'sonner'
 import { GoldDivider } from '@/components/ui/GoldDivider'
 
@@ -207,8 +211,6 @@ function mapAcquisitionFormToPayload(data: AcquisitionFormValues, modelSettings?
     return payload
 }
 
-// ─── Shared Inline Components ─────────────────────────────────────────
-
 const SECTION_NAMES = [
     'Calc Method',
     'Property Info',
@@ -219,186 +221,6 @@ const SECTION_NAMES = [
     'Loan',
     'Disposition',
 ]
-
-const sectionVariants = fadeInUp('precise')
-
-function FormSection({
-    number,
-    title,
-    children,
-    onVisible,
-    errorCount = 0,
-}: {
-    number: number
-    title: string
-    children: React.ReactNode
-    onVisible?: (n: number) => void
-    errorCount?: number
-}) {
-    const ref = useRef<HTMLDivElement>(null)
-    const isInView = useInView(ref, { once: false, amount: 0.3 })
-    const hasErrors = errorCount > 0
-
-    useEffect(() => {
-        if (isInView && onVisible) {
-            onVisible(number)
-        }
-    }, [isInView, number, onVisible])
-
-    return (
-        <motion.section
-            ref={ref}
-            id={`form-section-${number}`}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.1 }}
-            variants={sectionVariants}
-            className="relative overflow-hidden rounded-xl border p-6 mb-6 transition-all duration-300"
-            style={{
-                background: hasErrors ? 'rgba(198,40,40,0.03)' : '#FFFFFF',
-                borderColor: hasErrors ? 'rgba(198,40,40,0.15)' : '#E5E2DC',
-                boxShadow: hasErrors ? '0 0 20px rgba(198,40,40,0.06)' : '0 1px 4px rgba(0,0,0,0.05), 0 4px 16px rgba(0,0,0,0.03)',
-            }}
-        >
-            <div
-                className="absolute top-0 left-0 right-0 h-px pointer-events-none"
-                style={{
-                    background: hasErrors
-                        ? 'linear-gradient(90deg, transparent 10%, rgba(198,40,40,0.3), transparent 90%)'
-                        : `linear-gradient(90deg, transparent 10%, ${GOLD}0.25), transparent 90%)`,
-                }}
-            />
-            <div className="flex items-center gap-3 mb-6">
-                <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-mono font-medium shrink-0"
-                    style={{
-                        background: hasErrors ? 'rgba(198,40,40,0.1)' : `${GOLD}0.1)`,
-                        color: hasErrors ? '#C62828' : '#c8a960',
-                        border: `1px solid ${hasErrors ? 'rgba(198,40,40,0.2)' : `${GOLD}0.2)`}`,
-                        boxShadow: hasErrors ? '0 0 12px rgba(198,40,40,0.1)' : `0 0 12px ${GOLD}0.1)`,
-                    }}
-                >
-                    {number}
-                </div>
-                <h2
-                    className="font-display text-xl tracking-wide"
-                    style={{ color: '#1A1A1A' }}
-                >
-                    {title}
-                </h2>
-                {hasErrors && (
-                    <span
-                        className="text-[10px] font-mono px-2 py-0.5 rounded-full"
-                        style={{
-                            background: 'rgba(198,40,40,0.08)',
-                            color: '#C62828',
-                            border: '1px solid rgba(198,40,40,0.15)',
-                        }}
-                    >
-                        {errorCount} {errorCount === 1 ? 'issue' : 'issues'}
-                    </span>
-                )}
-            </div>
-            {children}
-        </motion.section>
-    )
-}
-
-function SubLabel({ children }: { children: React.ReactNode }) {
-    return (
-        <div className="flex items-center gap-3 mt-2 mb-4">
-            <div className="w-1 h-1 rounded-full" style={{ background: '#c8a960' }} />
-            <h3
-                className="text-xs font-medium uppercase tracking-wider"
-                style={{ color: '#6B6B6B' }}
-            >
-                {children}
-            </h3>
-            <div
-                className="flex-1 h-px"
-                style={{ background: 'linear-gradient(90deg, #E5E2DC, transparent)' }}
-            />
-        </div>
-    )
-}
-
-function GlassToggle({
-    label,
-    checked,
-    onChange,
-}: {
-    label: string
-    checked: boolean
-    onChange: (checked: boolean) => void
-}) {
-    return (
-        <div className="flex items-center justify-between">
-            {label && (
-                <span
-                    className="text-sm font-medium"
-                    style={{ color: '#6B6B6B' }}
-                >
-                    {label}
-                </span>
-            )}
-            <button
-                type="button"
-                role="switch"
-                aria-checked={checked}
-                onClick={() => onChange(!checked)}
-                className="relative inline-flex items-center w-11 h-6 rounded-full transition-all duration-300 cursor-pointer"
-                style={{
-                    background: checked ? 'rgba(200,169,96,0.6)' : '#E5E2DC',
-                    boxShadow: checked ? '0 0 12px rgba(200,169,96,0.3)' : 'none',
-                }}
-            >
-                <span
-                    className="absolute top-[2px] w-5 h-5 rounded-full bg-white transition-transform duration-300"
-                    style={{ transform: checked ? 'translateX(22px)' : 'translateX(2px)' }}
-                />
-            </button>
-        </div>
-    )
-}
-
-function ProgressDots({ activeSection, total }: { activeSection: number; total: number }) {
-    return (
-        <div className="fixed right-6 top-1/2 -translate-y-1/2 z-30 hidden lg:flex flex-col gap-2.5">
-            {Array.from({ length: total }).map((_, i) => {
-                const isActive = i + 1 === activeSection
-                const isPast = i + 1 < activeSection
-                return (
-                    <div key={i} className="relative group flex items-center justify-end">
-                        <div
-                            className="absolute right-5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap px-2 py-1 rounded text-[10px] font-body"
-                            style={{
-                                background: '#FFFFFF',
-                                border: '1px solid #E5E2DC',
-                                color: isActive ? '#c8a960' : '#6B6B6B',
-                            }}
-                        >
-                            {SECTION_NAMES[i] || `Section ${i + 1}`}
-                        </div>
-                        <div
-                            className="w-2 h-2 rounded-full transition-all duration-300 cursor-pointer"
-                            style={{
-                                background: isActive
-                                    ? '#c8a960'
-                                    : isPast
-                                    ? `${GOLD}0.5)`
-                                    : '#E5E2DC',
-                                boxShadow: isActive
-                                    ? `0 0 8px ${GOLD}0.5)`
-                                    : 'none',
-                                transform: isActive ? 'scale(1.5)' : 'scale(1)',
-                            }}
-                        />
-                    </div>
-                )
-            })}
-        </div>
-    )
-}
 
 // ─── Main Component ───────────────────────────────────────────────────
 
@@ -677,7 +499,7 @@ export default function AcquisitionForm({ editData, editDealId }: { editData?: a
             transition={{ duration: 0.4 }}
             className="pb-32"
         >
-            <ProgressDots activeSection={activeSection} total={sectionCount} />
+            <ProgressDots activeSection={activeSection} total={sectionCount} sectionNames={SECTION_NAMES} />
 
             {/* Page Header */}
             <motion.div
