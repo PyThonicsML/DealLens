@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from supabase import Client
 from app.api.dependencies import get_current_user, get_supabase, User
 from app.models.profile import CompanyProfileUpdate, CompanyProfileResponse
+from app.models.workspace import LogoUploadResponse
 import uuid
 
 router = APIRouter(
@@ -58,7 +59,7 @@ async def upsert_profile(
     return CompanyProfileResponse(**res.data[0])
 
 
-@router.post("/logo")
+@router.post("/logo", response_model=LogoUploadResponse)
 async def upload_logo(
     file: UploadFile = File(...),
     user: User = Depends(get_current_user),
