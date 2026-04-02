@@ -1,6 +1,7 @@
 'use client'
 
 import { use, useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, AlertCircle, CheckCircle2, RefreshCw, Pencil, Download, Building2, TrendingUp, TrendingDown } from 'lucide-react'
@@ -355,10 +356,12 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                             className="relative flex-shrink-0 w-32 h-24 rounded-xl overflow-hidden border cursor-pointer transition-all duration-200 hover:border-[#c8a960] hover:shadow-md"
                             style={{ borderColor: '#E5E2DC' }}
                         >
-                            <img
+                            <Image
                                 src={url}
                                 alt={`Property photo ${idx + 1}`}
-                                className="w-full h-full object-cover"
+                                fill
+                                sizes="128px"
+                                className="object-cover"
                             />
                         </button>
                     ))}

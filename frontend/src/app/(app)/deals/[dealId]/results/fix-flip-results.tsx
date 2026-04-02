@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import Image from 'next/image'
 import { useState } from 'react'
 import { ArrowLeft, AlertCircle, RefreshCw, DollarSign, Landmark, TrendingUp, Users, BarChart3, Download, Pencil } from 'lucide-react'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
@@ -306,10 +307,12 @@ export default function FixFlipResults({ dealId }: { dealId: string }) {
                                     className="relative flex-shrink-0 w-32 h-24 rounded-xl overflow-hidden border cursor-pointer transition-all duration-200 hover:border-[#c8a960] hover:shadow-md"
                                     style={{ borderColor: '#E5E2DC' }}
                                 >
-                                    <img
+                                    <Image
                                         src={url}
                                         alt={`Property photo ${idx + 1}`}
-                                        className="w-full h-full object-cover"
+                                        fill
+                                        sizes="128px"
+                                        className="object-cover"
                                     />
                                 </button>
                             ))}

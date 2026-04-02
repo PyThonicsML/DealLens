@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, AlertCircle, RefreshCw, Building2, TrendingUp, DollarSign, Landmark, BarChart3, Download, Pencil } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -237,10 +238,12 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                                     className="relative flex-shrink-0 w-32 h-24 rounded-xl overflow-hidden border cursor-pointer transition-all duration-200 hover:border-[#c8a960] hover:shadow-md"
                                     style={{ borderColor: '#E5E2DC' }}
                                 >
-                                    <img
+                                    <Image
                                         src={url}
                                         alt={`Property photo ${idx + 1}`}
-                                        className="w-full h-full object-cover"
+                                        fill
+                                        sizes="128px"
+                                        className="object-cover"
                                     />
                                 </button>
                             ))}
