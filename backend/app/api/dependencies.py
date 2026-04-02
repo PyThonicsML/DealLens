@@ -4,7 +4,13 @@ import jwt
 from jwt import PyJWKClient
 from pydantic import BaseModel
 from supabase import create_client, Client
+from supabase.lib.client_options import SyncClientOptions
 from app.core.config import settings
+
+_client_options = SyncClientOptions(
+    postgrest_client_timeout=10,
+    storage_client_timeout=20,
+)
 
 security = HTTPBearer(auto_error=not settings.DEV_BYPASS_AUTH)
 
@@ -78,11 +84,11 @@ def get_supabase(request: Request, credentials: HTTPAuthorizationCredentials = D
     Spawns an authenticated Supabase client by passing the active user JWT
     This forces Supabase to apply all RLS policies natively
     """
-    supabase: Client = create_client(settings.SUPABASE_URL, settings.SUPABASE_ANON_KEY)
+    supabase: Client = create_client(settings.SUPABASE_URL, settings.SUPABASE_ANON_KEY, options=_client_options)
 
     if settings.DEV_BYPASS_AUTH and credentials is None:
         # Use service role key for dev — bypasses RLS
-        supabase = create_client(settings.SUPABASE_URL, settings.SUPABASE_SERVICE_ROLE_KEY)
+        supabase = create_client(settings.SUPABASE_URL, settings.SUPABASE_SERVICE_ROLE_KEY, options=_client_options)
         return supabase
 
     token = credentials.credentials
