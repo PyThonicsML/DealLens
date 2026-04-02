@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
+import Image from 'next/image'
 import { motion } from 'framer-motion'
 import { fadeInUp, GOLD } from '@/lib/motion'
 import { GoldDivider } from '@/components/ui/GoldDivider'
@@ -147,10 +148,12 @@ export default function SettingsPage() {
                         }}
                     >
                         {profile.logo_url ? (
-                            <img
+                            <Image
                                 src={profile.logo_url}
                                 alt="Company logo"
-                                className="w-full h-full object-contain"
+                                fill
+                                sizes="96px"
+                                className="object-contain"
                             />
                         ) : (
                             <Building2 size={32} style={{ color: '#D9D5CD' }} />

@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
@@ -146,13 +147,15 @@ export default function PrintPage() {
                         {/* Hero image — takes 60% width */}
                         <button
                             onClick={() => setLightboxIndex(0)}
-                            className="rounded-lg overflow-hidden border cursor-pointer transition-all duration-200 hover:border-[#c8a960] hover:shadow-md"
+                            className="relative rounded-lg overflow-hidden border cursor-pointer transition-all duration-200 hover:border-[#c8a960] hover:shadow-md"
                             style={{ borderColor: '#E5E2DC', flex: '0 0 60%', height: '100%' }}
                         >
-                            <img
+                            <Image
                                 src={propertyImages[0]}
                                 alt="Property hero"
-                                className="w-full h-full object-cover"
+                                fill
+                                sizes="(max-width: 768px) 100vw, 60vw"
+                                className="object-cover"
                             />
                         </button>
                         {/* Thumbnail stack — up to 3, takes remaining 40% */}
@@ -165,10 +168,12 @@ export default function PrintPage() {
                                         className="flex-1 rounded-lg overflow-hidden border relative cursor-pointer transition-all duration-200 hover:border-[#c8a960] hover:shadow-md"
                                         style={{ borderColor: '#E5E2DC' }}
                                     >
-                                        <img
+                                        <Image
                                             src={url}
                                             alt={`Property photo ${idx + 2}`}
-                                            className="w-full h-full object-cover"
+                                            fill
+                                            sizes="200px"
+                                            className="object-cover"
                                         />
                                         {/* "+N more" badge on last thumbnail if more images exist */}
                                         {idx === 2 && propertyImages.length > 4 && (
