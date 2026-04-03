@@ -13,6 +13,7 @@ from app.models.workspace import (
     DealDocumentResponse, DealNoteCreate, DealNoteResponse,
     OMExtractionResponse, PhotoUploadResponse, PhotoDeleteResponse, SignedUrlResponse,
 )
+from app.models.scenario import DealScenarioCreate, DealScenarioResponse
 from app.core.rate_limit import limiter
 from app.core.config import settings
 from app.services.cash_flow import calculate_cash_flow_statement
@@ -589,4 +590,179 @@ async def delete_deal_note(
         .execute()
     if not result.data:
         raise HTTPException(status_code=404, detail="Note not found")
+    return None
+
+
+# --- SCENARIOS ---
+
+MAX_SCENARIOS_PER_DEAL = 3
+
+
+def _run_scenario_engine(proforma: dict, model_settings_override: dict) -> dict:
+    """Run the calculation engine with overridden model_settings. Returns engine result dict."""
+    import hashlib
+    import json
+    from app.models.proforma import ProformaModel, DealType, ModelSettings
+    from app.services.orchestrator import build_120_month_cash_flow
+    from app.services.refinance_engine import build_refinance_proforma
+    from app.services.fix_and_flip_engine import build_fix_and_flip_proforma
+    from app.services.input_validator import validate_inputs
+    from app.services.output_validator import validate_outputs, flag_unusual_outputs
+
+    # Override model_settings in the proforma before parsing
+    proforma_copy = {**proforma, "model_settings": model_settings_override}
+    model = ProformaModel(**proforma_copy)
+
+    if model.deal_type == DealType.existing_cashflow:
+        raise ValueError(f"Deal type '{model.deal_type.value}' is not yet implemented")
+
+    # Input validation
+    validation = validate_inputs(model)
+    if validation["errors"]:
+        raise ValueError(f"{len(validation['errors'])} validation error(s): {validation['errors']}")
+
+    # Thread model_settings to sub-engines
+    if model.model_settings is not None:
+        if model.refinance is not None and model.refinance.model_settings is None:
+            model.refinance.model_settings = model.model_settings
+        if model.fix_and_flip is not None and model.fix_and_flip.model_settings is None:
+            model.fix_and_flip.model_settings = model.model_settings
+
+    # Run engine
+    if model.deal_type == DealType.refinance:
+        res = build_refinance_proforma(model.refinance)
+    elif model.deal_type == DealType.fix_and_flip:
+        res = build_fix_and_flip_proforma(model.fix_and_flip)
+    else:
+        res = build_120_month_cash_flow(model)
+
+    # Cross-validation + output flags
+    cross_validation = validate_outputs(res, model.deal_type.value)
+    output_flags = flag_unusual_outputs(res, model.deal_type.value)
+
+    # Hash proforma for staleness tracking
+    proforma_hash = hashlib.md5(json.dumps(proforma, sort_keys=True, default=str).encode()).hexdigest()
+
+    return {
+        "data": res,
+        "warnings": validation["warnings"] if validation["warnings"] else None,
+        "cross_validation": cross_validation,
+        "output_flags": output_flags if output_flags else None,
+        "proforma_hash": proforma_hash,
+    }
+
+
+@router.post("/{deal_id}/scenarios", response_model=DealScenarioResponse, status_code=201)
+@limiter.limit("10/minute")
+async def create_deal_scenario(
+    request: Request,
+    deal_id: str,
+    payload: DealScenarioCreate,
+    user: User = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """Create a scenario: run the engine with overridden model_settings and cache the result."""
+    # Verify deal exists
+    deal = supabase.table("deals").select("proforma_data").eq("deal_id", deal_id).eq("status", "active").execute()
+    if not deal.data:
+        raise HTTPException(status_code=404, detail="Deal not found")
+
+    # Enforce scenario limit
+    existing = supabase.table("deal_scenarios").select("id").eq("deal_id", deal_id).execute()
+    if len(existing.data) >= MAX_SCENARIOS_PER_DEAL:
+        raise HTTPException(status_code=409, detail=f"Maximum {MAX_SCENARIOS_PER_DEAL} scenarios per deal")
+
+    proforma = deal.data[0]["proforma_data"]
+    settings_dict = payload.model_settings.model_dump()
+
+    try:
+        engine_result = _run_scenario_engine(proforma, settings_dict)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except Exception as e:
+        logger.error(f"Scenario engine failed for deal {deal_id}: {e}", exc_info=True)
+        raise HTTPException(status_code=400, detail=f"Calculation engine failed: {str(e)}")
+
+    row = supabase.table("deal_scenarios").insert({
+        "deal_id": deal_id,
+        "user_id": user.id,
+        "name": payload.name,
+        "preset": payload.preset,
+        "model_settings": settings_dict,
+        "result_cache": engine_result["data"],
+        "proforma_hash": engine_result["proforma_hash"],
+    }).execute()
+
+    return DealScenarioResponse(**row.data[0])
+
+
+@router.get("/{deal_id}/scenarios", response_model=List[DealScenarioResponse])
+async def list_deal_scenarios(
+    deal_id: str,
+    user: User = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """List all scenarios for a deal, sorted by creation date."""
+    result = supabase.table("deal_scenarios") \
+        .select("*") \
+        .eq("deal_id", deal_id) \
+        .order("created_at", desc=False) \
+        .execute()
+    return [DealScenarioResponse(**r) for r in result.data]
+
+
+@router.post("/{deal_id}/scenarios/{scenario_id}/recalculate", response_model=DealScenarioResponse)
+@limiter.limit("10/minute")
+async def recalculate_scenario(
+    request: Request,
+    deal_id: str,
+    scenario_id: str,
+    user: User = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """Re-run the engine with the scenario's stored model_settings against current proforma_data."""
+    # Get current proforma
+    deal = supabase.table("deals").select("proforma_data").eq("deal_id", deal_id).eq("status", "active").execute()
+    if not deal.data:
+        raise HTTPException(status_code=404, detail="Deal not found")
+
+    # Get scenario
+    scenario = supabase.table("deal_scenarios").select("*").eq("id", scenario_id).eq("deal_id", deal_id).execute()
+    if not scenario.data:
+        raise HTTPException(status_code=404, detail="Scenario not found")
+
+    proforma = deal.data[0]["proforma_data"]
+    settings_dict = scenario.data[0]["model_settings"]
+
+    try:
+        engine_result = _run_scenario_engine(proforma, settings_dict)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except Exception as e:
+        logger.error(f"Scenario recalculate failed for {scenario_id}: {e}", exc_info=True)
+        raise HTTPException(status_code=400, detail=f"Calculation engine failed: {str(e)}")
+
+    updated = supabase.table("deal_scenarios").update({
+        "result_cache": engine_result["data"],
+        "proforma_hash": engine_result["proforma_hash"],
+    }).eq("id", scenario_id).execute()
+
+    return DealScenarioResponse(**updated.data[0])
+
+
+@router.delete("/{deal_id}/scenarios/{scenario_id}", status_code=204)
+async def delete_deal_scenario(
+    deal_id: str,
+    scenario_id: str,
+    user: User = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """Delete a scenario."""
+    result = supabase.table("deal_scenarios") \
+        .delete() \
+        .eq("id", scenario_id) \
+        .eq("deal_id", deal_id) \
+        .execute()
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Scenario not found")
     return None

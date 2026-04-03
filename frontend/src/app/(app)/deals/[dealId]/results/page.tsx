@@ -23,8 +23,9 @@ import { MathVerified } from '@/components/ui/MathVerified'
 import { OutputFlags } from '@/components/ui/OutputFlags'
 import DocumentsTab from './DocumentsTab'
 import NotesTab from './NotesTab'
+import ScenariosTab from './ScenariosTab'
 
-type WorkspaceTab = 'results' | 'documents' | 'notes'
+type WorkspaceTab = 'results' | 'documents' | 'notes' | 'scenarios'
 
 export default function DealResultsPage({ params }: { params: Promise<{ dealId: string }> }) {
     const router = useRouter()
@@ -60,6 +61,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
             <div>
                 <WorkspaceTabs activeTab={activeTab} onTabChange={setActiveTab} docCount={docCount} noteCount={noteCount} />
                 {activeTab === 'results' && <RefinanceResults dealId={dealId} />}
+                {activeTab === 'scenarios' && <ScenariosTab dealId={dealId} deal={deal} calcResponse={calcResponse} />}
                 {activeTab === 'documents' && <DocumentsTab dealId={dealId} onCountChange={setDocCount} />}
                 {activeTab === 'notes' && <NotesTab dealId={dealId} onCountChange={setNoteCount} />}
             </div>
@@ -70,6 +72,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
             <div>
                 <WorkspaceTabs activeTab={activeTab} onTabChange={setActiveTab} docCount={docCount} noteCount={noteCount} />
                 {activeTab === 'results' && <FixFlipResults dealId={dealId} />}
+                {activeTab === 'scenarios' && <ScenariosTab dealId={dealId} deal={deal} calcResponse={calcResponse} />}
                 {activeTab === 'documents' && <DocumentsTab dealId={dealId} onCountChange={setDocCount} />}
                 {activeTab === 'notes' && <NotesTab dealId={dealId} onCountChange={setNoteCount} />}
             </div>
@@ -217,6 +220,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
         <WorkspaceTabs activeTab={activeTab} onTabChange={setActiveTab} docCount={docCount} noteCount={noteCount} />
         {activeTab === 'documents' && <DocumentsTab dealId={dealId} onCountChange={setDocCount} />}
         {activeTab === 'notes' && <NotesTab dealId={dealId} onCountChange={setNoteCount} />}
+        {activeTab === 'scenarios' && <ScenariosTab dealId={dealId} deal={deal} calcResponse={calcResponse} />}
         {activeTab === 'results' && (
         <motion.div
             variants={staggerContainer(0.1, 0.05)}
@@ -1015,6 +1019,7 @@ function WorkspaceTabs({
 }) {
     const tabs: { key: WorkspaceTab; label: string; count?: number }[] = [
         { key: 'results', label: 'Results' },
+        { key: 'scenarios', label: 'Scenarios' },
         { key: 'documents', label: 'Documents', count: docCount },
         { key: 'notes', label: 'Notes', count: noteCount },
     ]
