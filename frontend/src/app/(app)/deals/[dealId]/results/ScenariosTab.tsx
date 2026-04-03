@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, X, RefreshCw, Loader2, Beaker } from 'lucide-react'
+import { Plus, X, RefreshCw, Loader2, Beaker, Settings2, AlertTriangle, ArrowRight } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { api } from '@/lib/api'
 import { formatCurrency, formatPercent, formatMultiple } from '@/lib/formatters'
 import { fadeInUp, GOLD } from '@/lib/motion'
@@ -98,6 +99,62 @@ const DEFAULT_SETTINGS: Record<string, string> = {
     rent_growth_model: 'blended',
 }
 
+// Dropdown options for the Custom Scenario modal
+const TOGGLE_OPTIONS: { key: string; label: string; options: { value: string; label: string }[] }[] = [
+    {
+        key: 'debt_sizing_method',
+        label: 'Debt Sizing',
+        options: [
+            { value: 'dscr', label: 'DSCR-constrained' },
+            { value: 'ltv', label: 'Max LTV' },
+            { value: 'min_both', label: 'Min(DSCR, LTV)' },
+        ],
+    },
+    {
+        key: 'construction_draws',
+        label: 'Construction Draws',
+        options: [
+            { value: 's_curve', label: 'S-curve draws' },
+            { value: 'straight_line', label: 'Even monthly draws' },
+        ],
+    },
+    {
+        key: 'waterfall_structure',
+        label: 'Waterfall Structure',
+        options: [
+            { value: 'two_tier', label: '2-tier waterfall' },
+            { value: 'one_tier', label: '1-tier' },
+            { value: 'three_tier', label: '3-tier' },
+        ],
+    },
+    {
+        key: 'exit_valuation',
+        label: 'Exit Valuation',
+        options: [
+            { value: 'cap_rate', label: 'Cap rate exit' },
+            { value: 'price_per_unit', label: 'Price/unit exit' },
+            { value: 'price_per_sf', label: 'Price/SF exit' },
+        ],
+    },
+    {
+        key: 'rent_growth_model',
+        label: 'Rent Growth Model',
+        options: [
+            { value: 'blended', label: 'Blended growth' },
+            { value: 'per_unit', label: 'Per-unit growth' },
+        ],
+    },
+    {
+        key: 'hold_period_months',
+        label: 'Hold Period',
+        options: [
+            { value: '60', label: '5 years (60 mo)' },
+            { value: '84', label: '7 years (84 mo)' },
+            { value: '120', label: '10 years (120 mo)' },
+        ],
+    },
+]
+
 function toggleLabel(key: string, value: string): string {
     return TOGGLE_LABELS[key]?.[value] || value
 }
@@ -177,7 +234,12 @@ function formatMetric(val: number | null, format: string): string {
 
 export default function ScenariosTab({ dealId, deal, calcResponse }: ScenariosTabProps) {
     const queryClient = useQueryClient()
+    const router = useRouter()
     const [creating, setCreating] = useState<string | null>(null)
+    const [confirmApplyId, setConfirmApplyId] = useState<string | null>(null)
+    const [customModalOpen, setCustomModalOpen] = useState(false)
+    const [customSettings, setCustomSettings] = useState<Record<string, string>>(() => ({ ...DEFAULT_SETTINGS, hold_period_months: '120' }))
+    const [customName, setCustomName] = useState('')
 
     const dealType = deal?.proforma_data?.deal_type || 'ground_up'
     const metrics = getMetricsForDealType(dealType)
@@ -204,6 +266,38 @@ export default function ScenariosTab({ dealId, deal, calcResponse }: ScenariosTa
         },
     })
 
+    // Current proforma hash from base calculation
+    const baseProformaHash: string | null = calcResponse?.proforma_hash ?? null
+
+    // Recalculate scenario
+    const recalcMutation = useMutation({
+        mutationFn: (scenarioId: string) =>
+            api.post(`/api/v1/deals/${dealId}/scenarios/${scenarioId}/recalculate`, {}),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['dealScenarios', dealId] })
+            toast.success('Scenario recalculated')
+        },
+        onError: () => toast.error('Failed to recalculate scenario'),
+    })
+
+    // Apply scenario settings to deal
+    const applyMutation = useMutation({
+        mutationFn: (settings: Record<string, any>) =>
+            api.patch(`/api/v1/deals/${dealId}/model-settings`, settings),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['deal', dealId] })
+            queryClient.invalidateQueries({ queryKey: ['dealCalc', dealId] })
+            setConfirmApplyId(null)
+            toast.success('Model settings applied — recalculating...')
+            // Redirect to results tab by reloading the page (triggers /calculate)
+            router.push(`/deals/${dealId}/results`)
+        },
+        onError: () => {
+            setConfirmApplyId(null)
+            toast.error('Failed to apply settings')
+        },
+    })
+
     // Delete scenario
     const deleteMutation = useMutation({
         mutationFn: (scenarioId: string) =>
@@ -226,6 +320,27 @@ export default function ScenariosTab({ dealId, deal, calcResponse }: ScenariosTa
             preset: preset.key,
             model_settings: preset.settings,
         })
+    }
+
+    const handleCustomSubmit = () => {
+        if (scenarios.length >= 3) {
+            toast.error('Maximum 3 comparison scenarios per deal')
+            return
+        }
+        const name = customName.trim() || 'Custom Scenario'
+        const settings: Record<string, any> = {
+            ...customSettings,
+            hold_period_months: parseInt(customSettings.hold_period_months, 10),
+        }
+        setCreating('custom')
+        setCustomModalOpen(false)
+        createMutation.mutate({
+            name,
+            preset: 'custom',
+            model_settings: settings,
+        })
+        setCustomName('')
+        setCustomSettings({ ...DEFAULT_SETTINGS, hold_period_months: '120' })
     }
 
     const canAdd = scenarios.length < 3
@@ -318,12 +433,191 @@ export default function ScenariosTab({ dealId, deal, calcResponse }: ScenariosTa
                         </button>
                     )
                 })}
+                {/* Custom pill */}
+                <button
+                    onClick={() => setCustomModalOpen(true)}
+                    disabled={!canAdd || createMutation.isPending}
+                    className="px-4 py-2 rounded-full text-sm font-body font-medium transition-all duration-200 cursor-pointer disabled:cursor-not-allowed"
+                    style={
+                        !canAdd
+                            ? { background: '#F4F2ED', border: '1.5px solid #E5E2DC', color: '#ACACAC' }
+                            : { background: '#FFFFFF', border: '1.5px dashed #c8a960', color: '#c8a960' }
+                    }
+                >
+                    <span className="flex items-center gap-1.5">
+                        <Settings2 size={14} /> Custom
+                    </span>
+                </button>
+
+                {creating === 'custom' && (
+                    <span className="flex items-center gap-2 text-sm font-body" style={{ color: '#8A8A8A' }}>
+                        <Loader2 size={14} className="animate-spin" />
+                        Running custom scenario...
+                    </span>
+                )}
+
                 {!canAdd && (
                     <span className="text-xs font-body ml-1" style={{ color: '#ACACAC' }}>
-                        All presets added
+                        Max 3 scenarios
                     </span>
                 )}
             </div>
+
+            {/* CUSTOM SCENARIO MODAL */}
+            <AnimatePresence>
+                {customModalOpen && (
+                    <motion.div
+                        className="fixed inset-0 z-50 flex items-center justify-center"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                    >
+                        {/* Backdrop */}
+                        <div
+                            className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+                            onClick={() => setCustomModalOpen(false)}
+                        />
+
+                        {/* Modal */}
+                        <motion.div
+                            className="relative w-full max-w-lg rounded-2xl border shadow-xl p-6"
+                            style={{ background: '#FFFFFF', borderColor: '#E5E2DC' }}
+                            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                            transition={{ duration: 0.2 }}
+                        >
+                            <div className="flex items-center justify-between mb-5">
+                                <h3 className="font-display text-lg" style={{ color: '#1A1A1A' }}>
+                                    Custom Scenario
+                                </h3>
+                                <button
+                                    onClick={() => setCustomModalOpen(false)}
+                                    className="p-1 rounded-lg hover:bg-gray-100 transition cursor-pointer"
+                                >
+                                    <X size={18} style={{ color: '#8A8A8A' }} />
+                                </button>
+                            </div>
+
+                            {/* Scenario name */}
+                            <div className="mb-4">
+                                <label className="block text-xs font-body font-medium uppercase tracking-wider mb-1.5" style={{ color: '#6B6B6B' }}>
+                                    Scenario Name
+                                </label>
+                                <input
+                                    type="text"
+                                    value={customName}
+                                    onChange={(e) => setCustomName(e.target.value)}
+                                    placeholder="Custom Scenario"
+                                    maxLength={100}
+                                    className="w-full px-3 py-2 rounded-lg border text-sm font-body focus:outline-none focus:ring-2 focus:ring-[#c8a960]/30"
+                                    style={{ borderColor: '#E5E2DC', color: '#1A1A1A' }}
+                                />
+                            </div>
+
+                            {/* 6 toggle dropdowns */}
+                            <div className="space-y-3 mb-6">
+                                {TOGGLE_OPTIONS.map((toggle) => (
+                                    <div key={toggle.key}>
+                                        <label className="block text-xs font-body font-medium uppercase tracking-wider mb-1" style={{ color: '#6B6B6B' }}>
+                                            {toggle.label}
+                                        </label>
+                                        <select
+                                            value={customSettings[toggle.key]}
+                                            onChange={(e) => setCustomSettings((prev) => ({ ...prev, [toggle.key]: e.target.value }))}
+                                            className="w-full px-3 py-2 rounded-lg border text-sm font-body bg-white focus:outline-none focus:ring-2 focus:ring-[#c8a960]/30 cursor-pointer"
+                                            style={{ borderColor: '#E5E2DC', color: '#1A1A1A' }}
+                                        >
+                                            {toggle.options.map((opt) => (
+                                                <option key={opt.value} value={opt.value}>
+                                                    {opt.label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Actions */}
+                            <div className="flex justify-end gap-3">
+                                <button
+                                    onClick={() => setCustomModalOpen(false)}
+                                    className="px-4 py-2 rounded-lg text-sm font-body font-medium transition cursor-pointer hover:bg-gray-50"
+                                    style={{ color: '#6B6B6B', border: '1px solid #E5E2DC' }}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={handleCustomSubmit}
+                                    className="px-5 py-2 rounded-lg text-sm font-body font-semibold text-white transition cursor-pointer"
+                                    style={{ background: '#c8a960' }}
+                                >
+                                    Run Scenario
+                                </button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* APPLY CONFIRMATION DIALOG */}
+            <AnimatePresence>
+                {confirmApplyId && (() => {
+                    const scenario = scenarios.find((s) => s.id === confirmApplyId)
+                    if (!scenario) return null
+                    return (
+                        <motion.div
+                            className="fixed inset-0 z-50 flex items-center justify-center"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                        >
+                            <div
+                                className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+                                onClick={() => setConfirmApplyId(null)}
+                            />
+                            <motion.div
+                                className="relative w-full max-w-sm rounded-2xl border shadow-xl p-6"
+                                style={{ background: '#FFFFFF', borderColor: '#E5E2DC' }}
+                                initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                                animate={{ opacity: 1, scale: 1, y: 0 }}
+                                exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                                transition={{ duration: 0.2 }}
+                            >
+                                <h3 className="font-display text-lg mb-2" style={{ color: '#1A1A1A' }}>
+                                    Apply "{scenario.name}" to Deal?
+                                </h3>
+                                <p className="text-sm font-body mb-5" style={{ color: '#6B6B6B' }}>
+                                    This will overwrite your deal&apos;s model settings with this scenario&apos;s methodology toggles and recalculate your results.
+                                </p>
+                                <div className="flex justify-end gap-3">
+                                    <button
+                                        onClick={() => setConfirmApplyId(null)}
+                                        className="px-4 py-2 rounded-lg text-sm font-body font-medium transition cursor-pointer hover:bg-gray-50"
+                                        style={{ color: '#6B6B6B', border: '1px solid #E5E2DC' }}
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={() => applyMutation.mutate(scenario.model_settings)}
+                                        disabled={applyMutation.isPending}
+                                        className="px-5 py-2 rounded-lg text-sm font-body font-semibold text-white transition cursor-pointer disabled:opacity-50"
+                                        style={{ background: '#c8a960' }}
+                                    >
+                                        {applyMutation.isPending ? (
+                                            <span className="flex items-center gap-2">
+                                                <Loader2 size={14} className="animate-spin" /> Applying...
+                                            </span>
+                                        ) : (
+                                            'Apply & Recalculate'
+                                        )}
+                                    </button>
+                                </div>
+                            </motion.div>
+                        </motion.div>
+                    )
+                })()}
+            </AnimatePresence>
 
             {/* COMPARISON TABLE */}
             {!baseData && !isLoading && (
@@ -351,32 +645,68 @@ export default function ScenariosTab({ dealId, deal, calcResponse }: ScenariosTa
                                 Metric
                             </span>
                         </div>
-                        {columns.map((col) => (
-                            <div
-                                key={col.id}
-                                className="p-4 text-center"
-                                style={{
-                                    background: col.isBase ? '#FAFAF8' : '#FFFFFF',
-                                    borderLeft: '1px solid #E5E2DC',
-                                }}
-                            >
-                                <div className="font-body text-sm font-semibold" style={{ color: '#1A1A1A' }}>
-                                    {col.name}
+                        {columns.map((col) => {
+                            const scenario = !col.isBase ? scenarios.find((s) => s.id === col.id) : null
+                            const isStale = scenario && baseProformaHash && scenario.proforma_hash !== baseProformaHash
+                            return (
+                                <div
+                                    key={col.id}
+                                    className="p-4 text-center"
+                                    style={{
+                                        background: col.isBase ? '#FAFAF8' : '#FFFFFF',
+                                        borderLeft: '1px solid #E5E2DC',
+                                    }}
+                                >
+                                    <div className="font-body text-sm font-semibold" style={{ color: '#1A1A1A' }}>
+                                        {col.name}
+                                    </div>
+                                    <div className="text-[11px] font-body mt-0.5" style={{ color: '#8A8A8A' }}>
+                                        {col.subtitle}
+                                    </div>
+                                    {isStale && (
+                                        <div className="mt-1.5 flex flex-col items-center gap-1">
+                                            <span
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-body font-semibold"
+                                                style={{ background: 'rgba(217,119,6,0.1)', color: '#B45309' }}
+                                            >
+                                                <AlertTriangle size={10} /> Outdated
+                                            </span>
+                                            <button
+                                                onClick={() => recalcMutation.mutate(col.id)}
+                                                disabled={recalcMutation.isPending}
+                                                className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-body font-medium transition-all duration-150 hover:bg-amber-50 cursor-pointer disabled:opacity-50"
+                                                style={{ color: '#B45309', border: '1px solid rgba(180,83,9,0.2)' }}
+                                            >
+                                                {recalcMutation.isPending ? (
+                                                    <Loader2 size={10} className="animate-spin" />
+                                                ) : (
+                                                    <RefreshCw size={10} />
+                                                )}
+                                                Recalculate
+                                            </button>
+                                        </div>
+                                    )}
+                                    {!col.isBase && (
+                                        <div className="flex items-center justify-center gap-2 mt-2">
+                                            <button
+                                                onClick={() => setConfirmApplyId(col.id)}
+                                                className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-body font-medium transition-all duration-150 hover:bg-amber-50 cursor-pointer"
+                                                style={{ color: '#92702A', border: '1px solid rgba(200,169,96,0.3)' }}
+                                            >
+                                                <ArrowRight size={10} /> Apply to Deal
+                                            </button>
+                                            <button
+                                                onClick={() => deleteMutation.mutate(col.id)}
+                                                className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-body transition-all duration-150 hover:bg-red-50 cursor-pointer"
+                                                style={{ color: '#C62828', border: '1px solid rgba(198,40,40,0.15)' }}
+                                            >
+                                                <X size={10} /> Remove
+                                            </button>
+                                        </div>
+                                    )}
                                 </div>
-                                <div className="text-[11px] font-body mt-0.5" style={{ color: '#8A8A8A' }}>
-                                    {col.subtitle}
-                                </div>
-                                {!col.isBase && (
-                                    <button
-                                        onClick={() => deleteMutation.mutate(col.id)}
-                                        className="flex items-center gap-1 mt-2 px-2 py-0.5 rounded text-[10px] font-body transition-all duration-150 hover:bg-red-50 cursor-pointer mx-auto"
-                                        style={{ color: '#C62828', border: '1px solid rgba(198,40,40,0.15)' }}
-                                    >
-                                        <X size={10} /> Remove
-                                    </button>
-                                )}
-                            </div>
-                        ))}
+                            )
+                        })}
                     </div>
 
                     {/* Metric rows */}
