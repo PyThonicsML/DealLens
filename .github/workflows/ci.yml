@@ -1,0 +1,37 @@
+name: CI — Backend Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    env:
+      SUPABASE_URL: https://fake.supabase.co
+      SUPABASE_ANON_KEY: fake-anon-key
+      SUPABASE_JWT_SECRET: fake-jwt-secret-for-ci-only
+      DEV_BYPASS_AUTH: "false"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.9
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          cd backend
+          pip install -r requirements.txt
+
+      - name: Run tests
+        run: |
+          cd backend
+          python -m pytest tests/ --ignore=tests/test_integration.py -q
