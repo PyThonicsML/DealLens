@@ -67,22 +67,22 @@ def _apply_refinance(proforma: dict, samples: Dict[str, float]) -> None:
         if "loan_assumptions" in refi:
             refi["loan_assumptions"]["cap_rate"] = samples["exit_cap_rate"]
     if "vacancy_rate" in samples:
-        if "operating_expenses" in refi:
-            refi["operating_expenses"]["residential_vacancy_rate"] = samples["vacancy_rate"]
-            refi["operating_expenses"]["commercial_vacancy_rate"] = samples["vacancy_rate"]
-            refi["operating_expenses"]["other_income_vacancy_rate"] = samples["vacancy_rate"]
+        # Vacancy rates are at refinance root level, not nested
+        refi["residential_vacancy_rate"] = samples["vacancy_rate"]
+        refi["commercial_vacancy_rate"] = samples["vacancy_rate"]
+        refi["other_income_vacancy_rate"] = samples["vacancy_rate"]
     if "interest_rate" in samples:
         if "loan_assumptions" in refi:
             refi["loan_assumptions"]["interest_rate"] = samples["interest_rate"]
     if "rent_growth" in samples:
-        if "operating_expenses" in refi:
-            rate = samples["rent_growth"]
-            refi["operating_expenses"]["residential_rent_growth"] = [rate] * 5
-            refi["operating_expenses"]["commercial_rent_growth"] = [rate] * 5
+        rate = samples["rent_growth"]
+        if "growth_rates" in refi:
+            refi["growth_rates"]["residential_rent_growth"] = [rate] * 5
+            refi["growth_rates"]["commercial_rent_growth"] = [rate] * 5
     if "opex_growth" in samples:
-        if "operating_expenses" in refi:
-            rate = samples["opex_growth"]
-            refi["operating_expenses"]["opex_growth"] = [rate] * 5
+        rate = samples["opex_growth"]
+        if "growth_rates" in refi:
+            refi["growth_rates"]["expense_inflation"] = [rate] * 5
 
 
 def _apply_fix_flip(proforma: dict, samples: Dict[str, float]) -> None:
@@ -235,6 +235,14 @@ def _run_sensitivity(
 
 def run_monte_carlo(proforma: dict, request: MonteCarloRequest) -> dict:
     """Run N simulations with randomized inputs, return distribution statistics."""
+    from app.models.monte_carlo import RANGES_BY_DEAL_TYPE
+
+    deal_type = proforma.get("deal_type", "ground_up")
+    allowed = RANGES_BY_DEAL_TYPE.get(deal_type, RANGES_BY_DEAL_TYPE["ground_up"])
+
+    # Filter to only ranges valid for this deal type
+    active_ranges = {k: v for k, v in request.ranges.items() if k in allowed}
+
     irr_results: List[float] = []
     em_results: List[float] = []
     failures = 0
@@ -244,7 +252,7 @@ def run_monte_carlo(proforma: dict, request: MonteCarloRequest) -> dict:
 
         # Sample each variable uniformly within its range
         samples = {}
-        for var_name, rng in request.ranges.items():
+        for var_name, rng in active_ranges.items():
             samples[var_name] = random.uniform(rng.min, rng.max)
 
         _apply_overrides(p, samples)
@@ -275,8 +283,8 @@ def run_monte_carlo(proforma: dict, request: MonteCarloRequest) -> dict:
     above = sum(1 for v in irr_results if v > request.target_irr)
     prob_above = round(above / len(irr_results), 4)
 
-    # Sensitivity analysis
-    sens_var, sens_delta = _run_sensitivity(proforma, request.ranges)
+    # Sensitivity analysis (only on active ranges)
+    sens_var, sens_delta = _run_sensitivity(proforma, active_ranges)
 
     return MonteCarloResponse(
         simulations_run=len(irr_results),
