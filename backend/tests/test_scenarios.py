@@ -172,3 +172,62 @@ class TestScenarioValidation:
 
         assert "data" in result
         assert result["data"]["project_irr"] is not None
+
+
+# ---------------------------------------------------------------------------
+# Proforma hash in calculate response (#11 stale cache detection)
+# ---------------------------------------------------------------------------
+
+class TestProformaHashInCalculate:
+    def test_scenario_engine_hash_matches_manual_hash(self):
+        """proforma_hash from _run_scenario_engine should match md5 of the proforma JSON."""
+        proforma = get_exact_maple_avenue_proforma()
+        settings = get_preset_settings("conservative_lender").model_dump()
+        result = _run_scenario_engine(proforma, settings)
+
+        expected_hash = hashlib.md5(
+            json.dumps(proforma, sort_keys=True, default=str).encode()
+        ).hexdigest()
+        assert result["proforma_hash"] == expected_hash
+
+    def test_different_proforma_different_hash(self):
+        """Modifying the proforma should change the hash (stale detection)."""
+        proforma1 = get_exact_maple_avenue_proforma()
+        settings = get_preset_settings("conservative_lender").model_dump()
+        r1 = _run_scenario_engine(proforma1, settings)
+
+        proforma2 = get_exact_maple_avenue_proforma()
+        proforma2["dashboard"]["project_title"] = "Modified Deal"
+        r2 = _run_scenario_engine(proforma2, settings)
+
+        assert r1["proforma_hash"] != r2["proforma_hash"]
+
+
+# ---------------------------------------------------------------------------
+# ModelSettings validation for PATCH endpoint (#9 apply to deal)
+# ---------------------------------------------------------------------------
+
+class TestModelSettingsValidation:
+    def test_valid_model_settings_accepted(self):
+        """Valid settings dict should parse to ModelSettings without error."""
+        settings = {
+            "debt_sizing_method": "ltv",
+            "waterfall_structure": "two_tier",
+            "exit_valuation": "cap_rate",
+            "construction_draws": "s_curve",
+            "rent_growth_model": "blended",
+            "hold_period_months": 120,
+        }
+        ms = ModelSettings(**settings)
+        assert ms.debt_sizing_method == DebtSizingMethod.ltv
+
+    def test_invalid_debt_sizing_rejected(self):
+        """Invalid enum value should raise validation error."""
+        with pytest.raises(Exception):
+            ModelSettings(debt_sizing_method="invalid_method")
+
+    def test_partial_settings_use_defaults(self):
+        """Omitted fields should fall back to ModelSettings defaults."""
+        ms = ModelSettings(debt_sizing_method=DebtSizingMethod.ltv)
+        assert ms.construction_draws == ConstructionDraws.s_curve  # default
+        assert ms.hold_period_months == 120  # default
