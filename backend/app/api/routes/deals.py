@@ -14,6 +14,7 @@ from app.models.workspace import (
     OMExtractionResponse, PhotoUploadResponse, PhotoDeleteResponse, SignedUrlResponse,
 )
 from app.models.scenario import DealScenarioCreate, DealScenarioResponse
+from app.models.monte_carlo import MonteCarloRequest
 from app.core.rate_limit import limiter
 from app.core.config import settings
 from app.services.cash_flow import calculate_cash_flow_statement
@@ -314,6 +315,41 @@ async def deal_viability(
     except Exception as e:
         logger.error(f"Viability calculation failed for deal {deal_id}: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Viability calculation failed. Please try again.")
+
+@router.post("/{deal_id}/monte-carlo", response_model=Dict[str, Any])
+@limiter.limit("5/minute")
+async def monte_carlo_analysis(
+    request: Request,
+    deal_id: str,
+    payload: MonteCarloRequest,
+    user: User = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """Run Monte Carlo simulation — randomize inputs N times, return IRR/EM distributions."""
+    from app.models.proforma import DealType
+    from app.services.monte_carlo import run_monte_carlo
+
+    result = supabase.table("deals").select("proforma_data").eq("deal_id", deal_id).eq("status", "active").execute()
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Deal not found")
+
+    proforma = result.data[0]["proforma_data"]
+    deal_type = proforma.get("deal_type", "ground_up")
+
+    if deal_type not in ("ground_up", "value_add"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Monte Carlo is not yet supported for deal type '{deal_type}'. Only ground_up and value_add are supported.",
+        )
+
+    try:
+        return run_monte_carlo(proforma, payload)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except Exception as e:
+        logger.error(f"Monte Carlo failed for deal {deal_id}: {e}", exc_info=True)
+        raise HTTPException(status_code=400, detail=f"Monte Carlo simulation failed: {str(e)}")
+
 
 @router.delete("/{deal_id}", status_code=204)
 async def delete_deal(
