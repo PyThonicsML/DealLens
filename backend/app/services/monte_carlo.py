@@ -243,6 +243,18 @@ def run_monte_carlo(proforma: dict, request: MonteCarloRequest) -> dict:
     # Filter to only ranges valid for this deal type
     active_ranges = {k: v for k, v in request.ranges.items() if k in allowed}
 
+    # Pre-flight: run engine once with midpoint values to catch bad deal data early
+    preflight = copy.deepcopy(proforma)
+    midpoints = {k: (r.min + r.max) / 2 for k, r in active_ranges.items()}
+    _apply_overrides(preflight, midpoints)
+    test_irr, test_em = _run_single(preflight)
+    if test_irr is None or test_em is None:
+        raise ValueError(
+            "This deal's inputs produce invalid results. "
+            "Please check your deal numbers (rent roll, expenses, loan terms) "
+            "before running simulations."
+        )
+
     irr_results: List[float] = []
     em_results: List[float] = []
     failures = 0
