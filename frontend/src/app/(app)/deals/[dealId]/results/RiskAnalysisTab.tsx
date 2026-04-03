@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
-import { Loader2, Beaker } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { fadeInUp } from '@/lib/motion'
 import { GoldButton } from '@/components/ui/GoldButton'
@@ -133,23 +133,6 @@ const VARIABLE_LABELS: Record<string, string> = {
 // ---------------------------------------------------------------------------
 
 export default function RiskAnalysisTab({ dealId, deal }: RiskAnalysisTabProps) {
-    const dealType = deal?.proforma_data?.deal_type || 'ground_up'
-
-    // Coming soon for unsupported deal types
-    if (dealType === 'refinance' || dealType === 'fix_and_flip' || dealType === 'fix_flip') {
-        return (
-            <div className="text-center py-20">
-                <Beaker size={36} className="mx-auto mb-4" style={{ color: '#c8a960', opacity: 0.5 }} />
-                <h3 className="font-display text-xl mb-2" style={{ color: '#1A1A1A' }}>
-                    Coming Soon
-                </h3>
-                <p className="font-body text-sm" style={{ color: '#8A8A8A' }}>
-                    Monte Carlo risk analysis is available for Ground-Up and Value-Add deals.
-                </p>
-            </div>
-        )
-    }
-
     return <MonteCarloPanel dealId={dealId} />
 }
 

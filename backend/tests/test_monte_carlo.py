@@ -12,6 +12,8 @@ from app.models.monte_carlo import (
 )
 from app.services.monte_carlo import run_monte_carlo
 from tests.test_payloads import get_exact_maple_avenue_proforma
+from tests.test_refinance_engine import get_broad_ridge_inputs
+from tests.test_fix_and_flip import get_brooklyn_inputs
 
 
 # ---------------------------------------------------------------------------
@@ -153,3 +155,80 @@ class TestMonteCarloExecution:
         result = run_monte_carlo(proforma, req)
         assert result["simulations_run"] > 0
         assert result["most_sensitive_variable"] == "exit_cap_rate"
+
+
+# ---------------------------------------------------------------------------
+# Monte Carlo on refinance deals
+# ---------------------------------------------------------------------------
+
+class TestMonteCarloRefinance:
+    def test_refinance_runs_and_returns_structure(self):
+        """Monte Carlo should work on refinance proformas."""
+        proforma = get_broad_ridge_inputs()
+        req = MonteCarloRequest(
+            simulations=100,
+            ranges={
+                "vacancy_rate": MonteCarloRange(min=0.03, max=0.08),
+                "interest_rate": MonteCarloRange(min=0.04, max=0.07),
+            },
+            target_irr=0.08,
+        )
+        result = run_monte_carlo(proforma, req)
+        assert result["simulations_run"] > 0
+        assert "irr" in result
+        assert "equity_multiple" in result
+        assert "histogram" in result
+
+    def test_refinance_percentiles_ordered(self):
+        proforma = get_broad_ridge_inputs()
+        req = MonteCarloRequest(
+            simulations=100,
+            ranges={"interest_rate": MonteCarloRange(min=0.04, max=0.07)},
+            target_irr=1.0,
+        )
+        result = run_monte_carlo(proforma, req)
+        irr = result["irr"]
+        assert irr["p5"] <= irr["p25"] <= irr["median"] <= irr["p75"] <= irr["p95"]
+
+
+# ---------------------------------------------------------------------------
+# Monte Carlo on fix-and-flip deals
+# ---------------------------------------------------------------------------
+
+class TestMonteCarloFixFlip:
+    def test_fix_flip_runs_and_returns_structure(self):
+        """Monte Carlo should work on fix-and-flip proformas."""
+        inputs = get_brooklyn_inputs()
+        proforma = {
+            "deal_type": "fix_and_flip",
+            "fix_and_flip": inputs.model_dump(),
+        }
+        req = MonteCarloRequest(
+            simulations=100,
+            ranges={
+                "interest_rate": MonteCarloRange(min=0.07, max=0.12),
+                "cost_overrun": MonteCarloRange(min=0.0, max=0.10),
+            },
+            target_irr=0.15,
+        )
+        result = run_monte_carlo(proforma, req)
+        assert result["simulations_run"] > 0
+        assert "irr" in result
+        assert "histogram" in result
+
+    def test_fix_flip_sensitivity_valid(self):
+        inputs = get_brooklyn_inputs()
+        proforma = {
+            "deal_type": "fix_and_flip",
+            "fix_and_flip": inputs.model_dump(),
+        }
+        req = MonteCarloRequest(
+            simulations=100,
+            ranges={
+                "interest_rate": MonteCarloRange(min=0.07, max=0.12),
+                "cost_overrun": MonteCarloRange(min=0.0, max=0.10),
+            },
+            target_irr=0.15,
+        )
+        result = run_monte_carlo(proforma, req)
+        assert result["most_sensitive_variable"] in ALLOWED_RANGE_KEYS

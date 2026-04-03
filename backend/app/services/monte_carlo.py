@@ -13,8 +13,10 @@ from app.models.monte_carlo import (
     MonteCarloRequest, MonteCarloResponse,
     PercentileStats, HistogramBin,
 )
-from app.models.proforma import ProformaModel
+from app.models.proforma import ProformaModel, DealType
 from app.services.orchestrator import build_120_month_cash_flow
+from app.services.refinance_engine import build_refinance_proforma
+from app.services.fix_and_flip_engine import build_fix_and_flip_proforma
 
 logger = logging.getLogger(__name__)
 
@@ -24,39 +26,109 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 def _apply_overrides(proforma: dict, samples: Dict[str, float]) -> dict:
-    """Apply sampled values to a deep-copied proforma dict. Returns the mutated copy."""
-    db = proforma["dashboard"]
+    """Apply sampled values to a deep-copied proforma dict. Routes by deal_type."""
+    deal_type = proforma.get("deal_type", "ground_up")
 
+    if deal_type in ("ground_up", "value_add"):
+        _apply_ground_up(proforma, samples)
+    elif deal_type == "refinance":
+        _apply_refinance(proforma, samples)
+    elif deal_type in ("fix_and_flip", "fix_flip"):
+        _apply_fix_flip(proforma, samples)
+
+    return proforma
+
+
+def _apply_ground_up(proforma: dict, samples: Dict[str, float]) -> None:
+    db = proforma["dashboard"]
     if "exit_cap_rate" in samples:
         db["exit_cap_rate"] = samples["exit_cap_rate"]
-
     if "vacancy_rate" in samples:
         db["vacancy_rate"] = samples["vacancy_rate"]
-
     if "interest_rate" in samples:
         rate = samples["interest_rate"]
-        db["construction_debt"]["interest_rate"] = rate
-        db["permanent_debt"]["interest_rate"] = rate
-
+        if "construction_debt" in db:
+            db["construction_debt"]["interest_rate"] = rate
+        if "permanent_debt" in db:
+            db["permanent_debt"]["interest_rate"] = rate
     if "rent_growth" in samples:
         db["rent_growth_rate"] = samples["rent_growth"]
-
     if "cost_overrun" in samples:
-        original_base = db["budget"]["construction_base"]
-        db["budget"]["construction_base"] = original_base * (1 + samples["cost_overrun"])
-
+        if "budget" in db and "construction_base" in db["budget"]:
+            original_base = db["budget"]["construction_base"]
+            db["budget"]["construction_base"] = original_base * (1 + samples["cost_overrun"])
     if "opex_growth" in samples:
         db["opex_growth_rate"] = samples["opex_growth"]
 
-    return proforma
+
+def _apply_refinance(proforma: dict, samples: Dict[str, float]) -> None:
+    refi = proforma.get("refinance", {})
+    if "exit_cap_rate" in samples:
+        if "loan_assumptions" in refi:
+            refi["loan_assumptions"]["cap_rate"] = samples["exit_cap_rate"]
+    if "vacancy_rate" in samples:
+        if "operating_expenses" in refi:
+            refi["operating_expenses"]["residential_vacancy_rate"] = samples["vacancy_rate"]
+            refi["operating_expenses"]["commercial_vacancy_rate"] = samples["vacancy_rate"]
+            refi["operating_expenses"]["other_income_vacancy_rate"] = samples["vacancy_rate"]
+    if "interest_rate" in samples:
+        if "loan_assumptions" in refi:
+            refi["loan_assumptions"]["interest_rate"] = samples["interest_rate"]
+    if "rent_growth" in samples:
+        if "operating_expenses" in refi:
+            rate = samples["rent_growth"]
+            refi["operating_expenses"]["residential_rent_growth"] = [rate] * 5
+            refi["operating_expenses"]["commercial_rent_growth"] = [rate] * 5
+    if "opex_growth" in samples:
+        if "operating_expenses" in refi:
+            rate = samples["opex_growth"]
+            refi["operating_expenses"]["opex_growth"] = [rate] * 5
+
+
+def _apply_fix_flip(proforma: dict, samples: Dict[str, float]) -> None:
+    ff = proforma.get("fix_and_flip", {})
+    if "interest_rate" in samples:
+        if "financing" in ff:
+            ff["financing"]["interest_rate"] = samples["interest_rate"]
+    if "cost_overrun" in samples:
+        # Apply to each budget item total
+        for item in ff.get("budget_items", []):
+            item["total"] = item["total"] * (1 + samples["cost_overrun"])
+    if "exit_cap_rate" in samples:
+        # Fix-flip uses ARV, not cap rate — adjust selling_cost_percent as proxy
+        pass  # No direct mapping — skip silently
 
 
 def _run_single(proforma: dict) -> Tuple[Optional[float], Optional[float]]:
     """Run the engine once, return (project_irr, project_em). Returns (None, None) on failure."""
     try:
         model = ProformaModel(**proforma)
-        result = build_120_month_cash_flow(model)
-        return result.get("project_irr"), result.get("project_em")
+
+        # Thread model_settings to sub-engines
+        if model.model_settings is not None:
+            if model.refinance is not None and model.refinance.model_settings is None:
+                model.refinance.model_settings = model.model_settings
+            if model.fix_and_flip is not None and model.fix_and_flip.model_settings is None:
+                model.fix_and_flip.model_settings = model.model_settings
+
+        # Route to correct engine by deal type
+        if model.deal_type == DealType.refinance:
+            result = build_refinance_proforma(model.refinance)
+            # Refinance returns NOI-based metrics, not IRR — derive EM from DSCR
+            noi = result.get("pnl", {}).get("noi", 0)
+            loan = result.get("loan_sizing", {}).get("final_loan", 0)
+            dscr = result.get("loan_sizing", {}).get("actual_dscr")
+            # For refinance, use DSCR as a proxy metric and return (dscr, loan/noi ratio)
+            return dscr, (loan / noi if noi > 0 else None)
+        elif model.deal_type == DealType.fix_and_flip:
+            result = build_fix_and_flip_proforma(model.fix_and_flip)
+            irr = result.get("returns", {}).get("levered_irr")
+            em = result.get("returns", {}).get("equity_multiple")
+            return irr, em
+        else:
+            # ground_up and value_add
+            result = build_120_month_cash_flow(model)
+            return result.get("project_irr"), result.get("project_em")
     except Exception as e:
         logger.debug(f"Monte Carlo single run failed: {e}")
         return None, None

@@ -290,11 +290,11 @@ async def deal_viability(
     try:
         model = ProformaModel(**proforma)
 
-        if model.deal_type == DealType.refinance:
+        if model.deal_type in (DealType.refinance, DealType.fix_and_flip, DealType.existing_cashflow):
             return {
                 "status": "success",
                 "viability_passed": None,
-                "message": "Viability analysis not applicable to refinance deals."
+                "message": f"Viability analysis not applicable to {model.deal_type.value} deals."
             }
 
         engine_res = build_120_month_cash_flow(model)
@@ -334,13 +334,6 @@ async def monte_carlo_analysis(
         raise HTTPException(status_code=404, detail="Deal not found")
 
     proforma = result.data[0]["proforma_data"]
-    deal_type = proforma.get("deal_type", "ground_up")
-
-    if deal_type not in ("ground_up", "value_add"):
-        raise HTTPException(
-            status_code=400,
-            detail=f"Monte Carlo is not yet supported for deal type '{deal_type}'. Only ground_up and value_add are supported.",
-        )
 
     try:
         return run_monte_carlo(proforma, payload)
