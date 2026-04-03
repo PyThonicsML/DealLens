@@ -137,6 +137,39 @@ async def get_deal(
         proforma_data=row["proforma_data"]
     )
 
+@router.patch("/{deal_id}/model-settings", response_model=Dict[str, Any])
+async def update_model_settings(
+    deal_id: str,
+    payload: Dict[str, Any],
+    user: User = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """Update a deal's model_settings inside proforma_data. Used by Apply-to-Deal."""
+    from app.models.proforma import ModelSettings
+
+    # Validate the incoming settings
+    try:
+        validated = ModelSettings(**payload)
+    except Exception as e:
+        raise HTTPException(status_code=422, detail=f"Invalid model settings: {str(e)}")
+
+    # Fetch current deal
+    result = supabase.table("deals").select("proforma_data").eq("deal_id", deal_id).eq("status", "active").execute()
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Deal not found")
+
+    proforma = result.data[0]["proforma_data"]
+    proforma["model_settings"] = validated.model_dump()
+
+    # Update in DB
+    supabase.table("deals").update({
+        "proforma_data": proforma,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }).eq("deal_id", deal_id).execute()
+
+    return {"status": "success", "model_settings": validated.model_dump()}
+
+
 @router.post("/{deal_id}/calculate", response_model=Dict[str, Any])
 @limiter.limit("10/minute")
 async def calculate_deal(
@@ -218,6 +251,11 @@ async def calculate_deal(
     cross_validation = validate_outputs(res, model.deal_type.value)
     output_flags = flag_unusual_outputs(res, model.deal_type.value)
 
+    # Hash proforma for scenario staleness tracking
+    import hashlib as _hashlib
+    import json as _json
+    proforma_hash = _hashlib.md5(_json.dumps(proforma, sort_keys=True, default=str).encode()).hexdigest()
+
     response = {
         "status": "success",
         "message": "Orchestrator fired securely on DB payload.",
@@ -226,6 +264,7 @@ async def calculate_deal(
         "warnings": validation["warnings"] if validation["warnings"] else None,
         "cross_validation": cross_validation,
         "output_flags": output_flags if output_flags else None,
+        "proforma_hash": proforma_hash,
     }
     if audit_warning:
         response["audit_warning"] = True
