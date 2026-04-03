@@ -116,6 +116,23 @@ const RANGE_CONFIGS: RangeConfig[] = [
 ]
 
 // ---------------------------------------------------------------------------
+// Ranges allowed per deal type
+// ---------------------------------------------------------------------------
+
+const RANGES_BY_DEAL_TYPE: Record<string, Set<string>> = {
+    ground_up: new Set(['exit_cap_rate', 'vacancy_rate', 'interest_rate', 'rent_growth', 'cost_overrun', 'opex_growth']),
+    value_add: new Set(['exit_cap_rate', 'vacancy_rate', 'interest_rate', 'rent_growth', 'cost_overrun', 'opex_growth']),
+    refinance: new Set(['exit_cap_rate', 'vacancy_rate', 'interest_rate', 'rent_growth', 'opex_growth']),
+    fix_and_flip: new Set(['interest_rate', 'cost_overrun']),
+    fix_flip: new Set(['interest_rate', 'cost_overrun']),
+}
+
+function getRangesForDealType(dealType: string): RangeConfig[] {
+    const allowed = RANGES_BY_DEAL_TYPE[dealType] || RANGES_BY_DEAL_TYPE.ground_up
+    return RANGE_CONFIGS.filter((cfg) => allowed.has(cfg.key))
+}
+
+// ---------------------------------------------------------------------------
 // Sensitivity variable display names
 // ---------------------------------------------------------------------------
 
@@ -133,13 +150,16 @@ const VARIABLE_LABELS: Record<string, string> = {
 // ---------------------------------------------------------------------------
 
 export default function RiskAnalysisTab({ dealId, deal }: RiskAnalysisTabProps) {
-    return <MonteCarloPanel dealId={dealId} />
+    const dealType = deal?.proforma_data?.deal_type || 'ground_up'
+    return <MonteCarloPanel dealId={dealId} dealType={dealType} />
 }
 
-function MonteCarloPanel({ dealId }: { dealId: string }) {
+function MonteCarloPanel({ dealId, dealType }: { dealId: string; dealType: string }) {
+    const visibleRanges = getRangesForDealType(dealType)
+
     const [ranges, setRanges] = useState<Record<string, { min: number; max: number }>>(() => {
         const initial: Record<string, { min: number; max: number }> = {}
-        for (const cfg of RANGE_CONFIGS) {
+        for (const cfg of visibleRanges) {
             initial[cfg.key] = { min: cfg.defaultMin, max: cfg.defaultMax }
         }
         return initial
@@ -204,7 +224,7 @@ function MonteCarloPanel({ dealId }: { dealId: string }) {
                 </h3>
 
                 <div className="grid grid-cols-3 gap-x-8 gap-y-5">
-                    {RANGE_CONFIGS.map((cfg) => (
+                    {visibleRanges.map((cfg) => (
                         <div key={cfg.key}>
                             <label
                                 className="block text-sm font-body font-medium mb-2"
