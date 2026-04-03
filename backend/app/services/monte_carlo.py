@@ -97,18 +97,20 @@ def _build_histogram(irr_values: List[float], num_bins: int = 0) -> List[Histogr
         return [HistogramBin(bin_start=round(lo, 4), bin_end=round(hi, 4), count=len(irr_values))]
 
     width = (hi - lo) / num_bins
+    counts = [0] * num_bins
+    for v in irr_values:
+        idx = int((v - lo) / width)
+        idx = min(idx, num_bins - 1)  # clamp max value into last bin
+        counts[idx] += 1
+
     bins: List[HistogramBin] = []
     for i in range(num_bins):
         bin_start = lo + i * width
         bin_end = lo + (i + 1) * width
-        count = sum(1 for v in irr_values if bin_start <= v < bin_end)
-        # Last bin is inclusive on the right
-        if i == num_bins - 1:
-            count = sum(1 for v in irr_values if bin_start <= v <= bin_end)
         bins.append(HistogramBin(
             bin_start=round(bin_start, 4),
             bin_end=round(bin_end, 4),
-            count=count,
+            count=counts[i],
         ))
     return bins
 
