@@ -91,12 +91,12 @@ def _apply_fix_flip(proforma: dict, samples: Dict[str, float]) -> None:
         if "financing" in ff:
             ff["financing"]["interest_rate"] = samples["interest_rate"]
     if "cost_overrun" in samples:
-        # Apply to each budget item total
         for item in ff.get("budget_items", []):
             item["total"] = item["total"] * (1 + samples["cost_overrun"])
-    if "exit_cap_rate" in samples:
-        # Fix-flip uses ARV, not cap rate — adjust selling_cost_percent as proxy
-        pass  # No direct mapping — skip silently
+    if "rent_growth" in samples:
+        # For fix-flip, "rent_growth" = ARV growth — adjust arv_per_sf
+        if "arv_per_sf" in ff:
+            ff["arv_per_sf"] = ff["arv_per_sf"] * (1 + samples["rent_growth"])
 
 
 def _run_single(proforma: dict) -> Tuple[Optional[float], Optional[float]]:

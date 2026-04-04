@@ -123,13 +123,22 @@ const RANGES_BY_DEAL_TYPE: Record<string, Set<string>> = {
     ground_up: new Set(['exit_cap_rate', 'vacancy_rate', 'interest_rate', 'rent_growth', 'cost_overrun', 'opex_growth']),
     value_add: new Set(['exit_cap_rate', 'vacancy_rate', 'interest_rate', 'rent_growth', 'cost_overrun', 'opex_growth']),
     refinance: new Set(['exit_cap_rate', 'vacancy_rate', 'interest_rate', 'rent_growth', 'opex_growth']),
-    fix_and_flip: new Set(['interest_rate', 'cost_overrun']),
-    fix_flip: new Set(['interest_rate', 'cost_overrun']),
+    fix_and_flip: new Set(['interest_rate', 'cost_overrun', 'rent_growth']),
+    fix_flip: new Set(['interest_rate', 'cost_overrun', 'rent_growth']),
+}
+
+// Per-deal-type label overrides for fix-flip
+const LABEL_OVERRIDES: Record<string, Record<string, string>> = {
+    fix_and_flip: { rent_growth: 'ARV growth', cost_overrun: 'Renovation cost overrun' },
+    fix_flip: { rent_growth: 'ARV growth', cost_overrun: 'Renovation cost overrun' },
 }
 
 function getRangesForDealType(dealType: string): RangeConfig[] {
     const allowed = RANGES_BY_DEAL_TYPE[dealType] || RANGES_BY_DEAL_TYPE.ground_up
-    return RANGE_CONFIGS.filter((cfg) => allowed.has(cfg.key))
+    const overrides = LABEL_OVERRIDES[dealType] || {}
+    return RANGE_CONFIGS
+        .filter((cfg) => allowed.has(cfg.key))
+        .map((cfg) => overrides[cfg.key] ? { ...cfg, label: overrides[cfg.key] } : cfg)
 }
 
 // ---------------------------------------------------------------------------
@@ -191,6 +200,7 @@ function extractBaseValues(deal: any): Record<string, number | null> {
     if (dealType === 'fix_and_flip' || dealType === 'fix_flip') {
         return {
             interest_rate: ff.financing?.interest_rate ?? null,
+            rent_growth: 0.03, // ARV growth — no direct base value, use 3% default
             cost_overrun: null, // no base value
         }
     }

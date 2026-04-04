@@ -14,8 +14,8 @@ RANGES_BY_DEAL_TYPE = {
     "ground_up": {"exit_cap_rate", "vacancy_rate", "interest_rate", "rent_growth", "cost_overrun", "opex_growth"},
     "value_add": {"exit_cap_rate", "vacancy_rate", "interest_rate", "rent_growth", "cost_overrun", "opex_growth"},
     "refinance": {"exit_cap_rate", "vacancy_rate", "interest_rate", "rent_growth", "opex_growth"},
-    "fix_and_flip": {"interest_rate", "cost_overrun"},
-    "fix_flip": {"interest_rate", "cost_overrun"},
+    "fix_and_flip": {"interest_rate", "cost_overrun", "rent_growth"},
+    "fix_flip": {"interest_rate", "cost_overrun", "rent_growth"},
 }
 
 
