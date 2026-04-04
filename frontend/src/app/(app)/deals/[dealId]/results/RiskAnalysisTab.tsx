@@ -146,24 +146,95 @@ const VARIABLE_LABELS: Record<string, string> = {
 }
 
 // ---------------------------------------------------------------------------
+// Extract base values from deal proforma per deal type
+// ---------------------------------------------------------------------------
+
+const SPREAD: Record<string, number> = {
+    exit_cap_rate: 0.01,
+    vacancy_rate: 0.025,
+    interest_rate: 0.0125,
+    rent_growth: 0.015,
+    cost_overrun: 0,       // always 0% to 15%
+    opex_growth: 0.015,
+}
+
+function extractBaseValues(deal: any): Record<string, number | null> {
+    const proforma = deal?.proforma_data
+    if (!proforma) return {}
+
+    const dealType = proforma.deal_type || 'ground_up'
+    const db = proforma.dashboard || {}
+    const refi = proforma.refinance || {}
+    const ff = proforma.fix_and_flip || {}
+
+    if (dealType === 'ground_up' || dealType === 'value_add') {
+        return {
+            exit_cap_rate: db.exit_cap_rate ?? null,
+            vacancy_rate: db.vacancy_rate ?? null,
+            interest_rate: db.construction_debt?.interest_rate ?? db.permanent_debt?.interest_rate ?? null,
+            rent_growth: db.rent_growth_rate ?? null,
+            cost_overrun: null, // no base value
+            opex_growth: db.opex_growth_rate ?? null,
+        }
+    }
+
+    if (dealType === 'refinance') {
+        return {
+            exit_cap_rate: refi.loan_assumptions?.cap_rate ?? null,
+            vacancy_rate: refi.residential_vacancy_rate ?? null,
+            interest_rate: refi.loan_assumptions?.interest_rate ?? null,
+            rent_growth: refi.growth_rates?.residential_rent_growth?.[0] ?? null,
+            opex_growth: refi.growth_rates?.expense_inflation?.[0] ?? null,
+        }
+    }
+
+    if (dealType === 'fix_and_flip' || dealType === 'fix_flip') {
+        return {
+            interest_rate: ff.financing?.interest_rate ?? null,
+            cost_overrun: null, // no base value
+        }
+    }
+
+    return {}
+}
+
+function buildSmartDefaults(
+    visibleRanges: RangeConfig[],
+    baseValues: Record<string, number | null>,
+): Record<string, { min: number; max: number }> {
+    const result: Record<string, { min: number; max: number }> = {}
+    for (const cfg of visibleRanges) {
+        const base = baseValues[cfg.key]
+        if (base != null && cfg.key !== 'cost_overrun') {
+            const spread = SPREAD[cfg.key] || 0.01
+            result[cfg.key] = {
+                min: Math.max(0, Math.round((base - spread) * 10000) / 10000),
+                max: Math.round((base + spread) * 10000) / 10000,
+            }
+        } else {
+            // Fallback to hardcoded defaults (cost_overrun or missing data)
+            result[cfg.key] = { min: cfg.defaultMin, max: cfg.defaultMax }
+        }
+    }
+    return result
+}
+
+// ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
 export default function RiskAnalysisTab({ dealId, deal }: RiskAnalysisTabProps) {
     const dealType = deal?.proforma_data?.deal_type || 'ground_up'
-    return <MonteCarloPanel dealId={dealId} dealType={dealType} />
+    return <MonteCarloPanel dealId={dealId} dealType={dealType} deal={deal} />
 }
 
-function MonteCarloPanel({ dealId, dealType }: { dealId: string; dealType: string }) {
+function MonteCarloPanel({ dealId, dealType, deal }: { dealId: string; dealType: string; deal: any }) {
     const visibleRanges = getRangesForDealType(dealType)
+    const baseValues = extractBaseValues(deal)
 
-    const [ranges, setRanges] = useState<Record<string, { min: number; max: number }>>(() => {
-        const initial: Record<string, { min: number; max: number }> = {}
-        for (const cfg of visibleRanges) {
-            initial[cfg.key] = { min: cfg.defaultMin, max: cfg.defaultMax }
-        }
-        return initial
-    })
+    const [ranges, setRanges] = useState<Record<string, { min: number; max: number }>>(() =>
+        buildSmartDefaults(visibleRanges, baseValues)
+    )
     const [targetIrr, setTargetIrr] = useState(0.08)
     const [results, setResults] = useState<MonteCarloResponse | null>(null)
 
