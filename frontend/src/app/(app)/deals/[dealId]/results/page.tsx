@@ -24,8 +24,9 @@ import { OutputFlags } from '@/components/ui/OutputFlags'
 import DocumentsTab from './DocumentsTab'
 import NotesTab from './NotesTab'
 import ScenariosTab from './ScenariosTab'
+import RiskAnalysisTab from './RiskAnalysisTab'
 
-type WorkspaceTab = 'results' | 'documents' | 'notes' | 'scenarios'
+type WorkspaceTab = 'results' | 'documents' | 'notes' | 'scenarios' | 'risk_analysis'
 
 export default function DealResultsPage({ params }: { params: Promise<{ dealId: string }> }) {
     const router = useRouter()
@@ -62,6 +63,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                 <WorkspaceTabs activeTab={activeTab} onTabChange={setActiveTab} docCount={docCount} noteCount={noteCount} />
                 {activeTab === 'results' && <RefinanceResults dealId={dealId} />}
                 {activeTab === 'scenarios' && <ScenariosTab dealId={dealId} deal={deal} calcResponse={calcResponse} />}
+                {activeTab === 'risk_analysis' && <RiskAnalysisTab dealId={dealId} deal={deal} />}
                 {activeTab === 'documents' && <DocumentsTab dealId={dealId} onCountChange={setDocCount} />}
                 {activeTab === 'notes' && <NotesTab dealId={dealId} onCountChange={setNoteCount} />}
             </div>
@@ -73,6 +75,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                 <WorkspaceTabs activeTab={activeTab} onTabChange={setActiveTab} docCount={docCount} noteCount={noteCount} />
                 {activeTab === 'results' && <FixFlipResults dealId={dealId} />}
                 {activeTab === 'scenarios' && <ScenariosTab dealId={dealId} deal={deal} calcResponse={calcResponse} />}
+                {activeTab === 'risk_analysis' && <RiskAnalysisTab dealId={dealId} deal={deal} />}
                 {activeTab === 'documents' && <DocumentsTab dealId={dealId} onCountChange={setDocCount} />}
                 {activeTab === 'notes' && <NotesTab dealId={dealId} onCountChange={setNoteCount} />}
             </div>
@@ -221,6 +224,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
         {activeTab === 'documents' && <DocumentsTab dealId={dealId} onCountChange={setDocCount} />}
         {activeTab === 'notes' && <NotesTab dealId={dealId} onCountChange={setNoteCount} />}
         {activeTab === 'scenarios' && <ScenariosTab dealId={dealId} deal={deal} calcResponse={calcResponse} />}
+        {activeTab === 'risk_analysis' && <RiskAnalysisTab dealId={dealId} deal={deal} />}
         {activeTab === 'results' && (
         <motion.div
             variants={staggerContainer(0.1, 0.05)}
@@ -1020,6 +1024,7 @@ function WorkspaceTabs({
     const tabs: { key: WorkspaceTab; label: string; count?: number }[] = [
         { key: 'results', label: 'Results' },
         { key: 'scenarios', label: 'Scenarios' },
+        { key: 'risk_analysis', label: 'Risk Analysis' },
         { key: 'documents', label: 'Documents', count: docCount },
         { key: 'notes', label: 'Notes', count: noteCount },
     ]

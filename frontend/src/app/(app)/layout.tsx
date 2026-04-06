@@ -119,7 +119,6 @@ export default function AppLayout({
 
     const recentDeals = [...deals]
         .sort((a: any, b: any) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
-        .slice(0, 8)
 
     return (
         <div className="flex h-screen overflow-hidden" style={{ background: '#F4F2ED' }}>
@@ -138,12 +137,13 @@ export default function AppLayout({
 
             {/* Sidebar */}
             <aside
-                className={`fixed md:static inset-y-0 left-0 z-40 w-64 flex flex-col transition-transform duration-300 ${
+                className={`fixed md:static inset-y-0 left-0 z-40 w-64 flex flex-col overflow-hidden transition-transform duration-300 shrink-0 ${
                     isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
                 }`}
                 style={{
                     background: '#FFFFFF',
                     borderRight: '1px solid #E5E2DC',
+                    maxHeight: '100vh',
                 }}
             >
                 {/* Logo */}
@@ -216,9 +216,9 @@ export default function AppLayout({
                 {/* Market Rates */}
                 <MarketRates />
 
-                {/* Recents — fills space between nav and user section */}
-                <div className="flex-1 min-h-0 flex flex-col px-3 pb-2">
-                    <div className="flex items-center gap-2 px-3 mb-2">
+                {/* Recents — scrollable list between nav and user section */}
+                <div className="px-3 pb-2 flex flex-col" style={{ flex: '1 1 0', minHeight: 0 }}>
+                    <div className="flex items-center gap-2 px-3 mb-2 flex-shrink-0">
                         <span
                             className="text-[10px] font-body uppercase tracking-[0.15em] font-semibold"
                             style={{ color: '#999999' }}
@@ -231,7 +231,7 @@ export default function AppLayout({
                         />
                     </div>
                     {recentDeals.length > 0 ? (
-                        <div className="flex-1 overflow-y-auto flex flex-col gap-0.5">
+                        <div className="flex flex-col gap-0.5 overflow-y-auto" style={{ flex: '1 1 0', minHeight: 0 }}>
                             {recentDeals.map((deal: any) => {
                                 const isActive = pathname === `/deals/${deal.id}/results` || pathname === `/deals/${deal.id}`
                                 const isStarred = starredIds.has(deal.id)
@@ -421,10 +421,35 @@ export default function AppLayout({
             </aside>
 
             {/* Main Content */}
-            <main className="flex-1 overflow-y-auto">
-                <div className="p-8 max-w-7xl mx-auto">
+            <main className="flex-1 overflow-y-auto flex flex-col">
+                <div className="p-8 max-w-7xl mx-auto flex-1">
                     {children}
                 </div>
+
+                {/* Footer */}
+                <footer className="px-8 py-4 text-center border-t" style={{ borderColor: '#E5E2DC' }}>
+                    <div className="flex items-center justify-center gap-3 text-xs font-body" style={{ color: '#8A8A8A' }}>
+                        <Link
+                            href="/terms"
+                            className="transition-colors duration-150 hover:underline"
+                            style={{ color: '#8A8A8A' }}
+                            onMouseEnter={(e) => { ;(e.currentTarget as HTMLElement).style.color = '#c8a960' }}
+                            onMouseLeave={(e) => { ;(e.currentTarget as HTMLElement).style.color = '#8A8A8A' }}
+                        >
+                            Terms of Service
+                        </Link>
+                        <span style={{ color: '#D5D2CC' }}>|</span>
+                        <Link
+                            href="/privacy"
+                            className="transition-colors duration-150 hover:underline"
+                            style={{ color: '#8A8A8A' }}
+                            onMouseEnter={(e) => { ;(e.currentTarget as HTMLElement).style.color = '#c8a960' }}
+                            onMouseLeave={(e) => { ;(e.currentTarget as HTMLElement).style.color = '#8A8A8A' }}
+                        >
+                            Privacy Policy
+                        </Link>
+                    </div>
+                </footer>
             </main>
 
             {/* Mobile overlay */}
