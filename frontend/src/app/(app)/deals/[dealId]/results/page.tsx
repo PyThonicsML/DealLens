@@ -19,6 +19,7 @@ import RefinanceResults from './refinance-results'
 import FixFlipResults from './fix-flip-results'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
 import { LegalDisclaimer } from '@/components/ui/LegalDisclaimer'
+import { WaterfallBreakdown } from '@/components/ui/WaterfallBreakdown'
 import { MathVerified } from '@/components/ui/MathVerified'
 import { OutputFlags } from '@/components/ui/OutputFlags'
 import DocumentsTab from './DocumentsTab'
@@ -1000,6 +1001,8 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                     onClose={() => setLightboxIndex(null)}
                 />
             )}
+
+        {cf.waterfall_breakdown && <WaterfallBreakdown breakdown={cf.waterfall_breakdown} />}
 
         <LegalDisclaimer />
         </motion.div>

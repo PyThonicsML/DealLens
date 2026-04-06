@@ -1,8 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, ChevronRight, Settings2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, Settings2, Plus, X } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
+
+export interface WaterfallTierValue {
+    irr_hurdle: number
+    gp_promote_pct: number
+}
 
 export interface ModelSettingsValues {
     debt_sizing_method: string
@@ -13,7 +18,19 @@ export interface ModelSettingsValues {
     construction_draws: string
     rent_growth_model: string
     hold_period_months: number
+    waterfall_mode: string
+    waterfall_tiers: WaterfallTierValue[] | null
+    gp_catchup: boolean
+    gp_equity_share: number | null
+    lp_equity_share: number | null
+    residual_gp_promote_pct: number
 }
+
+const DEFAULT_TIERS: WaterfallTierValue[] = [
+    { irr_hurdle: 8, gp_promote_pct: 0 },
+    { irr_hurdle: 12, gp_promote_pct: 20 },
+    { irr_hurdle: 18, gp_promote_pct: 40 },
+]
 
 export const MODEL_SETTINGS_DEFAULTS: ModelSettingsValues = {
     debt_sizing_method: 'dscr',
@@ -24,13 +41,19 @@ export const MODEL_SETTINGS_DEFAULTS: ModelSettingsValues = {
     construction_draws: 's_curve',
     rent_growth_model: 'blended',
     hold_period_months: 120,
+    waterfall_mode: 'simple',
+    waterfall_tiers: null,
+    gp_catchup: false,
+    gp_equity_share: null,
+    lp_equity_share: null,
+    residual_gp_promote_pct: 50,
 }
 
 // Which settings apply to which deal type
 const APPLICABLE: Record<string, Set<string>> = {
     ground_up: new Set(['debt_sizing_method', 'waterfall_structure', 'exit_valuation', 'construction_draws', 'rent_growth_model', 'hold_period_months']),
     value_add: new Set(['debt_sizing_method', 'waterfall_structure', 'exit_valuation', 'rent_growth_model', 'hold_period_months']),
-    refinance: new Set(['debt_sizing_method', 'rent_growth_model', 'hold_period_months']),
+    refinance: new Set(['debt_sizing_method', 'waterfall_structure', 'rent_growth_model', 'hold_period_months']),
     acquisition: new Set(['debt_sizing_method', 'waterfall_structure', 'exit_valuation', 'rent_growth_model', 'hold_period_months']),
     fix_flip: new Set(['debt_sizing_method', 'waterfall_structure', 'construction_draws']),
     fix_and_flip: new Set(['debt_sizing_method', 'waterfall_structure', 'construction_draws']),
@@ -62,6 +85,7 @@ const ALL_DROPDOWNS: DropdownConfig[] = [
             { value: 'two_tier', label: '2-tier with pref return + promote' },
             { value: 'one_tier', label: '1-tier straight split' },
             { value: 'three_tier', label: '3-tier dual hurdle' },
+            { value: 'multi_tier', label: 'N-tier IRR-based' },
         ],
     },
     {
@@ -102,6 +126,20 @@ const HOLD_OPTIONS = [
     { value: 0, label: 'Custom' },
 ]
 
+const inputStyle = {
+    borderColor: '#E5E2DC',
+    color: '#1A1A1A',
+}
+
+const selectStyle = {
+    ...inputStyle,
+    backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b6b6b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
+    backgroundPosition: 'right 8px center',
+    backgroundRepeat: 'no-repeat' as const,
+    backgroundSize: '20px',
+    paddingRight: '32px',
+}
+
 interface ModelSettingsSectionProps {
     dealType: string
     values: ModelSettingsValues
@@ -115,7 +153,45 @@ export function ModelSettingsSection({ dealType, values, onChange, onVisible }: 
     const applicable = APPLICABLE[dealType] || APPLICABLE.ground_up
 
     const update = (key: keyof ModelSettingsValues, val: any) => {
-        onChange({ ...values, [key]: val })
+        const next = { ...values, [key]: val }
+
+        // Sync waterfall_mode from waterfall_structure
+        if (key === 'waterfall_structure') {
+            if (val === 'multi_tier') {
+                next.waterfall_mode = 'multi_tier'
+                if (!next.waterfall_tiers || next.waterfall_tiers.length === 0) {
+                    next.waterfall_tiers = [...DEFAULT_TIERS]
+                }
+                if (next.gp_equity_share === null) next.gp_equity_share = 10
+                if (next.lp_equity_share === null) next.lp_equity_share = 90
+            } else {
+                next.waterfall_mode = 'simple'
+            }
+        }
+
+        onChange(next)
+    }
+
+    const tiers = values.waterfall_tiers || DEFAULT_TIERS
+    const isMultiTier = values.waterfall_structure === 'multi_tier'
+
+    const updateTier = (idx: number, field: 'irr_hurdle' | 'gp_promote_pct', val: number) => {
+        const newTiers = [...tiers]
+        newTiers[idx] = { ...newTiers[idx], [field]: val }
+        onChange({ ...values, waterfall_tiers: newTiers })
+    }
+
+    const addTier = () => {
+        if (tiers.length >= 6) return
+        const lastHurdle = tiers[tiers.length - 1]?.irr_hurdle || 18
+        const newTiers = [...tiers, { irr_hurdle: lastHurdle + 5, gp_promote_pct: 50 }]
+        onChange({ ...values, waterfall_tiers: newTiers })
+    }
+
+    const removeTier = (idx: number) => {
+        if (tiers.length <= 2) return
+        const newTiers = tiers.filter((_, i) => i !== idx)
+        onChange({ ...values, waterfall_tiers: newTiers })
     }
 
     const isDefault = (
@@ -193,7 +269,7 @@ export function ModelSettingsSection({ dealType, values, onChange, onVisible }: 
 
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                                 {ALL_DROPDOWNS.filter(d => applicable.has(d.key)).map(dropdown => (
-                                    <div key={dropdown.key}>
+                                    <div key={dropdown.key} className={dropdown.key === 'waterfall_structure' && isMultiTier ? 'col-span-full' : ''}>
                                         <label className="block text-[12px] font-body font-medium mb-1.5" style={{ color: '#6B6B6B' }}>
                                             {dropdown.label}
                                         </label>
@@ -202,13 +278,8 @@ export function ModelSettingsSection({ dealType, values, onChange, onVisible }: 
                                             onChange={(e) => update(dropdown.key, e.target.value)}
                                             className="w-full text-sm font-body px-3 py-2.5 rounded-lg border outline-none transition-colors duration-150 appearance-none bg-white"
                                             style={{
-                                                borderColor: '#E5E2DC',
-                                                color: '#1A1A1A',
-                                                backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b6b6b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
-                                                backgroundPosition: 'right 8px center',
-                                                backgroundRepeat: 'no-repeat',
-                                                backgroundSize: '20px',
-                                                paddingRight: '32px',
+                                                ...selectStyle,
+                                                maxWidth: dropdown.key === 'waterfall_structure' && isMultiTier ? '400px' : undefined,
                                             }}
                                         >
                                             {dropdown.options.map(opt => (
@@ -227,7 +298,7 @@ export function ModelSettingsSection({ dealType, values, onChange, onVisible }: 
                                                 value={values.exit_price_per_unit || ''}
                                                 onChange={(e) => update('exit_price_per_unit', e.target.value ? Number(e.target.value) : null)}
                                                 className="w-full text-sm font-body px-3 py-2 rounded-lg border outline-none mt-2"
-                                                style={{ borderColor: '#E5E2DC', color: '#1A1A1A' }}
+                                                style={inputStyle}
                                             />
                                         )}
                                         {dropdown.key === 'exit_valuation' && values.exit_valuation === 'price_per_sf' && (
@@ -237,8 +308,153 @@ export function ModelSettingsSection({ dealType, values, onChange, onVisible }: 
                                                 value={values.exit_price_per_sf || ''}
                                                 onChange={(e) => update('exit_price_per_sf', e.target.value ? Number(e.target.value) : null)}
                                                 className="w-full text-sm font-body px-3 py-2 rounded-lg border outline-none mt-2"
-                                                style={{ borderColor: '#E5E2DC', color: '#1A1A1A' }}
+                                                style={inputStyle}
                                             />
+                                        )}
+
+                                        {/* N-Tier waterfall config panel */}
+                                        {dropdown.key === 'waterfall_structure' && isMultiTier && (
+                                            <motion.div
+                                                initial={{ height: 0, opacity: 0 }}
+                                                animate={{ height: 'auto', opacity: 1 }}
+                                                transition={{ duration: 0.25 }}
+                                                className="mt-4 rounded-xl border p-4 space-y-3"
+                                                style={{ borderColor: '#E8E0C8', background: 'rgba(200,169,96,0.02)' }}
+                                            >
+                                                <div className="flex items-center gap-2 mb-2">
+                                                    <span className="text-[12px] font-body font-medium" style={{ color: '#6B6B6B' }}>
+                                                        IRR Hurdle Tiers
+                                                    </span>
+                                                    <div className="flex-1 h-px" style={{ background: '#E5E2DC' }} />
+                                                </div>
+
+                                                {/* Header row */}
+                                                <div className="flex items-center gap-3 text-[10px] font-body uppercase tracking-wider" style={{ color: '#AAAAAA' }}>
+                                                    <span className="w-6" />
+                                                    <span className="flex-1">IRR Hurdle</span>
+                                                    <span className="flex-1">GP Promote</span>
+                                                    <span className="flex-1">LP Share</span>
+                                                    <span className="w-6" />
+                                                </div>
+
+                                                {/* Tier rows */}
+                                                {tiers.map((tier, idx) => {
+                                                    const gpEq = (values.gp_equity_share || 10) / 100
+                                                    const gpDist = (tier.gp_promote_pct / 100) + gpEq * (1 - tier.gp_promote_pct / 100)
+                                                    const lpDist = 1 - gpDist
+
+                                                    return (
+                                                        <div key={idx} className="flex items-center gap-3">
+                                                            <span
+                                                                className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-mono font-bold shrink-0"
+                                                                style={{ background: 'rgba(200,169,96,0.12)', color: '#C8A960' }}
+                                                            >
+                                                                {idx + 1}
+                                                            </span>
+                                                            <div className="flex-1 relative">
+                                                                <input
+                                                                    type="number"
+                                                                    value={tier.irr_hurdle}
+                                                                    onChange={(e) => updateTier(idx, 'irr_hurdle', Number(e.target.value) || 0)}
+                                                                    className="w-full text-sm font-mono px-3 py-1.5 rounded-lg border outline-none text-right pr-8"
+                                                                    style={inputStyle}
+                                                                    step={0.5}
+                                                                />
+                                                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-body" style={{ color: '#AAAAAA' }}>%</span>
+                                                            </div>
+                                                            <div className="flex-1 relative">
+                                                                <input
+                                                                    type="number"
+                                                                    value={tier.gp_promote_pct}
+                                                                    onChange={(e) => updateTier(idx, 'gp_promote_pct', Number(e.target.value) || 0)}
+                                                                    className="w-full text-sm font-mono px-3 py-1.5 rounded-lg border outline-none text-right pr-8"
+                                                                    style={inputStyle}
+                                                                    step={5}
+                                                                />
+                                                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-body" style={{ color: '#AAAAAA' }}>%</span>
+                                                            </div>
+                                                            <span className="flex-1 text-sm font-mono text-right" style={{ color: '#8A8A8A' }}>
+                                                                {(lpDist * 100).toFixed(1)}%
+                                                            </span>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => removeTier(idx)}
+                                                                disabled={tiers.length <= 2}
+                                                                className="w-6 h-6 flex items-center justify-center rounded transition-colors duration-150"
+                                                                style={{ color: tiers.length <= 2 ? '#E5E2DC' : '#8A8A8A' }}
+                                                                onMouseEnter={(e) => { if (tiers.length > 2) (e.currentTarget as HTMLElement).style.color = '#C62828' }}
+                                                                onMouseLeave={(e) => { if (tiers.length > 2) (e.currentTarget as HTMLElement).style.color = '#8A8A8A' }}
+                                                            >
+                                                                <X size={14} />
+                                                            </button>
+                                                        </div>
+                                                    )
+                                                })}
+
+                                                {/* Residual row */}
+                                                <div className="flex items-center gap-3 pt-1 border-t" style={{ borderColor: '#E8E0C8' }}>
+                                                    <span className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-mono shrink-0" style={{ color: '#AAAAAA' }}>
+                                                        R
+                                                    </span>
+                                                    <span className="flex-1 text-[12px] font-body italic" style={{ color: '#8A8A8A' }}>Above last hurdle</span>
+                                                    <span className="flex-1 text-sm font-mono text-right" style={{ color: '#8A8A8A' }}>{values.residual_gp_promote_pct}% GP</span>
+                                                    <span className="flex-1 text-sm font-mono text-right" style={{ color: '#8A8A8A' }}>{(100 - values.residual_gp_promote_pct).toFixed(0)}% LP</span>
+                                                    <span className="w-6" />
+                                                </div>
+
+                                                {/* Add tier button */}
+                                                {tiers.length < 6 && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={addTier}
+                                                        className="flex items-center gap-1.5 text-[12px] font-body font-medium transition-colors duration-150"
+                                                        style={{ color: '#C8A960' }}
+                                                        onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = '#A88A3D' }}
+                                                        onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = '#C8A960' }}
+                                                    >
+                                                        <Plus size={14} />
+                                                        Add Tier
+                                                    </button>
+                                                )}
+
+                                                {/* GP Catchup + Co-Invest */}
+                                                <div className="flex flex-col gap-3 pt-3 border-t" style={{ borderColor: '#E8E0C8' }}>
+                                                    <label className="flex items-center gap-2.5 cursor-pointer">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={values.gp_catchup}
+                                                            onChange={(e) => onChange({ ...values, gp_catchup: e.target.checked })}
+                                                            className="w-4 h-4 rounded border accent-[#C8A960]"
+                                                            style={{ borderColor: '#E5E2DC' }}
+                                                        />
+                                                        <span className="text-[13px] font-body" style={{ color: '#1A1A1A' }}>GP Catch-Up</span>
+                                                        <span className="text-[11px] font-body" style={{ color: '#AAAAAA' }}>After LP pref, GP catches up to promote %</span>
+                                                    </label>
+                                                    <div className="flex items-center gap-4">
+                                                        <div className="flex items-center gap-2">
+                                                            <label className="text-[12px] font-body" style={{ color: '#6B6B6B' }}>GP Co-Invest</label>
+                                                            <div className="relative">
+                                                                <input
+                                                                    type="number"
+                                                                    value={values.gp_equity_share ?? 10}
+                                                                    onChange={(e) => {
+                                                                        const gp = Number(e.target.value) || 0
+                                                                        onChange({ ...values, gp_equity_share: gp, lp_equity_share: 100 - gp })
+                                                                    }}
+                                                                    className="w-20 text-sm font-mono px-3 py-1.5 rounded-lg border outline-none text-right pr-7"
+                                                                    style={inputStyle}
+                                                                    min={1}
+                                                                    max={50}
+                                                                />
+                                                                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-body" style={{ color: '#AAAAAA' }}>%</span>
+                                                            </div>
+                                                        </div>
+                                                        <span className="text-[12px] font-body" style={{ color: '#AAAAAA' }}>
+                                                            LP: {100 - (values.gp_equity_share ?? 10)}%
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </motion.div>
                                         )}
                                     </div>
                                 ))}
@@ -261,15 +477,7 @@ export function ModelSettingsSection({ dealType, values, onChange, onVisible }: 
                                                 }
                                             }}
                                             className="w-full text-sm font-body px-3 py-2.5 rounded-lg border outline-none transition-colors duration-150 appearance-none bg-white"
-                                            style={{
-                                                borderColor: '#E5E2DC',
-                                                color: '#1A1A1A',
-                                                backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b6b6b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e")`,
-                                                backgroundPosition: 'right 8px center',
-                                                backgroundRepeat: 'no-repeat',
-                                                backgroundSize: '20px',
-                                                paddingRight: '32px',
-                                            }}
+                                            style={selectStyle}
                                         >
                                             {HOLD_OPTIONS.map(opt => (
                                                 <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -282,7 +490,7 @@ export function ModelSettingsSection({ dealType, values, onChange, onVisible }: 
                                                 value={values.hold_period_months}
                                                 onChange={(e) => update('hold_period_months', Number(e.target.value) || 120)}
                                                 className="w-full text-sm font-body px-3 py-2 rounded-lg border outline-none mt-2"
-                                                style={{ borderColor: '#E5E2DC', color: '#1A1A1A' }}
+                                                style={inputStyle}
                                             />
                                         )}
                                         <p className="text-[11px] font-body mt-1" style={{ color: '#AAAAAA' }}>

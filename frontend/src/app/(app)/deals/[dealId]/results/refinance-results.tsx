@@ -13,6 +13,7 @@ import { GoldDivider } from '@/components/ui/GoldDivider'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
 import { LegalDisclaimer } from '@/components/ui/LegalDisclaimer'
+import { WaterfallBreakdown } from '@/components/ui/WaterfallBreakdown'
 import { MathVerified } from '@/components/ui/MathVerified'
 import { OutputFlags } from '@/components/ui/OutputFlags'
 import { api } from '@/lib/api'
@@ -404,6 +405,8 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                     onClose={() => setLightboxIndex(null)}
                 />
             )}
+
+            {cf.waterfall_breakdown && <WaterfallBreakdown breakdown={cf.waterfall_breakdown} />}
 
             <LegalDisclaimer />
         </motion.div>
