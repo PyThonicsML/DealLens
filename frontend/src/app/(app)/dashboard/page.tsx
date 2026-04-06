@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronDown, ChevronUp, AlertCircle, RefreshCw, Plus, ArrowUpRight } from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
+import { ChevronDown, ChevronUp, AlertCircle, RefreshCw, Plus, ArrowUpRight, Trash2, Loader2 } from 'lucide-react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
 import { staggerContainer, fadeInUp, scaleIn, EASE, GOLD } from '@/lib/motion'
 import { GoldButton } from '@/components/ui/GoldButton'
@@ -12,6 +12,7 @@ import { MetricCard } from '@/components/ui/MetricCard'
 import { GoldDivider } from '@/components/ui/GoldDivider'
 import { api } from '@/lib/api'
 import { formatCurrency, formatPercent, formatDate } from '@/lib/formatters'
+import { toast } from 'sonner'
 
 // ─── Helpers ─────────────────────────────────────────────────
 function extractBudget(dashboard: any): number {
@@ -39,10 +40,26 @@ function extractNoi(dashboard: any): number | null {
 // ─── Page Component ──────────────────────────────────────────
 export default function DashboardPage() {
     const router = useRouter()
+    const queryClient = useQueryClient()
+    const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+    const [confirmDeleteName, setConfirmDeleteName] = useState('')
 
     const { data: deals = [], isLoading, isError, refetch } = useQuery({
         queryKey: ['deals'],
         queryFn: () => api.get('/api/v1/deals'),
+    })
+
+    const deleteMutation = useMutation({
+        mutationFn: (dealId: string) => api.delete(`/api/v1/deals/${dealId}`),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['deals'] })
+            setConfirmDeleteId(null)
+            toast.success('Deal deleted')
+        },
+        onError: () => {
+            setConfirmDeleteId(null)
+            toast.error('Failed to delete deal')
+        },
     })
 
     // Derived Stats
@@ -452,12 +469,24 @@ export default function DashboardPage() {
                                                   </span>
                                               </td>
 
-                                              {/* Updated */}
+                                              {/* Updated + Delete icon overlay */}
                                               <td
-                                                  className="px-6 py-4 font-mono text-xs whitespace-nowrap"
+                                                  className="px-6 py-4 font-mono text-xs whitespace-nowrap relative"
                                                   style={{ color: '#999999' }}
                                               >
                                                   {formatDate(deal.updated_at)}
+                                                  <button
+                                                      onClick={(e) => {
+                                                          e.stopPropagation()
+                                                          setConfirmDeleteId(deal.id)
+                                                          setConfirmDeleteName(deal.name || 'Untitled Deal')
+                                                      }}
+                                                      className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1.5 rounded-lg transition-all duration-150 hover:bg-red-50 cursor-pointer"
+                                                      style={{ color: '#C62828' }}
+                                                      title="Delete deal"
+                                                  >
+                                                      <Trash2 size={14} />
+                                                  </button>
                                               </td>
                                           </motion.tr>
                                       )
@@ -466,6 +495,61 @@ export default function DashboardPage() {
                     </table>
                 </div>
             </motion.div>
+
+            {/* DELETE CONFIRMATION DIALOG */}
+            <AnimatePresence>
+                {confirmDeleteId && (
+                    <motion.div
+                        className="fixed inset-0 z-50 flex items-center justify-center"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                    >
+                        <div
+                            className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+                            onClick={() => setConfirmDeleteId(null)}
+                        />
+                        <motion.div
+                            className="relative w-full max-w-sm rounded-2xl border shadow-xl p-6"
+                            style={{ background: '#FFFFFF', borderColor: '#E5E2DC' }}
+                            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                            transition={{ duration: 0.2 }}
+                        >
+                            <h3 className="font-display text-lg mb-2" style={{ color: '#1A1A1A' }}>
+                                Delete Deal
+                            </h3>
+                            <p className="text-sm font-body mb-5" style={{ color: '#6B6B6B' }}>
+                                Are you sure you want to delete <strong>{confirmDeleteName}</strong>? This cannot be undone.
+                            </p>
+                            <div className="flex justify-end gap-3">
+                                <button
+                                    onClick={() => setConfirmDeleteId(null)}
+                                    className="px-4 py-2 rounded-lg text-sm font-body font-medium transition cursor-pointer hover:bg-gray-50"
+                                    style={{ color: '#6B6B6B', border: '1px solid #E5E2DC' }}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={() => confirmDeleteId && deleteMutation.mutate(confirmDeleteId)}
+                                    disabled={deleteMutation.isPending}
+                                    className="px-5 py-2 rounded-lg text-sm font-body font-semibold text-white transition cursor-pointer disabled:opacity-50"
+                                    style={{ background: '#C62828' }}
+                                >
+                                    {deleteMutation.isPending ? (
+                                        <span className="flex items-center gap-2">
+                                            <Loader2 size={14} className="animate-spin" /> Deleting...
+                                        </span>
+                                    ) : (
+                                        'Delete'
+                                    )}
+                                </button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </motion.div>
     )
 }

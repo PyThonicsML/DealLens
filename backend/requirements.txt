@@ -10,3 +10,4 @@ pyxirr
 cryptography
 httpx
 pdfplumber
+reportlab
