@@ -100,6 +100,17 @@ export const api = {
         return res.json()
     },
 
+    async patch(endpoint: string, body: any) {
+        const headers = await getAuthHeaders()
+        const res = await fetch(`${API_BASE}${endpoint}`, {
+            method: 'PATCH',
+            headers,
+            body: JSON.stringify(body)
+        })
+        if (!res.ok) await handleErrorResponse(res)
+        return res.json()
+    },
+
     async delete(endpoint: string) {
         const headers = await getAuthHeaders()
         const res = await fetch(`${API_BASE}${endpoint}`, {

@@ -841,6 +841,13 @@ export default function LoginPage() {
                                 {isLogin ? "Don't have an account? Sign up" : "Already have an account? Sign in"}
                             </button>
                         </div>
+
+                        <p className="mt-4 text-center text-[11px] font-body" style={{ color: '#AAAAAA' }}>
+                            By signing up, you agree to our{' '}
+                            <a href="/terms" className="underline" style={{ color: '#c8a960' }}>Terms of Service</a>
+                            {' '}and{' '}
+                            <a href="/privacy" className="underline" style={{ color: '#c8a960' }}>Privacy Policy</a>.
+                        </p>
                     </div>
                 </motion.div>
             </div>
