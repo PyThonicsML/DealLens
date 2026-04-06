@@ -21,6 +21,47 @@ from app.services.cash_flow import calculate_cash_flow_statement
 from app.services.viability import viability_flags
 from app.services.om_extractor import extract_from_om
 
+
+def _apply_waterfall_if_needed(model, res: dict) -> dict:
+    """Apply multi-tier waterfall post-processing for refi + fix-flip deals.
+    Ground-Up/Value-Add waterfall is handled inside the orchestrator."""
+    from app.models.proforma import DealType, DEFAULT_WATERFALL_TIERS
+
+    ms = model.model_settings
+    if ms is None or ms.waterfall_mode != "multi_tier":
+        return res
+
+    # Ground-up / value-add already handle waterfall in orchestrator
+    if model.deal_type not in (DealType.refinance, DealType.fix_and_flip):
+        return res
+
+    from app.services.waterfall import (
+        WaterfallConfig, WaterfallTier, calculate_waterfall,
+        build_refi_equity_cf, build_fixflip_equity_cf,
+    )
+
+    tiers_raw = ms.waterfall_tiers or DEFAULT_WATERFALL_TIERS
+    tiers = [WaterfallTier(irr_hurdle=t.irr_hurdle, gp_promote_pct=t.gp_promote_pct) for t in tiers_raw]
+
+    if model.deal_type == DealType.refinance:
+        gp_eq = ms.gp_equity_share if ms.gp_equity_share is not None else 0.10
+        lp_eq = ms.lp_equity_share if ms.lp_equity_share is not None else 0.90
+        dates, cfs = build_refi_equity_cf(res)
+    else:
+        partnership = model.fix_and_flip.partnership
+        gp_eq = ms.gp_equity_share if ms.gp_equity_share is not None else partnership.sponsor_ownership_percent
+        lp_eq = ms.lp_equity_share if ms.lp_equity_share is not None else partnership.lp_ownership_percent
+        dates, cfs = build_fixflip_equity_cf(res)
+
+    wf_config = WaterfallConfig(
+        tiers=tiers, gp_equity_share=gp_eq, lp_equity_share=lp_eq,
+        gp_catchup=ms.gp_catchup, residual_gp_promote_pct=ms.residual_gp_promote_pct,
+    )
+    wf_result = calculate_waterfall(dates, cfs, wf_config)
+    res["waterfall_breakdown"] = wf_result.model_dump()
+    return res
+
+
 router = APIRouter(
     prefix="/api/v1/deals",
     tags=["deals"],
@@ -228,6 +269,9 @@ async def calculate_deal(
         else:
             # ground_up and value_add use the existing orchestrator
             res = build_120_month_cash_flow(model)
+
+        # Apply multi-tier waterfall for refi + fix-flip (ground-up handled in orchestrator)
+        res = _apply_waterfall_if_needed(model, res)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Calculation engine failed: {str(e)}")
     
@@ -703,6 +747,8 @@ def _run_scenario_engine(proforma: dict, model_settings_override: dict) -> dict:
         res = build_fix_and_flip_proforma(model.fix_and_flip)
     else:
         res = build_120_month_cash_flow(model)
+
+    res = _apply_waterfall_if_needed(model, res)
 
     # Cross-validation + output flags
     cross_validation = validate_outputs(res, model.deal_type.value)

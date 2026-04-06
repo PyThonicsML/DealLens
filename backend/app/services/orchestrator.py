@@ -559,7 +559,37 @@ def build_120_month_cash_flow(proforma: ProformaModel) -> GroundUpOutput:
     project_em = calculate_equity_multiple(m_levered_cf)
     gp_em = calculate_equity_multiple(m_gp_dist)
     lp_em = calculate_equity_multiple(m_lp_dist)
-    
+
+    # --- 6b. Multi-tier waterfall override ---
+    waterfall_breakdown = None
+    _wf_mode = (
+        proforma.model_settings.waterfall_mode
+        if proforma.model_settings is not None
+        else "simple"
+    )
+    if _wf_mode == "multi_tier":
+        from app.services.waterfall import WaterfallConfig, WaterfallTier, calculate_waterfall
+        from app.models.proforma import DEFAULT_WATERFALL_TIERS
+
+        ms = proforma.model_settings
+        tiers_raw = ms.waterfall_tiers or DEFAULT_WATERFALL_TIERS
+        tiers = [WaterfallTier(irr_hurdle=t.irr_hurdle, gp_promote_pct=t.gp_promote_pct) for t in tiers_raw]
+
+        gp_eq = ms.gp_equity_share if ms.gp_equity_share is not None else db.gp_equity_percent
+        lp_eq = ms.lp_equity_share if ms.lp_equity_share is not None else db.lp_equity_percent
+
+        wf_config = WaterfallConfig(
+            tiers=tiers, gp_equity_share=gp_eq, lp_equity_share=lp_eq,
+            gp_catchup=ms.gp_catchup, residual_gp_promote_pct=ms.residual_gp_promote_pct,
+        )
+        wf_result = calculate_waterfall(dates_120, m_levered_cf, wf_config)
+        waterfall_breakdown = wf_result.model_dump()
+
+        gp_irr = wf_result.gp_irr
+        lp_irr = wf_result.lp_irr
+        gp_em = wf_result.gp_equity_multiple
+        lp_em = wf_result.lp_equity_multiple
+
     return {
         "base_pgi": egi_base["total_pgi"],
         "base_egi": egi_base["egi"],
@@ -598,5 +628,6 @@ def build_120_month_cash_flow(proforma: ProformaModel) -> GroundUpOutput:
         "m_lp_dist": m_lp_dist,
         "const_loan_total": const_loan_total,
         "perm_loan_total": perm_loan_total,
-        "total_development_budget": total_uses
+        "total_development_budget": total_uses,
+        "waterfall_breakdown": waterfall_breakdown,
     }

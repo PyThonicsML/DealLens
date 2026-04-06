@@ -61,6 +61,9 @@ class GroundUpOutput(TypedDict):
     perm_loan_total: float
     total_development_budget: float
 
+    # N-tier waterfall (None when waterfall_mode = "simple")
+    waterfall_breakdown: Optional[dict]
+
 
 # ---------------------------------------------------------------------------
 # Refinance / Acquisition — refinance_engine.py → build_refinance_proforma()

@@ -279,6 +279,16 @@ class RentGrowthModel(str, Enum):
     blended = "blended"
     per_unit = "per_unit"
 
+class WaterfallTierConfig(BaseModel):
+    irr_hurdle: float = 0.08
+    gp_promote_pct: float = 0.0
+
+DEFAULT_WATERFALL_TIERS = [
+    WaterfallTierConfig(irr_hurdle=0.08, gp_promote_pct=0.0),
+    WaterfallTierConfig(irr_hurdle=0.12, gp_promote_pct=0.20),
+    WaterfallTierConfig(irr_hurdle=0.18, gp_promote_pct=0.40),
+]
+
 class ModelSettings(BaseModel):
     debt_sizing_method: DebtSizingMethod = DebtSizingMethod.dscr
     waterfall_structure: WaterfallStructure = WaterfallStructure.two_tier
@@ -288,6 +298,12 @@ class ModelSettings(BaseModel):
     construction_draws: ConstructionDraws = ConstructionDraws.s_curve
     rent_growth_model: RentGrowthModel = RentGrowthModel.blended
     hold_period_months: int = 120
+    waterfall_mode: str = "simple"
+    waterfall_tiers: Optional[List[WaterfallTierConfig]] = None
+    gp_catchup: bool = False
+    gp_equity_share: Optional[float] = None
+    lp_equity_share: Optional[float] = None
+    residual_gp_promote_pct: float = 0.50
 
 class PhaseTimeline(BaseModel):
     phase_name: str = Field(..., description="Acquisition, Design, Construction, Lease-Up, Stabilization, Sale")

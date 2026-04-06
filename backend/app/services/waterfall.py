@@ -354,3 +354,62 @@ def calculate_waterfall(
         lp_equity_multiple=lp_em,
         gp_catchup_amount=catchup_amount,
     )
+
+
+# ── Equity CF Builders for Non-Orchestrator Engines ─────────────────────
+
+def build_refi_equity_cf(
+    refi_result: dict,
+) -> Tuple[List[datetime.date], List[float]]:
+    """
+    Build synthetic equity cash flow from refinance engine output.
+    - Month 0: negative equity (property_value - loan_amount)
+    - Years 1-N: annual CFADS as lump at year-end
+    - Final year: add balloon payment as recovery
+    """
+    loan = refi_result["loan_sizing"]
+    projection = refi_result["projection"]
+
+    equity_invested = loan["property_value"] - loan["final_loan"]
+    start_date = datetime.date.today()
+
+    dates = [start_date]
+    cfs = [-equity_invested]
+
+    for yr in projection["years"]:
+        yr_date = datetime.date(start_date.year + yr["year"], start_date.month, start_date.day)
+        cf = yr["cfads"]
+        # Add balloon in the last year
+        if yr["year"] == len(projection["years"]):
+            cf += projection["balloon_payment"]
+        dates.append(yr_date)
+        cfs.append(cf)
+
+    return dates, cfs
+
+
+def build_fixflip_equity_cf(
+    ff_result: dict,
+) -> Tuple[List[datetime.date], List[float]]:
+    """
+    Extract equity cash flow from fix-flip engine output.
+    Uses the pre-built equity_cash_flow array + timing dates.
+    """
+    equity_cf = ff_result["equity_cash_flow"]
+    timing = ff_result["timing"]
+
+    try:
+        start_str = ff_result.get("property_info", {}).get("start_date", "")
+        start_date = datetime.date.fromisoformat(start_str[:10]) if start_str else datetime.date.today()
+    except (ValueError, TypeError):
+        start_date = datetime.date.today()
+
+    dates = []
+    cfs = []
+    for m, cf in enumerate(equity_cf):
+        if cf != 0.0:
+            d = start_date + datetime.timedelta(days=m * 30)
+            dates.append(d)
+            cfs.append(cf)
+
+    return dates, cfs
