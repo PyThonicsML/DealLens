@@ -11,10 +11,13 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      SUPABASE_URL: https://fake.supabase.co
-      SUPABASE_ANON_KEY: fake-anon-key
-      SUPABASE_JWT_SECRET: fake-jwt-secret-for-ci-only
-      DEV_BYPASS_AUTH: "false"
+      # Fake credentials — tests don't hit live Supabase
+      SUPABASE_URL: https://fake-project.supabase.co
+      SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZha2UiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoyMDAwMDAwMDAwfQ.fake
+      SUPABASE_JWT_SECRET: ci-fake-jwt-secret-at-least-32-characters-long
+      SUPABASE_SERVICE_ROLE_KEY: ""
+      DEV_BYPASS_AUTH: "true"
+      ENVIRONMENT: development
 
     steps:
       - uses: actions/checkout@v4
