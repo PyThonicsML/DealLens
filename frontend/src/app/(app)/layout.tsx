@@ -421,10 +421,35 @@ export default function AppLayout({
             </aside>
 
             {/* Main Content */}
-            <main className="flex-1 overflow-y-auto">
-                <div className="p-8 max-w-7xl mx-auto">
+            <main className="flex-1 overflow-y-auto flex flex-col">
+                <div className="p-8 max-w-7xl mx-auto flex-1">
                     {children}
                 </div>
+
+                {/* Footer */}
+                <footer className="px-8 py-4 text-center border-t" style={{ borderColor: '#E5E2DC' }}>
+                    <div className="flex items-center justify-center gap-3 text-xs font-body" style={{ color: '#8A8A8A' }}>
+                        <Link
+                            href="/terms"
+                            className="transition-colors duration-150 hover:underline"
+                            style={{ color: '#8A8A8A' }}
+                            onMouseEnter={(e) => { ;(e.currentTarget as HTMLElement).style.color = '#c8a960' }}
+                            onMouseLeave={(e) => { ;(e.currentTarget as HTMLElement).style.color = '#8A8A8A' }}
+                        >
+                            Terms of Service
+                        </Link>
+                        <span style={{ color: '#D5D2CC' }}>|</span>
+                        <Link
+                            href="/privacy"
+                            className="transition-colors duration-150 hover:underline"
+                            style={{ color: '#8A8A8A' }}
+                            onMouseEnter={(e) => { ;(e.currentTarget as HTMLElement).style.color = '#c8a960' }}
+                            onMouseLeave={(e) => { ;(e.currentTarget as HTMLElement).style.color = '#8A8A8A' }}
+                        >
+                            Privacy Policy
+                        </Link>
+                    </div>
+                </footer>
             </main>
 
             {/* Mobile overlay */}
