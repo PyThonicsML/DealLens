@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional
 from datetime import datetime
 from .proforma import ProformaModel
@@ -18,5 +18,4 @@ class DealResponse(DealBase):
     created_at: datetime = Field(..., description="Timestamp of when the deal was created")
     updated_at: datetime = Field(..., description="Timestamp of when the deal was last updated")
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

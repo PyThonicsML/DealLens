@@ -3,7 +3,7 @@
 from enum import Enum
 from datetime import datetime
 from typing import Optional, Dict, Any
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.proforma import ModelSettings
 
@@ -22,6 +22,8 @@ class DealScenarioCreate(BaseModel):
 
 
 class DealScenarioResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     deal_id: str
     name: str
@@ -30,6 +32,3 @@ class DealScenarioResponse(BaseModel):
     result_cache: Optional[Dict[str, Any]]
     proforma_hash: Optional[str]
     created_at: datetime
-
-    class Config:
-        from_attributes = True

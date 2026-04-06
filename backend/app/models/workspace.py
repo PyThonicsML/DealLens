@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Any, Dict, List, Optional
 from datetime import datetime
 
@@ -28,6 +28,8 @@ class OMExtractionResponse(BaseModel):
 
 
 class DealDocumentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     deal_id: str
     user_id: str
@@ -37,20 +39,16 @@ class DealDocumentResponse(BaseModel):
     storage_path: str
     uploaded_at: datetime
 
-    class Config:
-        from_attributes = True
-
 
 class DealNoteCreate(BaseModel):
     content: str
 
 
 class DealNoteResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     deal_id: str
     user_id: str
     content: str
     created_at: datetime
-
-    class Config:
-        from_attributes = True
