@@ -202,6 +202,14 @@ NR_TOTAL_EQUITY_CONTRIBUTIONS = "Total_Equity_Contributions"
 NR_TOTAL_DISTRIBUTIONS = "Total_Distributions"
 NR_YIELD_ON_COST = "Yield_On_Cost"
 
+# ─── Waterfall Tab — tier parameters (multi_tier mode) ──────────────────────
+NR_WF_TOTAL_DISTRIBUTABLE = "WF_Total_Distributable"
+NR_WF_EFF_GP_RATIO = "WF_Eff_GP_Ratio"
+NR_WF_EFF_LP_RATIO = "WF_Eff_LP_Ratio"
+NR_WF_GP_TOTAL_DIST = "WF_GP_Total_Dist"
+NR_WF_LP_TOTAL_DIST = "WF_LP_Total_Dist"
+NR_WF_RESIDUAL_PROMOTE = "WF_Residual_Promote"
+
 # ─── Waterfall Tab outputs ───────────────────────────────────────────────────
 NR_GP_TOTAL = "GP_Total"
 NR_LP_TOTAL = "LP_Total"

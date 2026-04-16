@@ -167,3 +167,103 @@ def test_excel_workbook_matches_engine(label, loader, expected_irr_pct, tmp_path
     assert abs(xlsx_total_budget - engine["total_development_budget"]) < TOLERANCE_DOLLAR, (
         f"{label}: Total_Budget drift — xlsx={xlsx_total_budget}, engine={engine['total_development_budget']}"
     )
+
+
+# ─── Multi-tier waterfall GP/LP parity ────────────────────────────────────────
+
+def _load_riverside_multi_tier() -> ProformaModel:
+    """Riverside Crossing with multi_tier waterfall enabled."""
+    import copy
+    data = copy.deepcopy(p_data)
+    data["model_settings"] = {
+        "waterfall_mode": "multi_tier",
+        "waterfall_tiers": [
+            {"irr_hurdle": 0.08, "gp_promote_pct": 0.0},
+            {"irr_hurdle": 0.12, "gp_promote_pct": 0.20},
+            {"irr_hurdle": 0.18, "gp_promote_pct": 0.40},
+        ],
+        "residual_gp_promote_pct": 0.50,
+        "gp_equity_share": 0.10,
+        "lp_equity_share": 0.90,
+    }
+    return ProformaModel(**data)
+
+
+def _load_maple_avenue_multi_tier() -> ProformaModel:
+    """Maple Avenue with multi_tier — all equity split, no promote divergence."""
+    h_data = get_exact_maple_avenue_proforma()
+    h_data["dashboard"]["budget"]["interest_reserve"] = 0
+    h_data["dashboard"]["budget"]["financing_cost_upfront_ratio"] = 0.5
+    h_data["dashboard"]["mezz_toggle"] = False
+    h_data["model_settings"] = {
+        "waterfall_mode": "multi_tier",
+        "waterfall_tiers": [
+            {"irr_hurdle": 0.08, "gp_promote_pct": 0.0},
+            {"irr_hurdle": 0.12, "gp_promote_pct": 0.20},
+            {"irr_hurdle": 0.18, "gp_promote_pct": 0.40},
+        ],
+        "residual_gp_promote_pct": 0.50,
+    }
+    return ProformaModel(**h_data)
+
+
+@pytest.mark.parametrize(
+    "label,loader",
+    [
+        ("maple_avenue_multi_tier", _load_maple_avenue_multi_tier),
+        ("riverside_multi_tier", _load_riverside_multi_tier),
+    ],
+)
+def test_multi_tier_waterfall_gp_lp_parity(label, loader, tmp_path):
+    """European waterfall: GP/LP IRR and EM match engine's calculate_waterfall()."""
+    import datetime
+    from app.services.waterfall import WaterfallConfig, WaterfallTier, calculate_waterfall
+    from app.services.excel_export.generator import generate_workbook
+    from app.services.excel_export.utils import month_date
+
+    model = loader()
+    engine = build_120_month_cash_flow(model)
+
+    # Build engine-side European waterfall for ground truth
+    ms = model.model_settings
+    tiers_raw = ms.waterfall_tiers
+    tiers = [WaterfallTier(irr_hurdle=t.irr_hurdle, gp_promote_pct=t.gp_promote_pct) for t in tiers_raw]
+    gp_eq = ms.gp_equity_share if ms.gp_equity_share is not None else model.dashboard.gp_equity_percent
+    lp_eq = ms.lp_equity_share if ms.lp_equity_share is not None else model.dashboard.lp_equity_percent
+    wf_config = WaterfallConfig(
+        tiers=tiers, gp_equity_share=gp_eq, lp_equity_share=lp_eq,
+        gp_catchup=ms.gp_catchup, residual_gp_promote_pct=ms.residual_gp_promote_pct,
+    )
+    acq = model.dashboard.acquisition_date
+    dates = [month_date(acq, m) for m in range(1, 121)]
+    wf_result = calculate_waterfall(dates, engine["m_levered_cf"], wf_config)
+
+    # Generate workbook
+    file_label = f"{label}.xlsx"
+    raw_path = tmp_path / file_label
+    buffer = generate_workbook(model, engine)
+    raw_path.write_bytes(buffer.getvalue())
+
+    solution = _evaluate_workbook(raw_path)
+
+    xlsx_gp_irr = _read_named(solution, "GP_IRR", file_label)
+    xlsx_lp_irr = _read_named(solution, "LP_IRR", file_label)
+    xlsx_gp_em = _read_named(solution, "GP_EM", file_label)
+    xlsx_lp_em = _read_named(solution, "LP_EM", file_label)
+
+    # GP IRR within 1 basis point
+    assert abs(xlsx_gp_irr - wf_result.gp_irr) < TOLERANCE_IRR, (
+        f"{label}: GP_IRR drift — xlsx={xlsx_gp_irr:.4%}, engine={wf_result.gp_irr:.4%}"
+    )
+    # LP IRR within 1 basis point
+    assert abs(xlsx_lp_irr - wf_result.lp_irr) < TOLERANCE_IRR, (
+        f"{label}: LP_IRR drift — xlsx={xlsx_lp_irr:.4%}, engine={wf_result.lp_irr:.4%}"
+    )
+    # GP EM within 0.001x
+    assert abs(xlsx_gp_em - wf_result.gp_equity_multiple) < TOLERANCE_EM, (
+        f"{label}: GP_EM drift — xlsx={xlsx_gp_em:.3f}, engine={wf_result.gp_equity_multiple:.3f}"
+    )
+    # LP EM within 0.001x
+    assert abs(xlsx_lp_em - wf_result.lp_equity_multiple) < TOLERANCE_EM, (
+        f"{label}: LP_EM drift — xlsx={xlsx_lp_em:.3f}, engine={wf_result.lp_equity_multiple:.3f}"
+    )

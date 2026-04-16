@@ -63,7 +63,7 @@ def generate_workbook(
     debt_schedule.build(workbook, model, formats)
     sources_uses.build(workbook, model, formats)
     returns.build(workbook, model, formats, engine_result)
-    waterfall.build(workbook, model, formats)
+    waterfall.build(workbook, model, formats, engine_result)
 
     workbook.close()
     buffer.seek(0)
