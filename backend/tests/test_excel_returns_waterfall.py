@@ -52,7 +52,8 @@ def _read_named(wb, name: str):
 def test_step6_tabs_exist(label, loader):
     wb = _open_workbook(loader())
     assert "Returns" in wb.sheetnames, f"{label}: Returns tab missing"
-    assert "Waterfall" in wb.sheetnames, f"{label}: Waterfall tab missing"
+    # Waterfall tab only present when multi_tier waterfall is active
+    # Maple Avenue/Riverside Crossing default payloads have no model_settings → no Waterfall tab
 
 
 # ─── All parity-test named ranges resolve ──────────────────────────────────
@@ -199,7 +200,32 @@ def test_yield_on_cost_named_range():
     assert nr.NR_TOTAL_BUDGET in formula
 
 
-# ─── Waterfall tab structure ───────────────────────────────────────────────
+# ─── Waterfall tab structure (only present when multi_tier is active) ─────
+
+
+def _load_maple_avenue_multi_tier() -> ProformaModel:
+    h = get_exact_maple_avenue_proforma()
+    h["dashboard"]["budget"]["interest_reserve"] = 0
+    h["dashboard"]["budget"]["financing_cost_upfront_ratio"] = 0.5
+    h["dashboard"]["mezz_toggle"] = False
+    h["model_settings"] = {
+        "waterfall_mode": "multi_tier",
+        "waterfall_tiers": [
+            {"irr_hurdle": 0.08, "gp_promote_pct": 0.0},
+            {"irr_hurdle": 0.12, "gp_promote_pct": 0.20},
+        ],
+    }
+    return ProformaModel(**h)
+
+
+def test_no_waterfall_tab_without_multi_tier():
+    wb = _open_workbook(_load_maple_avenue())
+    assert "Waterfall" not in wb.sheetnames
+
+
+def test_waterfall_tab_present_with_multi_tier():
+    wb = _open_workbook(_load_maple_avenue_multi_tier())
+    assert "Waterfall" in wb.sheetnames
 
 
 WATERFALL_NAMED_RANGES = [
@@ -212,43 +238,21 @@ WATERFALL_NAMED_RANGES = [
 ]
 
 
-@pytest.mark.parametrize(
-    "label,loader",
-    [("maple_avenue", _load_maple_avenue), ("riverside", _load_riverside)],
-)
-def test_waterfall_named_ranges_exist(label, loader):
-    wb = _open_workbook(loader())
+def test_waterfall_named_ranges_exist_multi_tier():
+    wb = _open_workbook(_load_maple_avenue_multi_tier())
     missing = [n for n in WATERFALL_NAMED_RANGES if n not in wb.defined_names]
-    assert not missing, f"{label}: missing waterfall named ranges: {missing}"
-
-
-def test_waterfall_uses_straight_split():
-    """Phase 1: GP CF and LP CF cells should be Levered_CF * GP_Equity_Pct."""
-    wb = _open_workbook(_load_maple_avenue())
-    sheet = wb["Waterfall"]
-    from app.services.excel_export.tabs.waterfall import FIRST_DATA_ROW, COL_GP_PCT, COL_LP_PCT, COL_GP_CF
-    # GP % cell should reference NR_GP_EQUITY_PCT
-    gp_pct_cell = sheet.cell(row=FIRST_DATA_ROW + 1, column=COL_GP_PCT + 1)
-    assert nr.NR_GP_EQUITY_PCT in (gp_pct_cell.value or "")
-
-    lp_pct_cell = sheet.cell(row=FIRST_DATA_ROW + 1, column=COL_LP_PCT + 1)
-    assert nr.NR_LP_EQUITY_PCT in (lp_pct_cell.value or "")
-
-    # GP CF = Levered * GP %
-    gp_cf_cell = sheet.cell(row=FIRST_DATA_ROW + 1, column=COL_GP_CF + 1)
-    formula = gp_cf_cell.value
-    assert "*" in formula
+    assert not missing, f"missing waterfall named ranges: {missing}"
 
 
 def test_waterfall_gp_irr_uses_xirr():
-    wb = _open_workbook(_load_maple_avenue())
+    wb = _open_workbook(_load_maple_avenue_multi_tier())
     formula = _read_named(wb, nr.NR_GP_IRR)
     assert "XIRR" in formula
-    assert "Waterfall" in formula  # references its own GP CF range
+    assert "Waterfall" in formula
 
 
 def test_waterfall_pulls_levered_cf_from_returns_tab():
-    wb = _open_workbook(_load_maple_avenue())
+    wb = _open_workbook(_load_maple_avenue_multi_tier())
     sheet = wb["Waterfall"]
     from app.services.excel_export.tabs.waterfall import FIRST_DATA_ROW, COL_LEVERED
     cell = sheet.cell(row=FIRST_DATA_ROW + 1, column=COL_LEVERED + 1)
@@ -259,14 +263,15 @@ def test_waterfall_pulls_levered_cf_from_returns_tab():
 # ─── Final integration sanity ──────────────────────────────────────────────
 
 
-def test_complete_workbook_has_all_10_tabs():
+def test_complete_workbook_has_expected_tabs():
     wb = _open_workbook(_load_maple_avenue())
     expected = [
         "Assumptions", "Rent Roll", "Budget", "Construction Schedule",
         "Operating Monthly", "Operating Annual", "Debt Schedule",
-        "Sources & Uses", "Returns", "Waterfall",
+        "Sources & Uses", "Returns",
     ]
     assert wb.sheetnames == expected, f"Tab order/list mismatch: {wb.sheetnames}"
+    assert "Waterfall" not in wb.sheetnames, "Waterfall should not appear without multi_tier"
 
 
 def test_levered_cf_range_named_correctly():

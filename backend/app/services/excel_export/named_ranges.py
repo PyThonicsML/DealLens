@@ -231,3 +231,58 @@ NR_CONST_LOAN_AMOUNT = "Const_Loan_Amount"
 NR_TOTAL_BUDGET = "Total_Budget"
 NR_STABILIZED_NOI = "Stabilized_NOI"
 NR_STABILIZED_PGI_ANNUAL = "Stabilized_PGI_Annual"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Refinance-specific named ranges
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ─── Assumptions ────────────────────────────────────────────────────────────────
+NR_REFI_VACANCY_RES = "Refi_Vacancy_Res"
+NR_REFI_VACANCY_COM = "Refi_Vacancy_Com"
+NR_REFI_VACANCY_OTHER = "Refi_Vacancy_Other"
+NR_REFI_MGMT_FEE_PCT = "Refi_Mgmt_Fee_Pct"
+NR_REFI_INTEREST_RATE = "Refi_Interest_Rate"
+NR_REFI_AMORT_YEARS = "Refi_Amort_Years"
+NR_REFI_TERM_YEARS = "Refi_Term_Years"
+NR_REFI_CAP_RATE = "Refi_Cap_Rate"
+NR_REFI_LTV = "Refi_LTV"
+NR_REFI_DSCR = "Refi_DSCR"
+NR_REFI_DEBT_YIELD = "Refi_Debt_Yield"
+NR_REFI_IO_TOGGLE = "Refi_IO_Toggle"
+NR_REFI_IO_MONTHS = "Refi_IO_Months"
+
+# ─── Expense line items ─────────────────────────────────────────────────────────
+NR_REFI_EXP_TAXES = "Refi_Exp_Taxes"
+NR_REFI_EXP_INSURANCE = "Refi_Exp_Insurance"
+NR_REFI_EXP_UTILITIES = "Refi_Exp_Utilities"
+NR_REFI_EXP_REPAIRS = "Refi_Exp_Repairs"
+NR_REFI_EXP_RESERVES = "Refi_Exp_Reserves"
+
+# ─── Other income line items ────────────────────────────────────────────────────
+NR_REFI_OI_INTERNET = "Refi_OI_Internet"
+NR_REFI_OI_LATE_FEES = "Refi_OI_Late_Fees"
+NR_REFI_OI_PET_FEES = "Refi_OI_Pet_Fees"
+NR_REFI_OI_RUBS = "Refi_OI_RUBS"
+NR_REFI_OI_CLEANING = "Refi_OI_Cleaning"
+NR_REFI_OI_STORAGE = "Refi_OI_Storage"
+NR_REFI_OI_OTHER = "Refi_OI_Other"
+
+# ─── Rent Roll outputs ──────────────────────────────────────────────────────────
+NR_REFI_RES_GPR = "Refi_Res_GPR"
+NR_REFI_COM_GPR = "Refi_Com_GPR"
+NR_REFI_UNIT_FEES_ANNUAL = "Refi_Unit_Fees_Annual"
+
+# ─── P&L outputs ────────────────────────────────────────────────────────────────
+NR_REFI_NOI = "Refi_NOI"
+NR_REFI_TOTAL_EGI = "Refi_Total_EGI"
+NR_REFI_TOTAL_OPEX = "Refi_Total_OpEx"
+NR_REFI_OI_GROSS = "Refi_OI_Gross"
+
+# ─── Loan Sizing outputs ────────────────────────────────────────────────────────
+NR_REFI_PROPERTY_VALUE = "Refi_Property_Value"
+NR_REFI_FINAL_LOAN = "Refi_Final_Loan"
+NR_REFI_ANNUAL_DS = "Refi_Annual_DS"
+NR_REFI_MONTHLY_PMT = "Refi_Monthly_Pmt"
+NR_REFI_Y1_CFADS = "Refi_Y1_CFADS"
+NR_REFI_Y1_DSCR = "Refi_Y1_DSCR"
+NR_REFI_BALLOON = "Refi_Balloon"
