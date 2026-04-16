@@ -180,6 +180,66 @@ def test_excel_workbook_matches_engine(label, loader, expected_irr_pct, tmp_path
     )
 
 
+# ─── Refinance parity ─────────────────────────────────────────────────────────
+
+def _load_broad_ridge():
+    from tests.test_refinance_engine import get_broad_ridge_inputs
+    return get_broad_ridge_inputs()
+
+
+def _load_university_city():
+    from tests.test_refinance_engine import get_university_city_inputs
+    return get_university_city_inputs()
+
+
+@pytest.mark.parametrize(
+    "label,loader",
+    [
+        ("broad_ridge", _load_broad_ridge),
+        ("university_city", _load_university_city),
+    ],
+)
+def test_refinance_workbook_matches_engine(label, loader, tmp_path):
+    """Refinance Excel: P&L NOI, loan sizing, and projection match engine."""
+    from app.services.refinance_engine import build_refinance_proforma
+    from app.services.excel_export.generator import generate_workbook
+
+    data = loader()
+    model = ProformaModel(**data)
+    engine = build_refinance_proforma(model.refinance)
+
+    file_label = f"{label}_refi.xlsx"
+    raw_path = tmp_path / file_label
+    buffer = generate_workbook(model, engine)
+    raw_path.write_bytes(buffer.getvalue())
+
+    solution = _evaluate_workbook(raw_path)
+
+    # NOI — formula-driven from rent roll + assumptions
+    xlsx_noi = _read_named(solution, "Refi_NOI", file_label)
+    assert abs(xlsx_noi - engine["pnl"]["noi"]) < TOLERANCE_DOLLAR, (
+        f"{label}: Refi_NOI drift — xlsx={xlsx_noi}, engine={engine['pnl']['noi']}"
+    )
+
+    # Property Value — NOI / cap rate
+    xlsx_value = _read_named(solution, "Refi_Property_Value", file_label)
+    assert abs(xlsx_value - engine["loan_sizing"]["property_value"]) < TOLERANCE_DOLLAR, (
+        f"{label}: Property_Value drift — xlsx={xlsx_value}, engine={engine['loan_sizing']['property_value']}"
+    )
+
+    # Final Loan
+    xlsx_loan = _read_named(solution, "Refi_Final_Loan", file_label)
+    assert abs(xlsx_loan - engine["loan_sizing"]["final_loan"]) < TOLERANCE_DOLLAR, (
+        f"{label}: Final_Loan drift — xlsx={xlsx_loan}, engine={engine['loan_sizing']['final_loan']}"
+    )
+
+    # Annual DS
+    xlsx_ds = _read_named(solution, "Refi_Annual_DS", file_label)
+    assert abs(xlsx_ds - engine["loan_sizing"]["annual_debt_service"]) < 1.0, (
+        f"{label}: Annual_DS drift — xlsx={xlsx_ds}, engine={engine['loan_sizing']['annual_debt_service']}"
+    )
+
+
 # ─── Multi-tier waterfall GP/LP parity ────────────────────────────────────────
 
 def _load_riverside_multi_tier() -> ProformaModel:

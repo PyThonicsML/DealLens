@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, AlertCircle, RefreshCw, Building2, TrendingUp, DollarSign, Landmark, BarChart3, Download, Pencil } from 'lucide-react'
+import { ArrowLeft, AlertCircle, RefreshCw, Building2, TrendingUp, DollarSign, Landmark, BarChart3, Download, Pencil, FileSpreadsheet } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { staggerContainer, fadeInUp, GOLD } from '@/lib/motion'
@@ -68,6 +68,23 @@ function StatRow({ label, value, highlight }: { label: string; value: string; hi
 export default function RefinanceResults({ dealId }: { dealId: string }) {
     const router = useRouter()
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+    const [isExportingExcel, setIsExportingExcel] = useState(false)
+
+    const handleExportExcel = async () => {
+        if (isExportingExcel) return
+        try {
+            setIsExportingExcel(true)
+            await api.downloadBlob(
+                `/api/v1/deals/${dealId}/export-excel`,
+                `Refinance_DealLens.xlsx`,
+            )
+        } catch (err) {
+            const msg = err instanceof Error ? err.message : 'Export failed'
+            alert(`Excel export failed: ${msg}`)
+        } finally {
+            setIsExportingExcel(false)
+        }
+    }
 
     const { data: deal, isLoading: isDealLoading, isError: isDealError } = useQuery({
         queryKey: ['deal', dealId],
@@ -201,6 +218,20 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                         >
                             <Download size={13} /> Export PDF
                         </a>
+                        <button
+                            type="button"
+                            onClick={handleExportExcel}
+                            disabled={isExportingExcel}
+                            className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+                            style={{
+                                color: '#1A1A1A',
+                                background: 'rgba(255,255,255,0.9)',
+                                borderColor: '#E5E2DC',
+                            }}
+                        >
+                            <FileSpreadsheet size={13} />
+                            {isExportingExcel ? 'Generating…' : 'Export Excel'}
+                        </button>
                     </div>
                     <h1 className="font-display text-3xl tracking-wide mb-1" style={{ color: '#c8a960' }}>
                         {deal.name || 'Refinance Deal'}

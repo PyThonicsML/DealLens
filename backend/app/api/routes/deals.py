@@ -352,14 +352,19 @@ async def export_excel_proforma(
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Invalid proforma data: {str(e)}")
 
-    if model.deal_type not in (DealType.ground_up, DealType.value_add):
+    supported = (DealType.ground_up, DealType.value_add, DealType.refinance)
+    if model.deal_type not in supported:
         raise HTTPException(
             status_code=400,
-            detail=f"Excel export supports Ground-Up and Value-Add deals (got '{model.deal_type.value}')",
+            detail=f"Excel export not yet supported for '{model.deal_type.value}'",
         )
 
     try:
-        engine_result = build_120_month_cash_flow(model)
+        if model.deal_type == DealType.refinance:
+            from app.services.refinance_engine import build_refinance_proforma
+            engine_result = build_refinance_proforma(model.refinance)
+        else:
+            engine_result = build_120_month_cash_flow(model)
         buffer = generate_workbook(model, engine_result)
     except Exception as e:
         logger.exception(f"Excel export failed for deal {deal_id}")
