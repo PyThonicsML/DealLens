@@ -1,0 +1,225 @@
+"""Central registry of Excel named-range identifiers.
+
+Every cell that downstream tabs reference (or that the parity test reads) is
+addressed by a stable string identifier defined here. Tabs import these
+constants instead of hardcoding strings, so renames are safe.
+
+Naming conventions:
+- PascalCase with underscores between words
+- Prefixes group by concern: Const_, Perm_, Mezz_, Budget_, Phase_
+- No spaces, no special characters (Excel named-range rules)
+"""
+
+# ─── Project Metadata ────────────────────────────────────────────────────────
+NR_PROJECT_TITLE = "Project_Title"
+NR_PROJECT_ADDRESS = "Project_Address"
+NR_PROJECT_CITY_STATE_ZIP = "Project_CityStateZip"
+NR_SITE_AREA_SF = "Site_Area_SF"
+NR_GROSS_BUILDING_AREA_SF = "Gross_Building_Area_SF"
+NR_ACQUISITION_DATE = "Acquisition_Date"
+NR_HOLD_PERIOD_YEARS = "Hold_Period_Years"
+NR_SALE_MONTH = "Sale_Month"
+NR_PERM_DEBT_START_MONTH = "Perm_Debt_Start_Month"
+NR_SPONSOR_NAME = "Sponsor_Name"
+
+# ─── Return / Exit Assumptions ───────────────────────────────────────────────
+NR_EXIT_CAP_RATE = "Exit_Cap_Rate"
+NR_VACANCY_RATE = "Vacancy_Rate"
+NR_CLOSING_COSTS_PCT = "Closing_Costs_Pct"
+NR_SALES_COMMISSION_PCT = "Sales_Commission_Pct"
+NR_AM_FEE_PCT = "AM_Fee_Pct"
+NR_OPEX_GROWTH_RATE = "Opex_Growth_Rate"
+NR_RENT_GROWTH_RATE = "Rent_Growth_Rate"
+NR_MGMT_FEE_PCT = "Mgmt_Fee_Pct"
+NR_CAPEX_RESERVE_PER_UNIT_MONTH = "CapEx_Reserve_PerUnit_Month"
+
+# ─── Operating Income / Expense Inputs ───────────────────────────────────────
+NR_OTHER_INCOME_ANNUAL = "Other_Income_Annual"
+NR_RESIDENTIAL_OPEX_ANNUAL = "Residential_Opex_Annual"
+NR_COMMERCIAL_OPEX_ANNUAL = "Commercial_Opex_Annual"
+
+# ─── Construction Debt Terms ─────────────────────────────────────────────────
+NR_CONST_MAX_LTV = "Const_Max_LTV"
+NR_CONST_MAX_LTC = "Const_Max_LTC"
+NR_CONST_MIN_DSCR = "Const_Min_DSCR"
+NR_CONST_MIN_DY = "Const_Min_DY"
+NR_CONST_INTEREST_RATE = "Const_Interest_Rate"
+NR_CONST_AMORT_YEARS = "Const_Amort_Years"
+NR_CONST_IO_MONTHS = "Const_IO_Months"
+NR_CONST_LOAN_FEES = "Const_Loan_Fees"
+NR_CONST_LENDER_QUOTED = "Const_Lender_Quoted"
+
+# ─── Permanent Debt Terms ────────────────────────────────────────────────────
+NR_PERM_MAX_LTV = "Perm_Max_LTV"
+NR_PERM_MAX_LTC = "Perm_Max_LTC"
+NR_PERM_MIN_DSCR = "Perm_Min_DSCR"
+NR_PERM_MIN_DY = "Perm_Min_DY"
+NR_PERM_INTEREST_RATE = "Perm_Interest_Rate"
+NR_PERM_AMORT_YEARS = "Perm_Amort_Years"
+NR_PERM_IO_MONTHS = "Perm_IO_Months"
+NR_PERM_LOAN_FEES = "Perm_Loan_Fees"
+NR_PERM_LENDER_QUOTED = "Perm_Lender_Quoted"
+
+# ─── Mezzanine Debt Terms ────────────────────────────────────────────────────
+NR_MEZZ_TOGGLE = "Mezz_Toggle"
+NR_MEZZ_MAX_LTV = "Mezz_Max_LTV"
+NR_MEZZ_MAX_LTC = "Mezz_Max_LTC"
+NR_MEZZ_MIN_DSCR = "Mezz_Min_DSCR"
+NR_MEZZ_MIN_DY = "Mezz_Min_DY"
+NR_MEZZ_INTEREST_RATE = "Mezz_Interest_Rate"
+NR_MEZZ_AMORT_YEARS = "Mezz_Amort_Years"
+NR_MEZZ_IO_MONTHS = "Mezz_IO_Months"
+NR_MEZZ_LOAN_FEES = "Mezz_Loan_Fees"
+NR_MEZZ_LENDER_QUOTED = "Mezz_Lender_Quoted"
+
+# ─── Equity Splits ───────────────────────────────────────────────────────────
+NR_GP_EQUITY_PCT = "GP_Equity_Pct"
+NR_LP_EQUITY_PCT = "LP_Equity_Pct"
+NR_GP_REFI_PCT = "GP_Refi_Pct"
+NR_LP_REFI_PCT = "LP_Refi_Pct"
+
+# ─── Phase Timeline ──────────────────────────────────────────────────────────
+NR_PHASE_ACQUISITION_START = "Phase_Acquisition_Start"
+NR_PHASE_ACQUISITION_END = "Phase_Acquisition_End"
+NR_PHASE_DESIGN_START = "Phase_Design_Start"
+NR_PHASE_DESIGN_END = "Phase_Design_End"
+NR_PHASE_CONSTRUCTION_START = "Phase_Construction_Start"
+NR_PHASE_CONSTRUCTION_END = "Phase_Construction_End"
+NR_PHASE_LEASEUP_START = "Phase_LeaseUp_Start"
+NR_PHASE_LEASEUP_END = "Phase_LeaseUp_End"
+NR_PHASE_STABILIZATION_START = "Phase_Stabilization_Start"
+NR_PHASE_STABILIZATION_END = "Phase_Stabilization_End"
+
+# Mapping: substring match (case-insensitive) on PhaseTimeline.phase_name
+# → tuple of (start_named_range, end_named_range)
+PHASE_NAME_TO_RANGES = {
+    "acquisition": (NR_PHASE_ACQUISITION_START, NR_PHASE_ACQUISITION_END),
+    "design": (NR_PHASE_DESIGN_START, NR_PHASE_DESIGN_END),
+    "construction": (NR_PHASE_CONSTRUCTION_START, NR_PHASE_CONSTRUCTION_END),
+    "lease": (NR_PHASE_LEASEUP_START, NR_PHASE_LEASEUP_END),
+    "stab": (NR_PHASE_STABILIZATION_START, NR_PHASE_STABILIZATION_END),
+}
+
+# ─── Budget Inputs (Land) ────────────────────────────────────────────────────
+NR_BUDGET_LAND_PURCHASE = "Budget_Land_Purchase"
+NR_BUDGET_CARRY_COSTS = "Budget_Carry_Costs"
+NR_BUDGET_BROKER_COMMISSION = "Budget_Broker_Commission"
+NR_BUDGET_ACQUISITION_FEE = "Budget_Acquisition_Fee"
+NR_BUDGET_LAND_CLOSING = "Budget_Land_Closing"
+NR_BUDGET_LOAN_BROKER_FEE = "Budget_Loan_Broker_Fee"
+
+# ─── Budget Inputs (Hard Costs) ──────────────────────────────────────────────
+NR_BUDGET_DEMOLITION = "Budget_Demolition"
+NR_BUDGET_ENVIRONMENTAL = "Budget_Environmental"
+NR_BUDGET_SITE_CLEARING = "Budget_Site_Clearing"
+NR_BUDGET_OFF_SITE_IMPROVEMENTS = "Budget_Off_Site_Improvements"
+NR_BUDGET_CONSTRUCTION_BASE = "Budget_Construction_Base"
+NR_BUDGET_TI = "Budget_TI"
+NR_BUDGET_HARD_CONTINGENCY_PCT = "Budget_Hard_Contingency_Pct"
+
+# ─── Budget Inputs (Soft Costs) ──────────────────────────────────────────────
+NR_BUDGET_ARCHITECTURE = "Budget_Architecture"
+NR_BUDGET_ENGINEERING = "Budget_Engineering"
+NR_BUDGET_PERMITS = "Budget_Permits"
+NR_BUDGET_DD_FEES = "Budget_DD_Fees"
+NR_BUDGET_IMPACT_FEES = "Budget_Impact_Fees"
+NR_BUDGET_LEGAL = "Budget_Legal"
+NR_BUDGET_ACCOUNTING = "Budget_Accounting"
+NR_BUDGET_CONST_INSURANCE = "Budget_Const_Insurance"
+NR_BUDGET_RE_TAXES_CONST = "Budget_RE_Taxes_Const"
+NR_BUDGET_DEV_FEE_PCT = "Budget_Dev_Fee_Pct"
+NR_BUDGET_DEV_OVERHEAD = "Budget_Dev_Overhead"
+NR_BUDGET_UTILITIES = "Budget_Utilities"
+NR_BUDGET_MARKETING = "Budget_Marketing"
+NR_BUDGET_LEASEUP = "Budget_LeaseUp"
+NR_BUDGET_SOFT_CONTINGENCY_PCT = "Budget_Soft_Contingency_Pct"
+
+# ─── Budget Inputs (Financing Costs) ─────────────────────────────────────────
+NR_BUDGET_LOAN_ORIGINATION = "Budget_Loan_Origination"
+NR_BUDGET_LENDER_LEGAL = "Budget_Lender_Legal"
+NR_BUDGET_INTEREST_RESERVE = "Budget_Interest_Reserve"
+NR_BUDGET_GUARANTOR_FEE = "Budget_Guarantor_Fee"
+NR_BUDGET_MEZZ_INTEREST_RESERVE = "Budget_Mezz_Interest_Reserve"
+NR_BUDGET_FINANCING_UPFRONT_RATIO = "Budget_Financing_Upfront_Ratio"
+
+# ─── Budget Subtotals & Intermediates (formula-driven, on Budget tab) ────────
+NR_LAND_TOTAL = "Land_Total"
+NR_HARD_SUBTOTAL = "Hard_Subtotal"
+NR_HARD_CONTINGENCY_AMOUNT = "Hard_Contingency_Amount"
+NR_HARD_TOTAL = "Hard_Total"
+NR_DEVELOPER_FEE_AMOUNT = "Developer_Fee_Amount"
+NR_SOFT_SUBTOTAL = "Soft_Subtotal"
+NR_SOFT_CONTINGENCY_AMOUNT = "Soft_Contingency_Amount"
+NR_SOFT_TOTAL = "Soft_Total"
+NR_FINANCING_SUBTOTAL_BASE = "Financing_Subtotal_Base"
+NR_FINANCING_TOTAL = "Financing_Total"
+
+# ─── Rent Roll Outputs (formula-driven, on Rent Roll tab) ────────────────────
+NR_TOTAL_RESIDENTIAL_UNITS = "Total_Residential_Units"
+NR_TOTAL_RENTABLE_SF = "Total_Rentable_SF"
+NR_TOTAL_MONTHLY_RENT = "Total_Monthly_Rent"
+NR_RES_PGI_ANNUAL = "Res_PGI_Annual"
+NR_COM_PGI_ANNUAL = "Com_PGI_Annual"
+
+# ─── Sources & Uses (on S&U tab) ─────────────────────────────────────────────
+NR_SPONSOR_EQUITY = "Sponsor_Equity"
+NR_USES_TOTAL = "Uses_Total"
+NR_SOURCES_TOTAL = "Sources_Total"
+
+# ─── Construction Schedule helpers (on Construction Schedule tab) ────────────
+NR_TOTAL_FIN_COSTS_SCHED = "Total_Fin_Costs_Sched"
+NR_DRAW_RATIO_HARD_TO_TOTAL = "Draw_Ratio_HardToTotal"
+NR_TOTAL_CONST_INTEREST_PAID = "Total_Const_Interest_Paid"
+NR_TOTAL_CONST_DRAWS = "Total_Const_Draws"
+
+# ─── Operating Tab helpers + outputs ─────────────────────────────────────────
+# Stabilized year-0 baseline (used by Debt Schedule for sizing, by Construction
+# Schedule for constraint sizing, and by parity test as base_noi target)
+NR_TOTAL_PGI_STABILIZED = "Total_PGI_Stabilized"
+NR_VACANCY_LOSS_STABILIZED = "Vacancy_Loss_Stabilized"
+NR_EGI_STABILIZED = "EGI_Stabilized"
+NR_RES_EGI_FOR_MGMT = "Res_EGI_For_Mgmt"
+NR_MGMT_FEE_AMOUNT = "Mgmt_Fee_Amount"
+NR_TOTAL_OPEX_STABILIZED = "Total_OpEx_Stabilized"
+# NR_STABILIZED_NOI / NR_NOI_YEAR1_STABILIZED already defined below — they
+# point to the same cell (engine's `base_noi`)
+NR_PROJECTED_VALUE = "Projected_Value"
+
+# Operating Annual outputs
+NR_EXIT_NOI = "Exit_NOI"
+# NR_EXIT_VALUE already defined below
+
+# ─── Debt Schedule outputs ───────────────────────────────────────────────────
+NR_PERM_ANNUAL_PMT_PER_DOLLAR = "Perm_Annual_PMT_Per_Dollar"
+NR_PERM_MONTHLY_PMT = "Perm_Monthly_PMT"
+NR_ANNUAL_DEBT_SERVICE_Y1 = "Annual_Debt_Service_Y1"
+# NR_PERM_LOAN_AMOUNT and NR_DSCR_YEAR1_STABILIZED already defined below
+
+# ─── Returns Tab outputs ─────────────────────────────────────────────────────
+NR_LEVERED_CF_RANGE = "Levered_CF_Range"   # not a single cell, a range — used differently
+NR_DATES_RANGE = "Dates_Range"
+NR_TOTAL_EQUITY_CONTRIBUTIONS = "Total_Equity_Contributions"
+NR_TOTAL_DISTRIBUTIONS = "Total_Distributions"
+NR_YIELD_ON_COST = "Yield_On_Cost"
+
+# ─── Waterfall Tab outputs ───────────────────────────────────────────────────
+NR_GP_TOTAL = "GP_Total"
+NR_LP_TOTAL = "LP_Total"
+NR_GP_IRR = "GP_IRR"
+NR_LP_IRR = "LP_IRR"
+NR_GP_EM = "GP_EM"
+NR_LP_EM = "LP_EM"
+
+# ─── Output-Only Named Ranges (formula-driven, populated by later tabs) ──────
+# These are referenced by the parity test harness. The Assumptions tab does NOT
+# create these — they are produced by Returns / Operating / Debt Schedule tabs.
+NR_PROJECT_IRR = "Project_IRR"
+NR_PROJECT_EM = "Project_EM"
+NR_NOI_YEAR1_STABILIZED = "NOI_Year1_Stabilized"
+NR_DSCR_YEAR1_STABILIZED = "DSCR_Year1_Stabilized"
+NR_EXIT_VALUE = "Exit_Value"
+NR_PERM_LOAN_AMOUNT = "Perm_Loan_Amount"
+NR_CONST_LOAN_AMOUNT = "Const_Loan_Amount"
+NR_TOTAL_BUDGET = "Total_Budget"
+NR_STABILIZED_NOI = "Stabilized_NOI"
+NR_STABILIZED_PGI_ANNUAL = "Stabilized_PGI_Annual"

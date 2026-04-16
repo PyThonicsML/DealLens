@@ -11,3 +11,6 @@ cryptography
 httpx
 pdfplumber
 reportlab
+xlsxwriter
+openpyxl
+formulas

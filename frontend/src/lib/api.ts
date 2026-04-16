@@ -119,5 +119,22 @@ export const api = {
         })
         if (!res.ok) await handleErrorResponse(res)
         return res.status === 204 ? null : res.json()
+    },
+
+    async downloadBlob(endpoint: string, filename: string): Promise<void> {
+        const headers = await getAuthHeaders()
+        delete headers['Content-Type']
+        const res = await fetch(`${API_BASE}${endpoint}`, { method: 'POST', headers })
+        if (!res.ok) await handleErrorResponse(res)
+
+        const blob = await res.blob()
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = filename
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        URL.revokeObjectURL(url)
     }
 }
