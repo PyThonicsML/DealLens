@@ -6,6 +6,7 @@ in-memory BytesIO ready to stream as an HTTP response.
 Supports:
   - Ground-Up / Value-Add (9 or 10 tabs — Waterfall only when multi_tier)
   - Refinance (4-5 tabs + optional Waterfall + optional Disposition)
+  - Fix-and-Flip (5 tabs + optional Waterfall)
 """
 from __future__ import annotations
 
@@ -19,6 +20,12 @@ from .tabs import (
     budget,
     construction,
     debt_schedule,
+    flip_assumptions,
+    flip_budget,
+    flip_returns,
+    flip_schedule,
+    flip_sources_uses,
+    flip_waterfall,
     operating,
     refi_assumptions,
     refi_disposition,
@@ -59,6 +66,8 @@ def generate_workbook(
 
     if model.deal_type == DealType.refinance:
         _build_refinance(workbook, model, formats, engine_result)
+    elif model.deal_type == DealType.fix_and_flip:
+        _build_fix_and_flip(workbook, model, formats, engine_result)
     else:
         _build_ground_up(workbook, model, formats, engine_result)
 
@@ -90,3 +99,13 @@ def _build_refinance(workbook, model, formats, engine_result):
         refi_disposition.build(workbook, model, formats, engine_result)
     if _has_waterfall(model):
         refi_waterfall.build(workbook, model, formats, engine_result)
+
+
+def _build_fix_and_flip(workbook, model, formats, engine_result):
+    flip_assumptions.build(workbook, model, formats)
+    flip_budget.build(workbook, model, formats)
+    flip_schedule.build(workbook, model, formats, engine_result)
+    flip_sources_uses.build(workbook, model, formats, engine_result)
+    flip_returns.build(workbook, model, formats, engine_result)
+    if _has_waterfall(model):
+        flip_waterfall.build(workbook, model, formats, engine_result)

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { useState } from 'react'
-import { ArrowLeft, AlertCircle, RefreshCw, DollarSign, Landmark, TrendingUp, Users, BarChart3, Download, Pencil } from 'lucide-react'
+import { ArrowLeft, AlertCircle, RefreshCw, DollarSign, Landmark, TrendingUp, Users, BarChart3, Download, FileSpreadsheet, Pencil } from 'lucide-react'
 import { ImageLightbox } from '@/components/ui/ImageLightbox'
 import { LegalDisclaimer } from '@/components/ui/LegalDisclaimer'
 import { WaterfallBreakdown } from '@/components/ui/WaterfallBreakdown'
@@ -113,6 +113,23 @@ function ChartTooltip({ active, payload, label }: any) {
 export default function FixFlipResults({ dealId }: { dealId: string }) {
     const router = useRouter()
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+    const [isExportingExcel, setIsExportingExcel] = useState(false)
+
+    const handleExportExcel = async () => {
+        if (isExportingExcel) return
+        try {
+            setIsExportingExcel(true)
+            await api.downloadBlob(
+                `/api/v1/deals/${dealId}/export-excel`,
+                `FixFlip_DealLens.xlsx`,
+            )
+        } catch (err) {
+            const msg = err instanceof Error ? err.message : 'Export failed'
+            alert(`Excel export failed: ${msg}`)
+        } finally {
+            setIsExportingExcel(false)
+        }
+    }
 
     const { data: deal, isLoading: isDealLoading, isError: isDealError } = useQuery({
         queryKey: ['deal', dealId],
@@ -270,6 +287,20 @@ export default function FixFlipResults({ dealId }: { dealId: string }) {
                         >
                             <Download size={13} /> Export PDF
                         </a>
+                        <button
+                            type="button"
+                            onClick={handleExportExcel}
+                            disabled={isExportingExcel}
+                            className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+                            style={{
+                                color: '#1A1A1A',
+                                background: 'rgba(255,255,255,0.9)',
+                                borderColor: '#E5E2DC',
+                            }}
+                        >
+                            <FileSpreadsheet size={13} />
+                            {isExportingExcel ? 'Generating…' : 'Export Excel'}
+                        </button>
                     </div>
                     <h1 className="font-display text-3xl tracking-wide mb-1" style={{ color: '#c8a960' }}>
                         {deal.name || 'Fix & Flip Deal'}
