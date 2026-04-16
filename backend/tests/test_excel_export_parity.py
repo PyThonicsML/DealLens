@@ -192,21 +192,51 @@ def _load_university_city():
     return get_university_city_inputs()
 
 
+def _load_university_city_disposition():
+    from tests.test_refinance_engine import get_university_city_disposition_inputs
+    return get_university_city_disposition_inputs()
+
+
+def _load_broad_ridge_disposition():
+    """Synthetic second disposition deal — Broad & Ridge with a disposition block.
+
+    Parity asserts Excel formulas == engine output, so a synthetic block with
+    realistic broker / lender / title fees exercises the dispo formulas independently
+    from the University City values.
+    """
+    from tests.test_refinance_engine import get_broad_ridge_inputs
+    data = get_broad_ridge_inputs()
+    data["refinance"]["mode"] = "disposition"
+    data["refinance"]["disposition"] = {
+        "unreturned_capital": 500_000.00,
+        "current_loan_balance": 4_680_000.00,  # matches the engine's final_loan target
+        "broker_fee_percent": 0.02,
+        "lender_fee_percent": 0.005,
+        "loan_closing_fees": 25_000.00,
+        "title_fees": 15_000.00,
+    }
+    return data
+
+
 @pytest.mark.parametrize(
-    "label,loader",
+    "label,loader,mode",
     [
-        ("broad_ridge", _load_broad_ridge),
-        ("university_city", _load_university_city),
+        ("broad_ridge_acquisition", _load_broad_ridge, "acquisition"),
+        ("university_city_acquisition", _load_university_city, "acquisition"),
+        ("broad_ridge_disposition", _load_broad_ridge_disposition, "disposition"),
+        ("university_city_disposition", _load_university_city_disposition, "disposition"),
     ],
 )
-def test_refinance_workbook_matches_engine(label, loader, tmp_path):
-    """Refinance Excel: P&L NOI, loan sizing, and projection match engine."""
+def test_refinance_workbook_matches_engine(label, loader, mode, tmp_path):
+    """Refinance Excel: P&L NOI, loan sizing, projection, and (when disposition
+    mode) every disposition-tab named range all match engine output within $1."""
     from app.services.refinance_engine import build_refinance_proforma
     from app.services.excel_export.generator import generate_workbook
 
     data = loader()
     model = ProformaModel(**data)
     engine = build_refinance_proforma(model.refinance)
+    assert engine["mode"] == mode, f"{label}: engine mode drift"
 
     file_label = f"{label}_refi.xlsx"
     raw_path = tmp_path / file_label
@@ -215,29 +245,32 @@ def test_refinance_workbook_matches_engine(label, loader, tmp_path):
 
     solution = _evaluate_workbook(raw_path)
 
-    # NOI — formula-driven from rent roll + assumptions
-    xlsx_noi = _read_named(solution, "Refi_NOI", file_label)
-    assert abs(xlsx_noi - engine["pnl"]["noi"]) < TOLERANCE_DOLLAR, (
-        f"{label}: Refi_NOI drift — xlsx={xlsx_noi}, engine={engine['pnl']['noi']}"
-    )
+    def _assert_close(name, expected, *, tol=TOLERANCE_DOLLAR):
+        xlsx = _read_named(solution, name, file_label)
+        assert abs(xlsx - expected) < tol, (
+            f"{label}: {name} drift — xlsx={xlsx}, engine={expected}"
+        )
 
-    # Property Value — NOI / cap rate
-    xlsx_value = _read_named(solution, "Refi_Property_Value", file_label)
-    assert abs(xlsx_value - engine["loan_sizing"]["property_value"]) < TOLERANCE_DOLLAR, (
-        f"{label}: Property_Value drift — xlsx={xlsx_value}, engine={engine['loan_sizing']['property_value']}"
-    )
+    # ─── Core tabs (always present) ─────────────────────────────────────
+    _assert_close("Refi_NOI", engine["pnl"]["noi"])
+    _assert_close("Refi_Property_Value", engine["loan_sizing"]["property_value"])
+    _assert_close("Refi_Final_Loan", engine["loan_sizing"]["final_loan"])
+    _assert_close("Refi_Annual_DS", engine["loan_sizing"]["annual_debt_service"])
 
-    # Final Loan
-    xlsx_loan = _read_named(solution, "Refi_Final_Loan", file_label)
-    assert abs(xlsx_loan - engine["loan_sizing"]["final_loan"]) < TOLERANCE_DOLLAR, (
-        f"{label}: Final_Loan drift — xlsx={xlsx_loan}, engine={engine['loan_sizing']['final_loan']}"
-    )
+    # ─── Disposition tab — only when mode=disposition ────────────────────
+    if mode != "disposition":
+        return
 
-    # Annual DS
-    xlsx_ds = _read_named(solution, "Refi_Annual_DS", file_label)
-    assert abs(xlsx_ds - engine["loan_sizing"]["annual_debt_service"]) < 1.0, (
-        f"{label}: Annual_DS drift — xlsx={xlsx_ds}, engine={engine['loan_sizing']['annual_debt_service']}"
-    )
+    disp_engine = engine["disposition"]
+    assert disp_engine is not None, f"{label}: engine missing disposition block"
+
+    _assert_close("Refi_Gross_Sale_Price", disp_engine["gross_sale_price"])
+    _assert_close("Refi_Selling_Costs", disp_engine["selling_costs"])
+    _assert_close("Refi_Net_Sale_Price", disp_engine["net_sale_price"])
+    _assert_close("Refi_Broker_Fee", disp_engine["broker_fee"])
+    _assert_close("Refi_Lender_Fee", disp_engine["lender_fee"])
+    _assert_close("Refi_Prepay_Penalty", disp_engine["prepay_penalty"])
+    _assert_close("Refi_Net_Proceeds", disp_engine["net_proceeds"])
 
 
 # ─── Multi-tier waterfall GP/LP parity ────────────────────────────────────────
