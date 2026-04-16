@@ -4,7 +4,7 @@ import { use, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, AlertCircle, CheckCircle2, RefreshCw, Pencil, Download, Building2, TrendingUp, TrendingDown } from 'lucide-react'
+import { ArrowLeft, AlertCircle, CheckCircle2, RefreshCw, Pencil, Download, Building2, TrendingUp, TrendingDown, FileSpreadsheet } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { staggerContainer, fadeInUp, scaleIn, slideInLeft, GOLD } from '@/lib/motion'
@@ -55,6 +55,24 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
     const [activeTab, setActiveTab] = useState<WorkspaceTab>('results')
     const [docCount, setDocCount] = useState(0)
     const [noteCount, setNoteCount] = useState(0)
+    const [isExportingExcel, setIsExportingExcel] = useState(false)
+
+    const handleExportExcel = async () => {
+        if (isExportingExcel) return
+        try {
+            setIsExportingExcel(true)
+            const safeTitle = (deal?.title || 'deal').replace(/\s+/g, '_')
+            await api.downloadBlob(
+                `/api/v1/deals/${dealId}/export-excel`,
+                `${safeTitle}_DealLens.xlsx`,
+            )
+        } catch (err) {
+            const msg = err instanceof Error ? err.message : 'Export failed'
+            alert(`Excel export failed: ${msg}`)
+        } finally {
+            setIsExportingExcel(false)
+        }
+    }
 
     // Route to refinance results if deal type is refinance
     const dealType = deal?.proforma_data?.deal_type
@@ -323,6 +341,31 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                         >
                             <Download size={13} /> Export PDF
                         </a>
+                        {dealType === 'ground_up' && (
+                            <button
+                                type="button"
+                                onClick={handleExportExcel}
+                                disabled={isExportingExcel}
+                                className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-lg border transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+                                style={{
+                                    color: '#1A1A1A',
+                                    background: 'rgba(255,255,255,0.9)',
+                                    borderColor: '#E5E2DC',
+                                }}
+                                onMouseEnter={(e) => {
+                                    if (isExportingExcel) return
+                                    ;(e.currentTarget as HTMLElement).style.borderColor = 'rgba(200,169,96,0.5)'
+                                    ;(e.currentTarget as HTMLElement).style.color = '#A88B3D'
+                                }}
+                                onMouseLeave={(e) => {
+                                    ;(e.currentTarget as HTMLElement).style.borderColor = '#E5E2DC'
+                                    ;(e.currentTarget as HTMLElement).style.color = '#1A1A1A'
+                                }}
+                            >
+                                <FileSpreadsheet size={13} />
+                                {isExportingExcel ? 'Generating…' : 'Export Excel'}
+                            </button>
+                        )}
                     </div>
                 </div>
 

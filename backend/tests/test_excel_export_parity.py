@@ -1,0 +1,169 @@
+"""
+Parity test harness for the dynamic Excel export.
+
+Validates that the formulas in the generated workbook produce the same numbers
+as the Python engine when evaluated.
+
+How it works:
+  1. Run build_120_month_cash_flow() on a reference deal (Maple Avenue, Riverside Crossing)
+  2. Generate an .xlsx with the excel_export module
+  3. Load the workbook into the `formulas` library (pure-Python Excel evaluator)
+  4. Calculate the model — formulas resolves all named ranges and cell formulas
+  5. Read named-range outputs from the calculated solution
+  6. Compare against engine output within tolerance
+
+The pure-Python `formulas` evaluator is deterministic, fast (~6 sec per
+workbook), and CI-runnable without a system office suite.
+
+Skip behavior:
+  - Skips cleanly if the `formulas` library is not installed
+  - Skips cleanly if the excel_export.generator module does not exist yet
+  - Marked @pytest.mark.slow so it is excluded from fast pytest runs
+
+Run locally:
+  cd backend && python3 -m pytest tests/test_excel_export_parity.py -v -m slow
+"""
+from __future__ import annotations
+
+import tempfile
+from pathlib import Path
+
+import pytest
+
+from app.models.proforma import ProformaModel
+from app.services.orchestrator import build_120_month_cash_flow
+from tests.phoenix_payload import p_data
+from tests.test_payloads import get_exact_maple_avenue_proforma
+
+formulas = pytest.importorskip("formulas")
+
+try:
+    from app.services.excel_export.generator import generate_workbook  # noqa: F401
+    GENERATOR_AVAILABLE = True
+except ImportError:
+    GENERATOR_AVAILABLE = False
+
+pytestmark = [
+    pytest.mark.slow,
+    pytest.mark.skipif(not GENERATOR_AVAILABLE, reason="app.services.excel_export.generator not yet implemented"),
+]
+
+# Tolerances — match the engine's regression test precision.
+# IRR rounded to 2 decimals in regression tests, so 1e-4 (0.01%) is the right gate.
+TOLERANCE_IRR = 1e-4
+TOLERANCE_EM = 1e-3
+TOLERANCE_DOLLAR = 1.0
+
+
+def _load_maple_avenue() -> ProformaModel:
+    """Match the exact baseline used by test_maple_avenue_regression."""
+    h_data = get_exact_maple_avenue_proforma()
+    h_data["dashboard"]["budget"]["interest_reserve"] = 0
+    h_data["dashboard"]["budget"]["financing_cost_upfront_ratio"] = 0.5
+    h_data["dashboard"]["mezz_toggle"] = False
+    return ProformaModel(**h_data)
+
+
+def _load_riverside() -> ProformaModel:
+    return ProformaModel(**p_data)
+
+
+def _evaluate_workbook(xlsx_path: Path):
+    """Load the xlsx into formulas and return the calculated solution dict."""
+    xl_model = formulas.ExcelModel().loads(str(xlsx_path)).finish()
+    return xl_model.calculate()
+
+
+def _read_named(solution: dict, name: str, file_label: str):
+    """Resolve a workbook-scoped named range to its scalar value.
+
+    formulas keys named ranges as: '[<filename>]'!<NAME_UPPER>
+    The value is a Ranges object whose .value is [[scalar]] for single cells.
+    """
+    key = f"'[{file_label}]'!{name.upper()}"
+    if key not in solution:
+        raise KeyError(f"Named range not found in calculated solution: {name}")
+    v = solution[key].value
+    if hasattr(v, "__iter__"):
+        # Ranges return [[scalar]] for single-cell named ranges
+        try:
+            return float(v[0][0])
+        except (IndexError, TypeError):
+            return v
+    return v
+
+
+@pytest.mark.parametrize(
+    "label,loader,expected_irr_pct",
+    [
+        ("maple_avenue", _load_maple_avenue, 10.99),
+        ("riverside", _load_riverside, 12.04),
+    ],
+)
+def test_excel_workbook_matches_engine(label, loader, expected_irr_pct, tmp_path):
+    # 1. Engine — sanity check that the regression baseline still holds
+    model = loader()
+    engine = build_120_month_cash_flow(model)
+    engine_irr_pct = round(engine["project_irr"] * 100, 2)
+    assert engine_irr_pct == expected_irr_pct, (
+        f"{label}: regression baseline drifted before Excel test could run "
+        f"(expected {expected_irr_pct}%, got {engine_irr_pct}%)"
+    )
+
+    # 2. Generate workbook
+    from app.services.excel_export.generator import generate_workbook
+
+    file_label = f"{label}.xlsx"
+    raw_path = tmp_path / file_label
+    buffer = generate_workbook(model, engine)
+    raw_path.write_bytes(buffer.getvalue())
+
+    # 3. Evaluate via `formulas` library (pure-Python Excel evaluator)
+    solution = _evaluate_workbook(raw_path)
+
+    # 4. Headline metric parity — these are the named ranges the workbook MUST expose
+    xlsx_irr = _read_named(solution, "Project_IRR", file_label)
+    xlsx_em = _read_named(solution, "Project_EM", file_label)
+    xlsx_noi_y1 = _read_named(solution, "NOI_Year1_Stabilized", file_label)
+    xlsx_exit_value = _read_named(solution, "Exit_Value", file_label)
+    xlsx_perm_loan = _read_named(solution, "Perm_Loan_Amount", file_label)
+    xlsx_const_loan = _read_named(solution, "Const_Loan_Amount", file_label)
+    xlsx_total_budget = _read_named(solution, "Total_Budget", file_label)
+
+    # IRR — within 1 basis point
+    assert abs(xlsx_irr - engine["project_irr"]) < TOLERANCE_IRR, (
+        f"{label}: Project_IRR drift — xlsx={xlsx_irr}, engine={engine['project_irr']}"
+    )
+
+    # Equity multiple — within 0.001x
+    assert abs(xlsx_em - engine["project_em"]) < TOLERANCE_EM, (
+        f"{label}: Project_EM drift — xlsx={xlsx_em}, engine={engine['project_em']}"
+    )
+
+    # Stabilized Year 1 NOI — within $1
+    assert abs(xlsx_noi_y1 - engine["base_noi"]) < TOLERANCE_DOLLAR, (
+        f"{label}: NOI_Year1 drift — xlsx={xlsx_noi_y1}, engine={engine['base_noi']}"
+    )
+
+    # Exit value — within $1
+    assert abs(xlsx_exit_value - engine["exit_value"]) < TOLERANCE_DOLLAR, (
+        f"{label}: Exit_Value drift — xlsx={xlsx_exit_value}, engine={engine['exit_value']}"
+    )
+
+    # Permanent loan sized amount — within $1
+    assert abs(xlsx_perm_loan - engine["perm_loan_total"]) < TOLERANCE_DOLLAR, (
+        f"{label}: Perm_Loan_Amount drift — xlsx={xlsx_perm_loan}, engine={engine['perm_loan_total']}"
+    )
+
+    # Construction loan total — within $1
+    assert abs(xlsx_const_loan - engine["const_loan_total"]) < TOLERANCE_DOLLAR, (
+        f"{label}: Const_Loan_Amount drift — xlsx={xlsx_const_loan}, engine={engine['const_loan_total']}"
+    )
+
+    # Total budget should be positive (also engine has total_development_budget)
+    assert xlsx_total_budget is not None and xlsx_total_budget > 0, (
+        f"{label}: Total_Budget should be positive, got {xlsx_total_budget}"
+    )
+    assert abs(xlsx_total_budget - engine["total_development_budget"]) < TOLERANCE_DOLLAR, (
+        f"{label}: Total_Budget drift — xlsx={xlsx_total_budget}, engine={engine['total_development_budget']}"
+    )

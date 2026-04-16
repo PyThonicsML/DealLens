@@ -2,6 +2,7 @@ import logging
 import uuid
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, UploadFile, File, Form
+from fastapi.responses import StreamingResponse
 from typing import List, Dict, Any
 
 logger = logging.getLogger(__name__)
@@ -313,6 +314,65 @@ async def calculate_deal(
     if audit_warning:
         response["audit_warning"] = True
     return response
+
+
+@router.post("/{deal_id}/export-excel")
+@limiter.limit("5/minute")
+async def export_excel_proforma(
+    request: Request,
+    deal_id: str,
+    user: User = Depends(get_current_user),
+    supabase: Client = Depends(get_supabase),
+):
+    """Generate an editable Excel workbook for a Ground-Up deal.
+
+    Returns a StreamingResponse with the .xlsx buffer. Methodology toggles
+    are frozen at export time — to change a toggle, the analyst re-exports.
+    Phase 1: Ground-Up only; other deal types return 400.
+    """
+    from app.models.proforma import DealType, ProformaModel
+    from app.services.excel_export.generator import generate_workbook
+    from app.services.orchestrator import build_120_month_cash_flow
+
+    result = (
+        supabase.table("deals")
+        .select("proforma_data, title")
+        .eq("deal_id", deal_id)
+        .eq("status", "active")
+        .execute()
+    )
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Deal not found or unauthorized")
+
+    row = result.data[0]
+    proforma = row["proforma_data"]
+
+    try:
+        model = ProformaModel(**proforma)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Invalid proforma data: {str(e)}")
+
+    if model.deal_type != DealType.ground_up:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Excel export currently supports Ground-Up deals only (got '{model.deal_type.value}')",
+        )
+
+    try:
+        engine_result = build_120_month_cash_flow(model)
+        buffer = generate_workbook(model, engine_result)
+    except Exception as e:
+        logger.exception(f"Excel export failed for deal {deal_id}")
+        raise HTTPException(status_code=500, detail=f"Excel generation failed: {str(e)}")
+
+    title = (row.get("title") or "deal").replace(" ", "_").replace("/", "_")
+    filename = f"{title}_DealLens_{datetime.now().strftime('%Y%m%d')}.xlsx"
+    return StreamingResponse(
+        buffer,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
 
 @router.get("/{deal_id}/viability", response_model=Dict[str, Any])
 async def deal_viability(
