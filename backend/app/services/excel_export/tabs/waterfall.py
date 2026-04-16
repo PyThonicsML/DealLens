@@ -81,7 +81,16 @@ TIER_BLOCK_ROW = 3    # starting row
 
 def _is_multi_tier(model: ProformaModel) -> bool:
     ms = model.model_settings
-    return ms is not None and ms.waterfall_mode == "multi_tier"
+    if ms is None:
+        return False
+    # waterfall_mode is the string the engine checks (orchestrator line 570).
+    # Only enable multi_tier if the mode is explicitly set AND tiers exist.
+    # This prevents stale waterfall_mode from triggering the tier block when
+    # the user switched back to a simple structure but the DB wasn't fully cleaned.
+    if ms.waterfall_mode != "multi_tier":
+        return False
+    tiers = ms.waterfall_tiers
+    return tiers is not None and len(tiers) > 0
 
 
 def _get_tier_configs(model: ProformaModel):
