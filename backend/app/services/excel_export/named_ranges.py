@@ -286,3 +286,78 @@ NR_REFI_MONTHLY_PMT = "Refi_Monthly_Pmt"
 NR_REFI_Y1_CFADS = "Refi_Y1_CFADS"
 NR_REFI_Y1_DSCR = "Refi_Y1_DSCR"
 NR_REFI_BALLOON = "Refi_Balloon"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Fix-and-Flip named ranges
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ─── Property & Timing ──────────────────────────────────────────────────────────
+NR_FF_PROPERTY_NAME = "FF_Property_Name"
+NR_FF_ADDRESS = "FF_Address"
+NR_FF_CITY = "FF_City"
+NR_FF_STATE = "FF_State"
+NR_FF_ZIP = "FF_Zip"
+NR_FF_SF = "FF_SF"
+NR_FF_BEDS = "FF_Beds"
+NR_FF_BATHS = "FF_Baths"
+NR_FF_HOLD = "FF_Hold"
+NR_FF_CONST_START = "FF_Const_Start"
+NR_FF_CONST_END = "FF_Const_End"
+NR_FF_SALE_MONTH = "FF_Sale_Month"
+NR_FF_START_DATE = "FF_Start_Date"
+
+# ─── Purchase, ARV, Cost % Inputs ───────────────────────────────────────────────
+NR_FF_PURCHASE = "FF_Purchase"
+NR_FF_ARV_PSF = "FF_ARV_PSF"
+NR_FF_CLOSING_PCT = "FF_Closing_Pct"
+NR_FF_ACQ_FEE_PCT = "FF_Acq_Fee_Pct"
+NR_FF_SELLING_PCT = "FF_Selling_Pct"
+
+# ─── Financing Inputs ───────────────────────────────────────────────────────────
+NR_FF_LTC_PCT = "FF_LTC_Pct"
+NR_FF_LTV_PCT = "FF_LTV_Pct"
+NR_FF_RATE = "FF_Rate"
+NR_FF_FEE_PCT = "FF_Fee_Pct"
+NR_FF_FUND_MONTH = "FF_Fund_Month"
+NR_FF_PAYOFF_MONTH = "FF_Payoff_Month"
+
+# ─── Partnership Inputs ─────────────────────────────────────────────────────────
+NR_FF_SPONSOR_CONTRIB = "FF_Sponsor_Contrib"
+NR_FF_SPONSOR_OWN = "FF_Sponsor_Own"
+NR_FF_LP_CONTRIB = "FF_LP_Contrib"
+NR_FF_LP_OWN = "FF_LP_Own"
+
+# ─── Derived (Budget tab) ───────────────────────────────────────────────────────
+NR_FF_USER_BUDGET_TOTAL = "FF_User_Budget_Total"
+NR_FF_PURCHASE_CLOSING = "FF_Purchase_Closing"
+NR_FF_ACQ_FEE = "FF_Acq_Fee"
+NR_FF_BASE_PROJECT_COSTS = "FF_Base_Project_Costs"
+
+# ─── Derived (Schedule tab) ─────────────────────────────────────────────────────
+NR_FF_INTEREST_RESERVE = "FF_Interest_Reserve"
+
+# ─── Derived (Sources & Uses tab) ───────────────────────────────────────────────
+NR_FF_ARV = "FF_ARV"
+NR_FF_SELLING_COSTS = "FF_Selling_Costs"
+NR_FF_NET_SALE_PROCEEDS = "FF_Net_Sale_Proceeds"
+NR_FF_LTC_LOAN = "FF_LTC_Loan"
+NR_FF_LTV_LOAN = "FF_LTV_Loan"
+NR_FF_LOAN_AMOUNT = "FF_Loan_Amount"
+NR_FF_LOAN_FEES = "FF_Loan_Fees"
+NR_FF_TOTAL_PROJECT_COSTS = "FF_Total_Project_Costs"
+NR_FF_TOTAL_EQUITY = "FF_Total_Equity"
+NR_FF_SPONSOR_EQUITY = "FF_Sponsor_Equity"
+NR_FF_LP_EQUITY = "FF_LP_Equity"
+
+# ─── Returns ────────────────────────────────────────────────────────────────────
+NR_FF_NET_PROJECT_PROFIT = "FF_Net_Project_Profit"
+NR_FF_PROFIT_MARGIN = "FF_Profit_Margin"
+NR_FF_ANNUALIZED_MARGIN = "FF_Annualized_Margin"
+NR_FF_EQUITY_MULTIPLE = "FF_Equity_Multiple"
+NR_FF_LEVERED_IRR = "FF_Levered_IRR"
+
+# ─── Partnership Split Outputs ──────────────────────────────────────────────────
+NR_FF_SPONSOR_PROFIT = "FF_Sponsor_Profit"
+NR_FF_SPONSOR_DIST = "FF_Sponsor_Dist"
+NR_FF_LP_PROFIT = "FF_LP_Profit"
+NR_FF_LP_DIST = "FF_LP_Dist"
