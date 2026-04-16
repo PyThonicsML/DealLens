@@ -68,6 +68,16 @@ def _load_riverside() -> ProformaModel:
     return ProformaModel(**p_data)
 
 
+def _load_maple_avenue_value_add() -> ProformaModel:
+    """Maple Avenue payload with deal_type switched to value_add."""
+    h_data = get_exact_maple_avenue_proforma()
+    h_data["deal_type"] = "value_add"
+    h_data["dashboard"]["budget"]["interest_reserve"] = 0
+    h_data["dashboard"]["budget"]["financing_cost_upfront_ratio"] = 0.5
+    h_data["dashboard"]["mezz_toggle"] = False
+    return ProformaModel(**h_data)
+
+
 def _evaluate_workbook(xlsx_path: Path):
     """Load the xlsx into formulas and return the calculated solution dict."""
     xl_model = formulas.ExcelModel().loads(str(xlsx_path)).finish()
@@ -98,6 +108,7 @@ def _read_named(solution: dict, name: str, file_label: str):
     [
         ("maple_avenue", _load_maple_avenue, 10.99),
         ("riverside", _load_riverside, 12.04),
+        ("maple_avenue_value_add", _load_maple_avenue_value_add, 10.99),
     ],
 )
 def test_excel_workbook_matches_engine(label, loader, expected_irr_pct, tmp_path):

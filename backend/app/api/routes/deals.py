@@ -352,10 +352,10 @@ async def export_excel_proforma(
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Invalid proforma data: {str(e)}")
 
-    if model.deal_type != DealType.ground_up:
+    if model.deal_type not in (DealType.ground_up, DealType.value_add):
         raise HTTPException(
             status_code=400,
-            detail=f"Excel export currently supports Ground-Up deals only (got '{model.deal_type.value}')",
+            detail=f"Excel export supports Ground-Up and Value-Add deals (got '{model.deal_type.value}')",
         )
 
     try:

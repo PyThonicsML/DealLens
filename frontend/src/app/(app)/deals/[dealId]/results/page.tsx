@@ -341,7 +341,7 @@ export default function DealResultsPage({ params }: { params: Promise<{ dealId: 
                         >
                             <Download size={13} /> Export PDF
                         </a>
-                        {dealType === 'ground_up' && (
+                        {(dealType === 'ground_up' || dealType === 'value_add') && (
                             <button
                                 type="button"
                                 onClick={handleExportExcel}
