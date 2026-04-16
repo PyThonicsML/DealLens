@@ -287,6 +287,25 @@ NR_REFI_Y1_CFADS = "Refi_Y1_CFADS"
 NR_REFI_Y1_DSCR = "Refi_Y1_DSCR"
 NR_REFI_BALLOON = "Refi_Balloon"
 
+# ─── Disposition tab — editable inputs ──────────────────────────────────────────
+NR_REFI_SELLING_COST_PCT = "Refi_Selling_Cost_Pct"
+NR_REFI_BROKER_FEE_PCT = "Refi_Broker_Fee_Pct"
+NR_REFI_LENDER_FEE_PCT = "Refi_Lender_Fee_Pct"
+NR_REFI_PREPAY_PENALTY_PCT = "Refi_Prepay_Penalty_Pct"
+NR_REFI_CURRENT_LOAN_BAL = "Refi_Current_Loan_Bal"
+NR_REFI_LOAN_CLOSING_FEES = "Refi_Loan_Closing_Fees"
+NR_REFI_TITLE_FEES = "Refi_Title_Fees"
+NR_REFI_UNRETURNED_CAPITAL = "Refi_Unreturned_Capital"
+
+# ─── Disposition tab — formula-driven outputs ───────────────────────────────────
+NR_REFI_GROSS_SALE_PRICE = "Refi_Gross_Sale_Price"
+NR_REFI_SELLING_COSTS = "Refi_Selling_Costs"
+NR_REFI_NET_SALE_PRICE = "Refi_Net_Sale_Price"
+NR_REFI_BROKER_FEE = "Refi_Broker_Fee"
+NR_REFI_LENDER_FEE = "Refi_Lender_Fee"
+NR_REFI_PREPAY_PENALTY = "Refi_Prepay_Penalty"
+NR_REFI_NET_PROCEEDS = "Refi_Net_Proceeds"
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Fix-and-Flip named ranges
 # ═══════════════════════════════════════════════════════════════════════════════
