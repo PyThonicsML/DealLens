@@ -442,4 +442,54 @@ class TestProformaModelValidation:
         model = ProformaModel(**data)
         assert model.deal_type.value == "refinance"
         assert model.refinance is not None
+
+
+class TestRefinanceOriginationFee:
+    """Origination fee (one-time close cost, Year 1 CFADS deduction)."""
+
+    def test_default_zero_preserves_baseline(self):
+        """Default 0.0 must leave Broad & Ridge CFADS unchanged — backward
+        compat for persisted deals created before the field existed."""
+        data = get_broad_ridge_inputs()
+        model = ProformaModel(**data)
+        result = build_refinance_proforma(model.refinance)
+        assert result["loan_sizing"]["origination_fee_percent"] == 0.0
+        assert result["loan_sizing"]["origination_fee"] == 0.0
+        assert abs(result["projection"]["years"][0]["cfads"] - 80105.10) < 1.0
+
+    def test_1pct_deducts_from_year_1_cfads_only(self):
+        """1% origination fee should reduce Year 1 CFADS by exactly
+        final_loan * 0.01 and leave Years 2–5 untouched."""
+        data = get_broad_ridge_inputs()
+        data["refinance"]["loan_assumptions"]["origination_fee_percent"] = 0.01
+        model = ProformaModel(**data)
+        result = build_refinance_proforma(model.refinance)
+
+        final_loan = result["loan_sizing"]["final_loan"]
+        expected_fee = final_loan * 0.01
+
+        assert result["loan_sizing"]["origination_fee"] == pytest.approx(expected_fee, abs=0.01)
+
+        # Baseline without fee was $80,105.10; with 1% fee it drops by $46,800
+        baseline_y1 = 80105.10
+        y1_cfads = result["projection"]["years"][0]["cfads"]
+        assert y1_cfads == pytest.approx(baseline_y1 - expected_fee, abs=1.0), \
+            f"Y1 CFADS: got {y1_cfads}, expected {baseline_y1 - expected_fee}"
+
+        # Year 1 projection row records the fee; Year 2+ should be 0.
+        assert result["projection"]["years"][0]["origination_fee"] == pytest.approx(
+            expected_fee, abs=0.01
+        )
+        for yr in result["projection"]["years"][1:]:
+            assert yr["origination_fee"] == 0.0
+
+    def test_dscr_unchanged_by_fee(self):
+        """Origination fee must NOT affect DSCR — it's a capital-structure
+        cost, not an operating obligation."""
+        data = get_broad_ridge_inputs()
+        data["refinance"]["loan_assumptions"]["origination_fee_percent"] = 0.015
+        model = ProformaModel(**data)
+        result = build_refinance_proforma(model.refinance)
+        # Baseline Y1 DSCR = 1.2512
+        assert abs(result["projection"]["years"][0]["dscr"] - 1.2512) < 0.01
         assert model.dashboard is None

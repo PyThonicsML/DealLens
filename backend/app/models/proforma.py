@@ -64,6 +64,11 @@ class RefinanceLoanAssumptions(BaseModel):
     current_loan_balance: float = Field(default=0.0)
     interest_only: bool = Field(default=False)
     io_period_months: int = Field(default=0)
+    # One-time lender origination fee deducted from Year 1 CFADS. Default 0.0
+    # preserves backward compat — existing persisted deals without this field
+    # deserialize to 0% and keep their saved IRRs. New deals opt in via the
+    # frontend form default of 1%.
+    origination_fee_percent: float = Field(default=0.0)
 
 
 class DispositionInputs(BaseModel):

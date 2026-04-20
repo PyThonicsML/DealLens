@@ -11,6 +11,7 @@ from ..named_ranges import (
     NR_REFI_AMORT_YEARS,
     NR_REFI_CAP_RATE,
     NR_REFI_DEBT_YIELD,
+    NR_REFI_ORIGINATION_FEE_PCT,
     NR_REFI_DSCR,
     NR_REFI_EXP_INSURANCE,
     NR_REFI_EXP_REPAIRS,
@@ -124,6 +125,7 @@ def build(
         ("Max LTV", la.ltv, NR_REFI_LTV, "input_percent"),
         ("Min DSCR", la.dscr, NR_REFI_DSCR, "input_number"),
         ("Min Debt Yield", la.debt_yield, NR_REFI_DEBT_YIELD, "input_percent"),
+        ("Origination Fee", la.origination_fee_percent, NR_REFI_ORIGINATION_FEE_PCT, "input_percent"),
         ("Interest Only", 1 if la.interest_only else 0, NR_REFI_IO_TOGGLE, "input_number"),
         ("I/O Period (Months)", la.io_period_months, NR_REFI_IO_MONTHS, "input_number"),
     ]

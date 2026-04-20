@@ -146,6 +146,11 @@ def _size_loan(noi: float, loan: Any, debt_sizing_method: DebtSizingMethod = Deb
     actual_ltv = final_loan / value if value > 0 else 0.0
     actual_dy = noi / final_loan if final_loan > 0 else 0.0
 
+    # One-time origination fee paid at close — a Year 1 CFADS deduction, not a
+    # loan-sizing constraint. Sized off the final loan amount.
+    origination_fee_percent = getattr(loan, "origination_fee_percent", 0.0) or 0.0
+    origination_fee = final_loan * origination_fee_percent
+
     return {
         "property_value": value,
         "ltv_loan": ltv_loan,
@@ -164,6 +169,8 @@ def _size_loan(noi: float, loan: Any, debt_sizing_method: DebtSizingMethod = Deb
         ),
         "interest_only": loan.interest_only,
         "io_period_months": loan.io_period_months,
+        "origination_fee_percent": origination_fee_percent,
+        "origination_fee": origination_fee,
     }
 
 
@@ -260,7 +267,11 @@ def _build_5yr_projection(
                 year_principal += principal_payment
 
         annual_ds = year_interest + year_principal
-        cfads = noi - annual_ds
+        # Origination fee is a one-time close cost — deducted from Year 1 CFADS
+        # only. DSCR ignores it (it's a capital-structure cost, not an operating
+        # obligation).
+        year_origination_fee = loan.get("origination_fee", 0.0) if yr == 0 else 0.0
+        cfads = noi - annual_ds - year_origination_fee
         dscr = noi / annual_ds if annual_ds > 0 else 0.0
 
         years.append({
@@ -276,6 +287,7 @@ def _build_5yr_projection(
             "debt_service": annual_ds,
             "interest": year_interest,
             "principal": year_principal,
+            "origination_fee": year_origination_fee,
             "cfads": cfads,
             "dscr": dscr,
             "ending_balance": loan_balance,
