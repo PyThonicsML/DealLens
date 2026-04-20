@@ -217,6 +217,7 @@ NR_GP_IRR = "GP_IRR"
 NR_LP_IRR = "LP_IRR"
 NR_GP_EM = "GP_EM"
 NR_LP_EM = "LP_EM"
+NR_GP_CATCHUP = "GP_Catchup"
 
 # ─── Output-Only Named Ranges (formula-driven, populated by later tabs) ──────
 # These are referenced by the parity test harness. The Assumptions tab does NOT

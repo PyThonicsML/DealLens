@@ -73,6 +73,10 @@ class WaterfallResult(BaseModel):
     gp_equity_multiple: float
     lp_equity_multiple: float
     gp_catchup_amount: float = 0.0
+    # LP total contributions (positive number). Needed by downstream consumers —
+    # notably the Excel export, which must derive `tier1_lp_profit =
+    # lp_dist - lp_contributions` to evaluate the catchup formula natively.
+    lp_total_contributions: float = 0.0
 
 
 # ── Helpers ─────────────────────────────────────────────────────────────
@@ -353,6 +357,7 @@ def calculate_waterfall(
         gp_equity_multiple=gp_em,
         lp_equity_multiple=lp_em,
         gp_catchup_amount=catchup_amount,
+        lp_total_contributions=abs(sum(lp_contributions)),
     )
 
 
