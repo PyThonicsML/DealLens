@@ -17,6 +17,7 @@ from app.models.proforma import DEFAULT_WATERFALL_TIERS, ProformaModel
 
 from ..named_ranges import (
     NR_DATES_RANGE,
+    NR_GP_CATCHUP,
     NR_GP_EM,
     NR_GP_EQUITY_PCT,
     NR_GP_IRR,
@@ -41,7 +42,7 @@ from ..tabs.returns import (
     FIRST_DATA_ROW as RET_FIRST_DATA_ROW,
     SHEET_NAME as RET_SHEET,
 )
-from ..utils import define_name_cell, month_date
+from ..utils import catchup_formula, define_name_cell, month_date
 
 SHEET_NAME = "Waterfall"
 TOTAL_MONTHS = 120
@@ -363,8 +364,16 @@ def _build_tier_block(
         sheet.write(R, C + i, h, formats["table_header"])
 
     # ─── Per-tier rows ───────────────────────────────────────────────────
+    ms = model.model_settings
+    gp_catchup_enabled = bool(ms and ms.gp_catchup)
     prev_T_cell: Optional[str] = None
     prev_remaining_cell: Optional[str] = None
+    remaining_col = C + 8  # T_col + 1; constant across tiers, lift out of loop
+    # Collect GP $ / LP $ cells inline — used later for the GP Total / LP Total
+    # subtotals. Avoids the brittle row-index reconstruction that breaks when an
+    # optional catchup row is inserted.
+    gp_amount_cells: List[str] = []
+    lp_amount_cells: List[str] = []
 
     for k, tier_cfg in enumerate(tiers):
         R += 1
@@ -441,7 +450,6 @@ def _build_tier_block(
         gp_amt_cell = xl_rowcol_to_cell(R, C + 6, row_abs=True, col_abs=True)
 
         # Remaining (helper, col T_col+1)
-        remaining_col = T_col + 1
         if k == 0:
             sheet.write_formula(R, remaining_col,
                                 f"={td_cell}-{fill_cell}",
@@ -453,6 +461,64 @@ def _build_tier_block(
 
         prev_T_cell = T_cell
         prev_remaining_cell = xl_rowcol_to_cell(R, remaining_col, row_abs=True, col_abs=True)
+        gp_amount_cells.append(gp_amt_cell)
+        lp_amount_cells.append(lp_amt_cell)
+
+        # Insert GP Catch-Up row after Tier 1 when catchup is enabled and
+        # Tier 2 exists to source the promote pct. Catchup math mirrors
+        # waterfall.py::_calculate_catchup:
+        #   MIN(tier1_LP / (1 - tier2_promote) * tier2_promote, remaining)
+        if k == 0 and gp_catchup_enabled and n_tiers > 1:
+            R += 1  # catchup row
+            # Tier 2 gets written in the next loop iteration at R+1 (one row
+            # past the catchup row). Predict that cell now so the catchup
+            # formula can forward-reference Tier 2's promote.
+            tier2_promote_cell = xl_rowcol_to_cell(R + 1, C + 2, row_abs=True, col_abs=True)
+            sheet.write(R, C, "GP Catch-Up", formats["label"])
+            sheet.write(R, C + 1, "—", formats["frozen_value"])
+            # Promote = 100% (definitional — catchup always goes to GP). Writing
+            # as a value in calc format keeps the column arithmetic uniform
+            # (LP_Eff resolves to 0, LP $ to 0, GP $ to Fill).
+            sheet.write_number(R, C + 2, 1.0, formats["calc_percent"])
+            cu_promote_cell = xl_rowcol_to_cell(R, C + 2, row_abs=True, col_abs=True)
+            sheet.write_formula(
+                R, C + 3,
+                f"=1-({cu_promote_cell}+{NR_GP_EQUITY_PCT}*(1-{cu_promote_cell}))",
+                formats["calc_percent"],
+            )
+            cu_lp_eff_cell = xl_rowcol_to_cell(R, C + 3, row_abs=True, col_abs=True)
+            # Fill = catchup amount, clamped at remaining. Engine uses LP's
+            # Tier-1 *profit* (distribution − contributions), not the full
+            # distribution — otherwise on a pari-passu pref tier where LP gets
+            # capital back + pref, catchup would overshoot by the capital
+            # amount. LP contributions live in column D as negative values,
+            # so total contributions = -SUM(lpc_range).
+            tier1_lp_profit_expr = f"MAX(0,{lp_amt_cell}-(-SUM({lpc_range})))"
+            sheet.write_formula(
+                R, C + 4,
+                catchup_formula(tier1_lp_profit_expr, tier2_promote_cell, prev_remaining_cell),
+                formats["calc_currency"],
+            )
+            cu_fill_cell = xl_rowcol_to_cell(R, C + 4, row_abs=True, col_abs=True)
+            sheet.write_formula(
+                R, C + 5, f"={cu_fill_cell}*{cu_lp_eff_cell}", formats["calc_currency"]
+            )
+            cu_lp_amt_cell = xl_rowcol_to_cell(R, C + 5, row_abs=True, col_abs=True)
+            sheet.write_formula(
+                R, C + 6, f"={cu_fill_cell}*(1-{cu_lp_eff_cell})", formats["calc_currency"]
+            )
+            cu_gp_amt_cell = xl_rowcol_to_cell(R, C + 6, row_abs=True, col_abs=True)
+            define_name_cell(workbook, NR_GP_CATCHUP, SHEET_NAME, R, C + 6)
+            # Remaining after catchup — Tier 2 reads this as its prev_remaining_cell.
+            sheet.write_formula(
+                R, remaining_col,
+                f"={prev_remaining_cell}-{cu_fill_cell}",
+                formats["calc_currency"],
+            )
+            prev_remaining_cell = xl_rowcol_to_cell(R, remaining_col, row_abs=True, col_abs=True)
+            # prev_T_cell intentionally unchanged — catchup has no IRR threshold.
+            gp_amount_cells.append(cu_gp_amt_cell)
+            lp_amount_cells.append(cu_lp_amt_cell)
 
     # ─── Residual tier ───────────────────────────────────────────────────
     R += 1
@@ -476,23 +542,19 @@ def _build_tier_block(
 
     # LP $ and GP $
     sheet.write_formula(R, C + 5, f"={res_fill_cell}*{res_lp_eff_cell}", formats["calc_currency"])
+    res_lp_amt_cell = xl_rowcol_to_cell(R, C + 5, row_abs=True, col_abs=True)
     sheet.write_formula(R, C + 6, f"={res_fill_cell}*(1-{res_lp_eff_cell})", formats["calc_currency"])
+    res_gp_amt_cell = xl_rowcol_to_cell(R, C + 6, row_abs=True, col_abs=True)
+    gp_amount_cells.append(res_gp_amt_cell)
+    lp_amount_cells.append(res_lp_amt_cell)
 
     # ─── Summary: GP Total, LP Total, Effective Ratios ───────────────────
     R += 1
     sheet.write(R, C, "", formats["label"])
     R += 1
 
-    # GP Total Dist
-    gp_sum_cells = []
-    lp_sum_cells = []
-    for k in range(n_tiers + 1):  # tiers + residual
-        tier_row = TIER_BLOCK_ROW + 3 + k  # header + distributable + col headers + tier rows
-        gp_sum_cells.append(xl_rowcol_to_cell(tier_row, C + 6, row_abs=True, col_abs=True))
-        lp_sum_cells.append(xl_rowcol_to_cell(tier_row, C + 5, row_abs=True, col_abs=True))
-
-    gp_sum_formula = "+".join(gp_sum_cells)
-    lp_sum_formula = "+".join(lp_sum_cells)
+    gp_sum_formula = "+".join(gp_amount_cells)
+    lp_sum_formula = "+".join(lp_amount_cells)
 
     sheet.write(R, C, "GP Total", formats["label"])
     sheet.write_formula(R, C + 1, f"={gp_sum_formula}", formats["subtotal_currency"])

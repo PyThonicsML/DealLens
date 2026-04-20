@@ -9,13 +9,23 @@ from __future__ import annotations
 from typing import Any, Dict
 
 import xlsxwriter
+from xlsxwriter.utility import xl_rowcol_to_cell
 
 from app.models.proforma import ProformaModel
 
-from ..named_ranges import NR_GP_EM, NR_GP_IRR, NR_GP_TOTAL, NR_LP_EM, NR_LP_IRR, NR_LP_TOTAL
-from ..utils import define_name_cell, safe_number
+from ..named_ranges import (
+    NR_GP_CATCHUP,
+    NR_GP_EM,
+    NR_GP_IRR,
+    NR_GP_TOTAL,
+    NR_LP_EM,
+    NR_LP_IRR,
+    NR_LP_TOTAL,
+)
+from ..utils import catchup_formula, define_name_cell, safe_number
 
 SHEET_NAME = "Waterfall"
+CATCHUP_LABEL = "GP Catch-Up"
 
 
 def build(
@@ -65,6 +75,24 @@ def build(
     define_name_cell(workbook, NR_LP_EM, SHEET_NAME, row, 3)
     row += 2
 
+    # Total Distributable — anchor cell so catchup's MIN clamp can reference
+    # "remaining after Tier 1" as a live expression.
+    sheet.write(row, 0, "Total Distributable", formats["label"])
+    sheet.write_number(
+        row, 1, safe_number(wb_data.get("total_distributed")), formats["frozen_value"]
+    )
+    total_dist_cell = xl_rowcol_to_cell(row, 1, row_abs=True, col_abs=True)
+    row += 1
+    # LP total contributions — catchup derives from LP's Tier-1 *profit*
+    # (= distribution − contributions), not raw distribution, so the formula
+    # needs this anchor when catchup is present.
+    sheet.write(row, 0, "LP Contributions", formats["label"])
+    sheet.write_number(
+        row, 1, safe_number(wb_data.get("lp_total_contributions")), formats["frozen_value"]
+    )
+    lp_contrib_cell = xl_rowcol_to_cell(row, 1, row_abs=True, col_abs=True)
+    row += 2
+
     # ─── Tier allocation table ───────────────────────────────────────────
     sheet.merge_range(row, 0, row, 5, "Tier Allocation", formats["section"])
     row += 1
@@ -75,6 +103,7 @@ def build(
     row += 1
 
     tiers = wb_data.get("tiers", [])
+    tier_rows: list[tuple[int, Dict[str, Any]]] = []
     for t in tiers:
         sheet.write(row, 0, t.get("label", ""), formats["label"])
         hurdle = t.get("irr_hurdle")
@@ -86,7 +115,33 @@ def build(
         sheet.write_number(row, 3, safe_number(t.get("total_distributed")), formats["calc_currency"])
         sheet.write_number(row, 4, safe_number(t.get("gp_amount")), formats["calc_currency"])
         sheet.write_number(row, 5, safe_number(t.get("lp_amount")), formats["calc_currency"])
+        tier_rows.append((row, t))
         row += 1
+
+    # Rewrite catchup rows as live formulas. See flip_waterfall.py for the math.
+    for i, (r, t) in enumerate(tier_rows):
+        if t.get("label") != CATCHUP_LABEL:
+            continue
+        prev = next(
+            (row_t for row_t in reversed(tier_rows[:i]) if row_t[1].get("label") != CATCHUP_LABEL),
+            None,
+        )
+        nxt = next(
+            (row_t for row_t in tier_rows[i + 1:] if row_t[1].get("label") != CATCHUP_LABEL),
+            None,
+        )
+        if prev is None or nxt is None:
+            continue
+        tier1_total_cell = xl_rowcol_to_cell(prev[0], 3, row_abs=True, col_abs=True)
+        tier1_lp_cell = xl_rowcol_to_cell(prev[0], 5, row_abs=True, col_abs=True)
+        next_promote_cell = xl_rowcol_to_cell(nxt[0], 2, row_abs=True, col_abs=True)
+        remaining_expr = f"{total_dist_cell}-{tier1_total_cell}"
+        tier1_lp_profit_expr = f"MAX(0,{tier1_lp_cell}-{lp_contrib_cell})"
+        formula = catchup_formula(tier1_lp_profit_expr, next_promote_cell, remaining_expr)
+        sheet.write_formula(r, 3, formula, formats["calc_currency"])
+        sheet.write_formula(r, 4, formula, formats["calc_currency"])
+        sheet.write_number(r, 5, 0.0, formats["calc_currency"])
+        define_name_cell(workbook, NR_GP_CATCHUP, SHEET_NAME, r, 4)
 
     # ─── Totals ──────────────────────────────────────────────────────────
     row += 1

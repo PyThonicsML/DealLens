@@ -311,6 +311,44 @@ def _load_maple_avenue_multi_tier() -> ProformaModel:
     return ProformaModel(**h_data)
 
 
+def _load_riverside_multi_tier_catchup() -> ProformaModel:
+    """Riverside Crossing with multi_tier waterfall + GP catch-up enabled."""
+    import copy
+    data = copy.deepcopy(p_data)
+    data["model_settings"] = {
+        "waterfall_mode": "multi_tier",
+        "waterfall_tiers": [
+            {"irr_hurdle": 0.08, "gp_promote_pct": 0.0},
+            {"irr_hurdle": 0.12, "gp_promote_pct": 0.20},
+            {"irr_hurdle": 0.18, "gp_promote_pct": 0.40},
+        ],
+        "residual_gp_promote_pct": 0.50,
+        "gp_equity_share": 0.10,
+        "lp_equity_share": 0.90,
+        "gp_catchup": True,
+    }
+    return ProformaModel(**data)
+
+
+def _load_maple_avenue_multi_tier_catchup() -> ProformaModel:
+    """Maple Avenue with multi_tier waterfall + GP catch-up enabled."""
+    h_data = get_exact_maple_avenue_proforma()
+    h_data["dashboard"]["budget"]["interest_reserve"] = 0
+    h_data["dashboard"]["budget"]["financing_cost_upfront_ratio"] = 0.5
+    h_data["dashboard"]["mezz_toggle"] = False
+    h_data["model_settings"] = {
+        "waterfall_mode": "multi_tier",
+        "waterfall_tiers": [
+            {"irr_hurdle": 0.08, "gp_promote_pct": 0.0},
+            {"irr_hurdle": 0.12, "gp_promote_pct": 0.20},
+            {"irr_hurdle": 0.18, "gp_promote_pct": 0.40},
+        ],
+        "residual_gp_promote_pct": 0.50,
+        "gp_catchup": True,
+    }
+    return ProformaModel(**h_data)
+
+
 @pytest.mark.parametrize(
     "label,loader",
     [
@@ -370,4 +408,65 @@ def test_multi_tier_waterfall_gp_lp_parity(label, loader, tmp_path):
     # LP EM within 0.001x
     assert abs(xlsx_lp_em - wf_result.lp_equity_multiple) < TOLERANCE_EM, (
         f"{label}: LP_EM drift — xlsx={xlsx_lp_em:.3f}, engine={wf_result.lp_equity_multiple:.3f}"
+    )
+
+
+# ─── GP Catch-Up: live Excel formula parity ──────────────────────────────────
+
+@pytest.mark.parametrize(
+    "label,loader",
+    [
+        ("maple_avenue_catchup", _load_maple_avenue_multi_tier_catchup),
+        ("riverside_catchup", _load_riverside_multi_tier_catchup),
+    ],
+)
+def test_gp_catchup_is_live_formula_and_matches_engine(label, loader, tmp_path):
+    """GP catch-up tier: Excel formula evaluates to engine value AND is a
+    formula cell (not a frozen number). Verifies both parity and liveness —
+    the original defect was that catchup was written as a static value that
+    didn't respond to hurdle / promote edits on the Assumptions tab."""
+    import openpyxl
+    from app.services.excel_export.generator import generate_workbook
+
+    model = loader()
+    engine = build_120_month_cash_flow(model)
+    engine_catchup = engine["waterfall_breakdown"]["gp_catchup_amount"]
+    # Sanity: the loader should produce a deal where catchup actually triggers.
+    assert engine_catchup > 0, (
+        f"{label}: engine catchup is 0; parametrize a deal where Tier 1 LP "
+        f"actually earns a preferred return so catchup is non-trivial."
+    )
+
+    file_label = f"{label}.xlsx"
+    raw_path = tmp_path / file_label
+    buffer = generate_workbook(model, engine)
+    raw_path.write_bytes(buffer.getvalue())
+
+    # Parity — the formula must evaluate to the engine amount within 2bp
+    # relative (or $1 absolute, whichever is looser). The catchup derives
+    # from Tier 1 LP distribution, which Excel solves via XNPV closed-form
+    # and the engine solves via pyxirr binary search; the two agree within
+    # ~1bp on Tier 1 and that drift propagates proportionally into catchup.
+    solution = _evaluate_workbook(raw_path)
+    xlsx_catchup = _read_named(solution, "GP_Catchup", file_label)
+    assert xlsx_catchup == pytest.approx(engine_catchup, rel=2e-4, abs=TOLERANCE_DOLLAR), (
+        f"{label}: GP_Catchup drift — xlsx={xlsx_catchup:,.2f}, engine={engine_catchup:,.2f}"
+    )
+
+    # Liveness — the cell under NR_GP_CATCHUP must be a formula, not a static
+    # number. openpyxl exposes `data_type == 'f'` for formula cells.
+    wb = openpyxl.load_workbook(raw_path, data_only=False)
+    defined_name = wb.defined_names.get("GP_Catchup")
+    assert defined_name is not None, f"{label}: GP_Catchup named range missing"
+    destinations = list(defined_name.destinations)
+    assert len(destinations) == 1, (
+        f"{label}: GP_Catchup should point to exactly one cell, got {destinations}"
+    )
+    sheet_name, cell_ref = destinations[0]
+    sheet = wb[sheet_name]
+    catchup_cell = sheet[cell_ref.replace("$", "")]
+    assert catchup_cell.data_type == "f", (
+        f"{label}: GP_Catchup cell at {sheet_name}!{cell_ref} is data_type "
+        f"{catchup_cell.data_type!r} (value={catchup_cell.value!r}); expected "
+        f"'f' (formula). Frozen-number regression."
     )

@@ -190,3 +190,87 @@ def test_flip_workbook_matches_engine(label, loader, tmp_path):
     assert sponsor_eq + lp_eq + loan == pytest.approx(tpc, abs=TOLERANCE_DOLLAR), (
         "Sources (loan + sponsor + LP) should equal Total Project Costs"
     )
+
+
+# ─── GP Catch-Up parity (multi-tier waterfall) ────────────────────────────────
+
+def _build_model_with_catchup(inputs):
+    """Build a ProformaModel with multi_tier waterfall + GP catch-up enabled.
+
+    Tier 1 hurdle is set low (4%) so Brooklyn (profitable flip, short hold)
+    actually clears Tier 1 with LP profit left over — otherwise the whole
+    distribution fits inside Tier 1 and catchup never triggers. Philly is a
+    losing deal and can't trigger catchup at any hurdle; it's expected to
+    hit the skip branch below.
+    """
+    return ProformaModel(
+        deal_type=DealType.fix_and_flip,
+        fix_and_flip=inputs,
+        model_settings={
+            "waterfall_mode": "multi_tier",
+            "waterfall_tiers": [
+                {"irr_hurdle": 0.04, "gp_promote_pct": 0.0},
+                {"irr_hurdle": 0.10, "gp_promote_pct": 0.20},
+                {"irr_hurdle": 0.18, "gp_promote_pct": 0.40},
+            ],
+            "residual_gp_promote_pct": 0.50,
+            "gp_equity_share": 0.10,
+            "lp_equity_share": 0.90,
+            "gp_catchup": True,
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "label,loader",
+    [
+        ("brooklyn_catchup", get_brooklyn_inputs),
+        ("philly_rowhouse_catchup", get_philly_rowhouse_inputs),
+    ],
+)
+def test_flip_catchup_is_live_formula_and_matches_engine(label, loader, tmp_path):
+    """GP catch-up tier in Fix-and-Flip Excel must be a live formula that ties
+    to the engine's gp_catchup_amount within $1."""
+    import openpyxl
+    from app.api.routes.deals import _apply_waterfall_if_needed
+
+    inputs = loader()
+    model = _build_model_with_catchup(inputs)
+    engine = build_fix_and_flip_proforma(inputs)
+    engine = _apply_waterfall_if_needed(model, engine)
+    wb_data = engine.get("waterfall_breakdown")
+    assert wb_data is not None, f"{label}: waterfall_breakdown missing from engine"
+    engine_catchup = wb_data["gp_catchup_amount"]
+    if engine_catchup <= 0:
+        pytest.skip(
+            f"{label}: engine catchup is 0 at these assumptions — Tier 1 didn't "
+            f"earn a pref. Adjust the tier hurdles to force catchup."
+        )
+
+    buf = generate_workbook(model, engine)
+    xlsx_path = tmp_path / f"flip_{label}.xlsx"
+    xlsx_path.write_bytes(buf.getvalue())
+    file_label = xlsx_path.name
+
+    solution = _evaluate_workbook(xlsx_path)
+    xlsx_catchup = _read_named(solution, "GP_Catchup", file_label)
+    # 2bp relative or $1 absolute — see ground-up parity test for rationale
+    # (XNPV closed-form vs pyxirr binary search for Tier 1 introduces ~1bp
+    # drift that propagates into catchup proportionally).
+    assert xlsx_catchup == pytest.approx(engine_catchup, rel=2e-4, abs=TOLERANCE_DOLLAR), (
+        f"{label}: GP_Catchup drift — xlsx={xlsx_catchup:,.2f}, engine={engine_catchup:,.2f}"
+    )
+
+    # Liveness — the cell under NR_GP_CATCHUP must be a formula.
+    wb = openpyxl.load_workbook(xlsx_path, data_only=False)
+    defined_name = wb.defined_names.get("GP_Catchup")
+    assert defined_name is not None, f"{label}: GP_Catchup named range missing"
+    destinations = list(defined_name.destinations)
+    assert len(destinations) == 1
+    sheet_name, cell_ref = destinations[0]
+    cell = wb[sheet_name][cell_ref.replace("$", "")]
+    assert cell.data_type == "f", (
+        f"{label}: GP_Catchup cell at {sheet_name}!{cell_ref} is data_type "
+        f"{cell.data_type!r} (value={cell.value!r}); expected 'f' (formula). "
+        f"Frozen-number regression."
+    )

@@ -263,6 +263,26 @@ def safe_number(value: Optional[float], default: float = 0.0) -> float:
     return default if value is None else float(value)
 
 
+def catchup_formula(
+    tier1_lp_profit_expr: str,
+    next_promote_cell: str,
+    remaining_cell: str,
+) -> str:
+    """Live Excel formula for GP catch-up tier total (mirrors engine math).
+
+    Engine (waterfall.py::_calculate_catchup):
+        tier1_lp_profit = max(0, tier1_lp_distribution - lp_contributions)
+        catchup = min(tier1_lp_profit / (1 - promote) * promote, remaining)
+
+    `tier1_lp_profit_expr` should be a cell reference or expression that
+    evaluates to the LP's Tier-1 profit (distribution minus contributions). The
+    caller builds it — e.g. `MAX(0, Q7 - N3)` where N3 is LP contributions.
+    IFERROR guards against a 100% promote input (division by zero).
+    """
+    raw = f"IFERROR({tier1_lp_profit_expr}/(1-{next_promote_cell})*{next_promote_cell},0)"
+    return f"=MIN({raw},{remaining_cell})"
+
+
 def safe_text(value: Optional[str], default: str = "") -> str:
     return default if value is None else str(value)
 
