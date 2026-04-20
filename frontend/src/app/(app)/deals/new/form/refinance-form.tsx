@@ -85,6 +85,7 @@ const refinanceFormSchema = z.object({
     loan_ltv: z.coerce.number().default(75),
     loan_dscr: z.coerce.number().default(1.25),
     loan_debt_yield: z.coerce.number().default(8),
+    loan_origination_fee_percent: z.coerce.number().default(1),
     loan_interest_only: z.boolean().default(false),
     loan_io_period_months: z.coerce.number().default(0),
 })
@@ -110,6 +111,7 @@ const defaultRefiValues: Partial<RefinanceFormValues> = {
     exp_repairs_maintenance: 0, exp_management_fee_percent: 4.5, exp_reserves: 0,
     loan_interest_rate: 5.5, loan_amortization_years: 30, loan_term_years: 5,
     loan_cap_rate: 5.5, loan_ltv: 75, loan_dscr: 1.25, loan_debt_yield: 8,
+    loan_origination_fee_percent: 1,
     loan_interest_only: false, loan_io_period_months: 0,
 }
 
@@ -174,6 +176,7 @@ function mapRefinanceFormToPayload(data: RefinanceFormValues, modelSettings?: Mo
                 ltv: data.loan_ltv / 100,
                 dscr: data.loan_dscr,
                 debt_yield: data.loan_debt_yield / 100,
+                origination_fee_percent: data.loan_origination_fee_percent / 100,
                 current_loan_balance: 0,
                 interest_only: data.loan_interest_only,
                 io_period_months: data.loan_interest_only ? data.loan_io_period_months : 0,
@@ -907,6 +910,10 @@ export default function RefinanceForm({ editData, editDealId }: { editData?: any
                         <GlassInput label="Max LTV" type="number" suffix="%" {...register('loan_ltv')} />
                         <GlassInput label="Min DSCR" type="number" suffix="x" {...register('loan_dscr')} />
                         <GlassInput label="Max Debt Yield" type="number" suffix="%" {...register('loan_debt_yield')} />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                        <GlassInput label="Origination Fee" type="number" suffix="%" {...register('loan_origination_fee_percent')} />
                     </div>
 
                     <div

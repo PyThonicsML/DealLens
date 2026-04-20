@@ -201,6 +201,10 @@ export function mapRefinancePayloadToForm(proforma: any) {
         loan_ltv: pct(la.ltv),
         loan_dscr: la.dscr || 1.25,
         loan_debt_yield: pct(la.debt_yield),
+        // Preserve whatever the saved deal used (including 0% from pre-field
+        // deals — don't overwrite with the form default of 1% or we'd silently
+        // add cost to every old deal on edit).
+        loan_origination_fee_percent: pct(la.origination_fee_percent),
         loan_interest_only: la.interest_only ?? false,
         loan_io_period_months: la.io_period_months || 0,
     }

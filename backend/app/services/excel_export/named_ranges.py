@@ -251,6 +251,8 @@ NR_REFI_DSCR = "Refi_DSCR"
 NR_REFI_DEBT_YIELD = "Refi_Debt_Yield"
 NR_REFI_IO_TOGGLE = "Refi_IO_Toggle"
 NR_REFI_IO_MONTHS = "Refi_IO_Months"
+NR_REFI_ORIGINATION_FEE_PCT = "Refi_Origination_Fee_Pct"
+NR_REFI_ORIGINATION_FEE_AMOUNT = "Refi_Origination_Fee_Amount"
 
 # ─── Expense line items ─────────────────────────────────────────────────────────
 NR_REFI_EXP_TAXES = "Refi_Exp_Taxes"

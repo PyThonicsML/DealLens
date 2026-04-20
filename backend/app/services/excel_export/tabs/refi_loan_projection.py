@@ -26,6 +26,8 @@ from ..named_ranges import (
     NR_REFI_LTV,
     NR_REFI_MONTHLY_PMT,
     NR_REFI_NOI,
+    NR_REFI_ORIGINATION_FEE_AMOUNT,
+    NR_REFI_ORIGINATION_FEE_PCT,
     NR_REFI_PROPERTY_VALUE,
     NR_REFI_Y1_CFADS,
     NR_REFI_Y1_DSCR,
@@ -145,6 +147,17 @@ def build(
     define_name_cell(workbook, NR_REFI_MONTHLY_PMT, SHEET_NAME, row, 1)
     row += 1
 
+    # Origination fee amount — live formula of final loan × pct on Assumptions.
+    # Displayed here so users see the dollar impact tied to the input.
+    sheet.write(row, 0, "Origination Fee", formats["label"])
+    sheet.write_formula(
+        row, 1,
+        f"={NR_REFI_FINAL_LOAN}*{NR_REFI_ORIGINATION_FEE_PCT}",
+        formats["calc_currency"],
+    )
+    define_name_cell(workbook, NR_REFI_ORIGINATION_FEE_AMOUNT, SHEET_NAME, row, 1)
+    row += 1
+
     # Actual ratios
     sheet.write(row, 0, "Actual LTV", formats["label"])
     sheet.write_formula(
@@ -186,7 +199,20 @@ def build(
         sheet.write_number(row, 0, yr, formats["calc_number"])
         sheet.write_number(row, 1, yr_data["noi"], formats["calc_currency"])
         sheet.write_number(row, 2, yr_data["debt_service"], formats["calc_currency"])
-        sheet.write_number(row, 3, yr_data["cfads"], formats["calc_currency"])
+        # CFADS as a live formula — Year 1 subtracts the origination fee
+        # (live, responds to pct edits on Assumptions); Years 2–5 don't.
+        noi_cell = xl_rowcol_to_cell(row, 1, row_abs=True, col_abs=True)
+        ds_cell = xl_rowcol_to_cell(row, 2, row_abs=True, col_abs=True)
+        if yr == 1:
+            sheet.write_formula(
+                row, 3,
+                f"={noi_cell}-{ds_cell}-{NR_REFI_ORIGINATION_FEE_AMOUNT}",
+                formats["calc_currency"],
+            )
+        else:
+            sheet.write_formula(
+                row, 3, f"={noi_cell}-{ds_cell}", formats["calc_currency"],
+            )
         sheet.write_number(row, 4, yr_data["dscr"], formats["calc_number"])
         sheet.write_number(row, 5, yr_data["ending_balance"], formats["calc_currency"])
 

@@ -327,6 +327,12 @@ export default function RefinanceResults({ dealId }: { dealId: string }) {
                     {loan.interest_only && <StatRow label="I/O Period" value={`${loan.io_period_months} Months`} />}
                     <StatRow label="Annual Debt Service" value={formatCurrency(loan.annual_debt_service || 0)} />
                     <StatRow label="Monthly Payment" value={formatCurrency(loan.monthly_payment || 0)} />
+                    {(loan.origination_fee || 0) > 0 && (
+                        <StatRow
+                            label={`Origination Fee (${formatPercent(loan.origination_fee_percent || 0, true)})`}
+                            value={formatCurrency(loan.origination_fee || 0)}
+                        />
+                    )}
                     <StatRow label="Actual LTV" value={formatPercent(loan.actual_ltv || 0, true)} />
                     <StatRow label="Actual DSCR" value={`${(loan.actual_dscr || 0).toFixed(2)}x`} />
                     <StatRow label="Actual Debt Yield" value={formatPercent(loan.actual_dy || 0, true)} />
