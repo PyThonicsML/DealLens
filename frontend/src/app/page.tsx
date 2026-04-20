@@ -702,10 +702,8 @@ function Footer() {
         <div className="flex flex-wrap items-center justify-between gap-5">
           <div className="text-[13px] text-[color:var(--ll-ink-4)]">© 2026 DealLens by PyThonicsLabs. All rights reserved.</div>
           <div className="flex gap-6 text-[13px]">
-            <a href="#" className="text-[color:var(--ll-ink-3)] hover:text-[color:var(--ll-ink)]">Terms</a>
-            <a href="#" className="text-[color:var(--ll-ink-3)] hover:text-[color:var(--ll-ink)]">Privacy</a>
-            <a href="#" className="text-[color:var(--ll-ink-3)] hover:text-[color:var(--ll-ink)]">Security</a>
-            <a href="#" className="text-[color:var(--ll-ink-3)] hover:text-[color:var(--ll-ink)]">Contact</a>
+            <Link href="/terms" className="text-[color:var(--ll-ink-3)] hover:text-[color:var(--ll-ink)]">Terms</Link>
+            <Link href="/privacy" className="text-[color:var(--ll-ink-3)] hover:text-[color:var(--ll-ink)]">Privacy</Link>
           </div>
         </div>
       </div>
