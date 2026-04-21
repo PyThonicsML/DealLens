@@ -211,10 +211,10 @@ function Hero() {
           <div>
             <div className="ll-eyebrow mb-6"><span className="ll-eyebrow-dot" /> Real Estate Underwriting Engine</div>
             <h1 className="ll-hero-h1 mb-6 font-display leading-[1.02] tracking-[-0.02em]">
-              Upload an OM. Get a fully linked <em>Excel proforma</em>. In minutes.
+              Underwrite any CRE deal. <em>In minutes.</em>
             </h1>
             <p className="ll-hero-sub mb-9 max-w-[520px] text-[color:var(--ll-ink-3)]">
-              120-month DCF engine calibrated against real proformas. Institutional precision, without the institution.
+              Upload an OM or build from scratch. 120-month DCF engine calibrated against real proformas. Download a fully linked Excel when you&apos;re ready.
             </p>
             <div className="mb-10 flex flex-wrap gap-3">
               <Link href="/login" className="ll-btn ll-btn-gold">
@@ -536,7 +536,7 @@ function Engine() {
               <div className="ll-lbl">Monthly Cash Flow Points</div>
             </div>
             <div className="ll-stat">
-              <div className="ll-val"><Counter value={381} /></div>
+              <div className="ll-val"><Counter value={387} /></div>
               <div className="ll-lbl">Regression Tests</div>
             </div>
           </div>
