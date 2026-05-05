@@ -301,7 +301,7 @@ def _build_5yr_projection(
 
 def _build_disposition(property_value: float, disposition: Any) -> Dict[str, Any]:
     """Calculate net sale proceeds for a property disposition."""
-    selling_cost_rate = 0.07  # 7% selling costs per the reference's Excel
+    selling_cost_rate = 0.07  # 7% selling costs per the reference Excel model
     gross_sale_price = property_value
     selling_costs = gross_sale_price * selling_cost_rate
     net_sale_price = gross_sale_price - selling_costs

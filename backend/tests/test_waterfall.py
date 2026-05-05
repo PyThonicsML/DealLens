@@ -443,7 +443,7 @@ class TestValidation:
 
 # ── Reference Deal Sanity Checks ────────────────────────────────────────
 
-class TestMaple AvenueSanity:
+class TestMapleAvenueSanity:
     """Test 13: Maple Avenue — 10.99% project IRR, should fill Tier 1 (8%) partially into Tier 2 (12%)."""
 
     def setup_method(self):
@@ -487,11 +487,11 @@ class TestMaple AvenueSanity:
             assert tier3[0].total_distributed < 100
 
 
-class TestRiverside CrossingSanity:
+class TestRiversideCrossingSanity:
     """Test 14: Riverside Crossing — 12.04% project IRR, fills Tier 1 + Tier 2, barely enters Tier 3."""
 
     def setup_method(self):
-        from tests.phoenix_payload import p_data
+        from tests.riverside_payload import p_data
         from app.models.proforma import ProformaModel
         from app.services.orchestrator import build_120_month_cash_flow
 

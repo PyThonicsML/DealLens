@@ -3,7 +3,7 @@
 Every cell is live: disposition inputs (broker fee %, lender fee %, current loan
 balance, etc.) are editable named ranges, and Net Proceeds derives as a live
 subtraction chain against those inputs. Default rates (7% selling cost, 1%
-prepay penalty) come from the reference's Excel standard but are user-editable.
+prepay penalty) come from the reference Excel model standard but are user-editable.
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ from ..utils import define_name_cell, safe_number
 
 SHEET_NAME = "Disposition"
 
-# Defaults from the reference's Excel (editable once exported)
+# Defaults from the reference Excel model (editable once exported)
 DEFAULT_SELLING_COST_PCT = 0.07
 DEFAULT_PREPAY_PENALTY_PCT = 0.01
 

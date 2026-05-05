@@ -13,7 +13,7 @@ from app.services.refinance_engine import build_refinance_proforma
 
 
 def get_broad_ridge_inputs() -> dict:
-    """Exact Broad & Ridge refinance data from the reference's Excel."""
+    """Exact Broad & Ridge refinance data from the reference Excel model."""
     return {
         "deal_type": "refinance",
         "refinance": {
@@ -220,7 +220,7 @@ class TestRefinanceProjection:
 
 
 def get_university_city_inputs() -> dict:
-    """University City refinance data from the reference's March 9 Excel — I/O enabled."""
+    """University City refinance data from the reference Excel model — I/O enabled."""
     return {
         "deal_type": "refinance",
         "refinance": {

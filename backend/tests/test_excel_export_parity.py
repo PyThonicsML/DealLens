@@ -32,7 +32,7 @@ import pytest
 
 from app.models.proforma import ProformaModel
 from app.services.orchestrator import build_120_month_cash_flow
-from tests.phoenix_payload import p_data
+from tests.riverside_payload import p_data
 from tests.test_payloads import get_exact_maple_avenue_proforma
 
 formulas = pytest.importorskip("formulas")

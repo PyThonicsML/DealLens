@@ -7,7 +7,7 @@ from app.models.proforma import ProformaModel
 from app.services.orchestrator import build_120_month_cash_flow
 from app.services.output_validator import validate_outputs, flag_unusual_outputs
 from tests.test_payloads import get_exact_maple_avenue_proforma
-from tests.phoenix_payload import p_data
+from tests.riverside_payload import p_data
 
 
 class TestGroundUpCrossValidation:

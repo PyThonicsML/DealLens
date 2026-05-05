@@ -3,7 +3,7 @@ p_data = {
     "dashboard": {
         "project_title": "Riverside Crossing Validation",
         "address": "123 Main St",
-        "city_state_zip": "Riverside Crossing, PA 19460",
+        "city_state_zip": "Riverside Crossing, MO 64064",
         "site_area_sf": 100000,
         "gross_building_area_sf": 200000,
         "acquisition_date": "2026-01-01T00:00:00",

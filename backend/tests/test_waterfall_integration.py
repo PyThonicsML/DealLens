@@ -79,7 +79,7 @@ def _build_simple_fixflip_inputs(model_settings=None) -> FixAndFlipInputs:
 
 # ── Test 1: Maple Avenue simple mode — zero delta ───────────────────────
 
-class TestMaple AvenueSimple:
+class TestMapleAvenueSimple:
 
     def setup_method(self):
         from tests.test_payloads import get_exact_maple_avenue_proforma
@@ -100,10 +100,10 @@ class TestMaple AvenueSimple:
 
 # ── Test 2: Riverside Crossing simple mode — zero delta ──────────────────────
 
-class TestRiverside CrossingSimple:
+class TestRiversideCrossingSimple:
 
     def setup_method(self):
-        from tests.phoenix_payload import p_data
+        from tests.riverside_payload import p_data
         proforma = ProformaModel(**p_data)
         self.result = build_120_month_cash_flow(proforma)
 
@@ -117,7 +117,7 @@ class TestRiverside CrossingSimple:
 
 # ── Test 3: Maple Avenue multi_tier (Ground-Up) ─────────────────────────
 
-class TestMaple AvenueMultiTier:
+class TestMapleAvenueMultiTier:
 
     def setup_method(self):
         from tests.test_payloads import get_exact_maple_avenue_proforma
@@ -153,10 +153,10 @@ class TestMaple AvenueMultiTier:
 
 # ── Test 4: Riverside Crossing multi_tier (Ground-Up) ───────────────────────
 
-class TestRiverside CrossingMultiTier:
+class TestRiversideCrossingMultiTier:
 
     def setup_method(self):
-        from tests.phoenix_payload import p_data
+        from tests.riverside_payload import p_data
         import copy
         data = copy.deepcopy(p_data)
         data["model_settings"] = _multi_tier_settings().model_dump()
@@ -280,7 +280,7 @@ class TestAcquisitionMultiTier:
 class TestGPCatchupToggle:
 
     def setup_method(self):
-        from tests.phoenix_payload import p_data
+        from tests.riverside_payload import p_data
         import copy
 
         data_on = copy.deepcopy(p_data)

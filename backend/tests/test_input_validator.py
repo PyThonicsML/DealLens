@@ -6,7 +6,7 @@ import pytest
 from app.models.proforma import ProformaModel
 from app.services.input_validator import validate_inputs
 from tests.test_payloads import get_exact_maple_avenue_proforma
-from tests.phoenix_payload import p_data
+from tests.riverside_payload import p_data
 
 
 # --- Valid payloads produce zero errors ---

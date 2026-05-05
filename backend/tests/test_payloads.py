@@ -16,7 +16,7 @@ def get_exact_maple_avenue_proforma():
         "dashboard": {
             "project_title": "Maple Avenue Final Validation",
             "address": "123 Elm St",
-            "city_state_zip": "Maple Avenue, NJ 08033",
+            "city_state_zip": "Maple Avenue, OH 43017",
             "site_area_sf": 10000,
             "gross_building_area_sf": 50000,
             "acquisition_date": "2025-01-01T00:00:00Z",

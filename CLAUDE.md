@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-DealLens — real estate underwriting platform. 120-month DCF engine calibrated against the reference modeler's Excel proformas. Two validated reference deals: Maple Avenue (10.99% IRR) and Riverside Crossing (12.04% IRR).
+DealLens — real estate underwriting platform. 120-month DCF engine calibrated against industry-standard Excel proformas. Two validated reference deals: Maple Avenue (10.99% IRR) and Riverside Crossing (12.04% IRR).
 
 ## Commands
 
@@ -78,8 +78,8 @@ Next.js App Router. `(auth)/login` for Supabase auth, `(app)/` for protected rou
 ## Testing
 
 - **Regression tests** (`test_validation_regression.py`): assert `project_irr` for both reference deals. Dual-deal rule — no engine change valid unless both pass.
-- **Maple Avenue payload**: imported via `get_exact_maple_avenue_proforma()` from `test_payloads.py` (NOT from `haddon_payload.py` which is stale legacy)
-- **Riverside Crossing payload**: imported as `p_data` from `phoenix_payload.py`
+- **Maple Avenue payload**: imported via `get_exact_maple_avenue_proforma()` from `test_payloads.py`
+- **Riverside Crossing payload**: imported as `p_data` from `riverside_payload.py`
 - Integration tests (`test_integration.py`) require live Supabase — expect 401s locally
 
 ## Environment Variables

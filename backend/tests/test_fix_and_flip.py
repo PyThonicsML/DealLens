@@ -1,7 +1,7 @@
 """
 Fix & Flip Engine — Brooklyn reference deal regression tests.
 Target: 160 Imlay St. #6A2, Brooklyn, NY 11213
-Source: 2026.03.16 Fix & Flip Brooklyn.xlsx (the reference's Excel)
+Source: 2026.03.16 Fix & Flip Brooklyn.xlsx (the reference Excel model)
 
 Note: S-curve fractions are reverse-engineered from Excel data points.
 The Excel uses an internal formula we approximate, causing ~0.5% variance
@@ -15,7 +15,7 @@ from app.services.fix_and_flip_engine import build_fix_and_flip_proforma
 
 
 def get_brooklyn_inputs() -> FixAndFlipInputs:
-    """Brooklyn reference deal — exact inputs from the reference's Excel."""
+    """Brooklyn reference deal — exact inputs from the reference Excel model."""
     return FixAndFlipInputs(
         property_info=FixFlipPropertyInfo(
             name="Brooklyn",

@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 def _s_curve_fraction(month: int, total_months: int) -> float:
     """
     S-curve draw fraction for construction loan.
-    Exact fractions from the reference's Excel model (Brooklyn reference deal, 24-month hold).
+    Exact fractions from the reference Excel model model (Brooklyn reference deal, 24-month hold).
     For other hold periods, we interpolate along the normalized position.
 
     The Excel S-curve has its midpoint at ~37.5% of hold period and is
@@ -139,7 +139,7 @@ def build_fix_and_flip_proforma(inputs: FixAndFlipInputs) -> FixFlipOutput:
     months = hold + 1
 
     # S-curve for loan draw: logistic centered slightly before construction midpoint.
-    # Calibrated against the reference's Excel model. The draw curve is front-loaded
+    # Calibrated against the reference Excel model model. The draw curve is front-loaded
     # relative to the construction timeline because pre-construction costs
     # (permits, A&E, demolition) pull draws earlier.
     # Midpoint = construction_start + construction_span/3 (biased toward start)
