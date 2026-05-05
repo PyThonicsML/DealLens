@@ -25,13 +25,10 @@ class Settings(BaseSettings):
     FRED_API_KEY: Optional[str] = None
 
     # CORS
+    # Override in production via BACKEND_CORS_ORIGINS env var
+    # (JSON array string: '["https://your-frontend.example.com"]')
     BACKEND_CORS_ORIGINS: List[str] = [
         "http://localhost:3000",
-        "https://app.deallens.com",
-        "https://your-backend.example.com",
-        "https://deallens.vercel.app",
-        "https://your-frontend.example.com",
-        "https://your-frontend.example.com",
     ]
 
     # We use env_file to load from .env in local dev
