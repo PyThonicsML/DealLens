@@ -24,3 +24,8 @@ node_modules/
 design-system/
 ANIMATION_PATTERNS.md
 THEME_PRESETS.md
+
+# Reference/source binaries — never commit deal data, proformas, or PRDs
+*.xlsx
+*.docx
+*.pdf
